@@ -35,7 +35,11 @@ public interface IQuotationDocumentRenderer
         byte[]? seal = null, PartyMaster? master = null) => Render(quotation, company, settings, printed, seal, master);
 }
 
-public sealed record UserContext(string UserName, string DisplayName, string Machine, bool IsAdmin = false);
+public sealed record UserContext(string UserName, string DisplayName, string Machine, bool IsAdmin = false)
+{
+    /// <summary>RO-1: a view-only user (reads and shares approved PDFs, changes nothing).</summary>
+    public bool IsViewOnly { get; init; }
+}
 
 /// <summary>
 /// Quotation lifecycle: create/update drafts, approve (validate → freshness check → number →
@@ -483,11 +487,19 @@ public sealed class QuotationService(
         // Round 37 (user: "When duplicate button is clicked just duplicate the quotation, no rate change"): every rate,
         // and a USD quotation's dollars and "1 USD = ₹", are copied exactly; Tally's rate is never put on it.
         foreach (var line in request.Lines) line.TallyRate = null;
+        // DP-1: the copy is prepared by the person who duplicates it (or the company's default name), not the original maker.
+        request.PreparedBy = PreparedByFor(user);
         var dto = await CreateAsync(request, QuotationSource.Manual, user, ct, duplicatedFrom: source.Id);
         audit.Add(user.UserName, user.Machine, "QuotationDuplicated", "Quotation", dto.Id.ToString(), $"From {source.Number}");
         await SaveAsync(ct);
         return dto;
     }
+
+    /// <summary>DP-1: "Prepared by" for a document this user makes: Settings' default name, otherwise the user's name.</summary>
+    private string PreparedByFor(UserContext user) =>
+        string.IsNullOrWhiteSpace(settings.Company.DefaultPreparedBy)
+            ? (string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName : user.DisplayName)
+            : settings.Company.DefaultPreparedBy;
 
     /// <summary>The PDF layout of <paramref name="user"/>: their choice in My Settings, otherwise the default in Settings.</summary>
     public async Task<string> LayoutOfAsync(UserContext user, CancellationToken ct, string? requested = null)
@@ -558,11 +570,16 @@ public sealed class QuotationService(
     {
         var q = await LoadAsync(id, ct);
         if (q.Status is not (QuotationStatus.Approved or QuotationStatus.Generated)) return null;
-        EnsureOwner(q, user);
+        if (!user.IsViewOnly || seal is not null) EnsureOwner(q, user); // RO-1: view-only users print / share plain PDFs of approved documents
         await ApplyPrintChoicesAsync(q, user, ct);
         var chosen = await LayoutOfAsync(user, ct, layout);
         if (seal is not null)
         {
+            // SL-3: a seal goes only on the user's own document, whatever "users change only their own" says.
+            var owner = OwnerOf(q);
+            if (owner is not null && !string.Equals(owner, user.UserName, StringComparison.OrdinalIgnoreCase))
+                throw new QuotationException(403, ApiErrorCodes.Forbidden,
+                    $"{q.Number ?? "This document"} was made by {owner}: only {owner} can seal it.");
             // A sealed copy is always rendered fresh (never the unsealed archive) and recorded.
             var bytes = RenderAs(chosen, q, Stamp(user), seal);
             audit.Add(user.UserName, user.Machine, "PdfSealed", "Quotation", q.Id.ToString(), $"{q.Number} ({chosen})");
@@ -596,9 +613,11 @@ public sealed class QuotationService(
     /// lines and rates. The quotation itself is unchanged. Nothing is created in Tally.
     /// </summary>
     /// <summary>Won / Lost / Open and the follow-up date. Any user may set it; it does not change the quotation's content.</summary>
-    public async Task<QuotationDto> SetOutcomeAsync(Guid id, SetOutcomeRequest request, UserContext user, CancellationToken ct)
+    public async Task<QuotationDto> SetOutcomeAsync(Guid id, SetOutcomeRequest request, UserContext user, CancellationToken ct,
+        bool fromFollowUps = false)
     {
-        if (!settings.Quotation.TrackOutcomes)
+        // FU-1: the Follow-ups page's Won / Lost buttons work even when outcome tracking is off.
+        if (!settings.Quotation.TrackOutcomes && !fromFollowUps)
             throw new QuotationException(409, ApiErrorCodes.InvalidState, "Won / Lost tracking is switched off (Settings > Quotation).");
         var q = await LoadAsync(id, ct);
         if (q.DocType != DocumentType.Quotation)
@@ -629,6 +648,9 @@ public sealed class QuotationService(
         request.Date = fy.Today();
         if (string.IsNullOrWhiteSpace(request.OtherReferences) && source.Number is not null)
             request.OtherReferences = "Our quotation " + source.Number;
+        // DP-1: a proforma made by another user from someone's quotation is prepared by that user.
+        if (OwnerOf(source) is { } maker && !string.Equals(maker, user.UserName, StringComparison.OrdinalIgnoreCase))
+            request.PreparedBy = PreparedByFor(user);
         var dto = await CreateAsync(request, QuotationSource.Manual, user, ct, duplicatedFrom: source.Id);
         audit.Add(user.UserName, user.Machine, "ConvertedToProforma", "Quotation", dto.Id.ToString(), $"From {source.Number} to {dto.Number}");
         if (settings.Quotation.TrackOutcomes && source.Outcome == QuotationOutcome.Open)

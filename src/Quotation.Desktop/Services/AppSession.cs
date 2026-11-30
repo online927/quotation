@@ -12,11 +12,33 @@ public sealed class AppSession(ClientConfig config, Func<string, QuotationApiCli
     {
         Config.ServerUrl = serverUrl;
         Api = clientFactory(serverUrl);
+        IsPreview = false;
+    }
+
+    /// <summary>PM-1: the sample-data preview ("test" on the sign-in screen); the server is not used.</summary>
+    public bool IsPreview { get; private set; }
+
+    /// <summary>PM-1: switch to the preview's built-in sample data (nothing is sent anywhere).</summary>
+    public void StartPreview()
+    {
+        Api = PreviewMode.CreateClient();
+        Settings = null;
+        IsPreview = true;
+    }
+
+    /// <summary>PM-1: back to the real server after the preview.</summary>
+    public void EndPreview()
+    {
+        if (!IsPreview) return;
+        Settings = null;
+        Reconnect(Config.ServerUrl);
     }
 
     public bool IsAdmin => Api.CurrentUser?.Role == Core.Domain.UserRole.Admin;
     /// <summary>Makes quotations and proforma invoices: everybody but the administrator.</summary>
     public bool MakesDocuments => Api.CurrentUser?.MakesDocuments == true;
+    /// <summary>RO-1: a view-only user looks at everything and shares approved PDFs, but changes nothing.</summary>
+    public bool IsViewOnly => Api.CurrentUser?.Role == Core.Domain.UserRole.ViewOnly;
     /// <summary>Proforma invoices are switched on (Settings → Quotation), as last read from the server.</summary>
     public bool ProformaEnabled => Settings?.Quotation.ProformaEnabled == true;
     /// <summary>The background picture of this PC was chosen or removed (My Settings).</summary>
@@ -133,7 +155,7 @@ public sealed class AppSession(ClientConfig config, Func<string, QuotationApiCli
     private void RememberCompanyName(string? name)
     {
         name = (name ?? "").Trim();
-        if (name.Length == 0 || name == Config.CompanyName) return;
+        if (IsPreview || name.Length == 0 || name == Config.CompanyName) return;
         Config.CompanyName = name;
         try
         {

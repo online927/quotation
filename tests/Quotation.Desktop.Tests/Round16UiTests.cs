@@ -114,7 +114,10 @@ public class Round16UiTests
         var mine = await ApprovedAsync(ctx);
         Assert.True(mine.CanSeal);
         Dispatcher.UIThread.RunJobs();
-        Assert.True(ctx.Window.FindDescendantOfType<QuotationEditorView>()!.FindControl<ToggleSwitch>("SealSwitch")!.IsVisible);
+        // Round 44 (AB-2): the Seal button is a stamp icon by default (My Settings → Seal button: Simplified)
+        var sealView = ctx.Window.FindDescendantOfType<QuotationEditorView>()!;
+        Assert.True(sealView.FindControl<Button>("SealButton")!.IsVisible);
+        Assert.False(sealView.FindControl<ToggleSwitch>("SealSwitch")!.IsVisible);
         mine.SealPdf = true;
         var saving = mine.SaveAsPdfCommand.ExecuteAsync(null);
         await UiHelpers.WaitUntil(() => ctx.Shell.PendingDialog is { HasInput: true });
@@ -159,21 +162,20 @@ public class Round16UiTests
         var view = ctx.Window.FindDescendantOfType<QuotationEditorView>()!;
         Assert.Null(view.FindControl<Border>("DragPdfHandle")); // the drag handle is gone (Round 18)
 
-        // "Approve", and every button on one line; on a narrow window the less-used ones show only their icon.
+        // Round 44 (AB-2): two white pills on one line — Approve · Save | Seal · Copy · WhatsApp, and Cancel on the right.
         var bar = view.FindControl<ActionBar>("ActionButtons")!;
-        var buttons = bar.Children.OfType<Button>().Where(b => b.IsVisible).ToList();
-        Assert.Equal(1, buttons.Select(b => Math.Round(b.Bounds.Center.Y)).Distinct().Count()); // one line: pills and icon tiles share the centre line
-        Assert.True(buttons.Max(b => b.Bounds.Right) <= bar.Bounds.Width + 0.5);
-        Assert.Contains(buttons, ActionBar.IsIconOnly);
-        Assert.False(ActionBar.IsIconOnly(view.FindControl<Button>("ApproveButton")!));
-        Assert.False(ActionBar.IsIconOnly(view.FindControl<Button>("SaveAsPdfButton")!));
+        var left = view.FindControl<Border>("LeftPill")!;
+        var right = view.FindControl<Border>("RightPill")!;
+        Assert.True(left.IsVisible);
+        Assert.Equal(Math.Round(left.Bounds.Center.Y), Math.Round(right.Bounds.Center.Y));
+        Assert.True(right.Bounds.Right <= bar.Bounds.Width + 0.5);
+        Assert.True(left.Bounds.Right < right.Bounds.Left);
+        Assert.True(view.FindControl<Button>("CopyPdfButton")!.IsVisible);
+        Assert.True(view.FindControl<Button>("WhatsAppButton")!.IsVisible);
+        Assert.Equal("Copy PDF", ToolTip.GetTip(view.FindControl<Button>("CopyPdfButton")!));
+        Assert.Equal("Send via WhatsApp", ToolTip.GetTip(view.FindControl<Button>("WhatsAppButton")!));
+        Assert.Null(view.FindControl<Button>("PreviewButton")); // PV-1: F11 still previews
         await Shot(ctx.Window, "r16-buttons-1024");
-
-        ctx.Window.Width = 1920;
-        await Task.Delay(200);
-        Dispatcher.UIThread.RunJobs();
-        Assert.DoesNotContain(bar.Children.OfType<Button>().Where(b => b.IsVisible), ActionBar.IsIconOnly);
-        await Shot(ctx.Window, "r16-buttons-1920");
     }
 
     [AvaloniaFact]

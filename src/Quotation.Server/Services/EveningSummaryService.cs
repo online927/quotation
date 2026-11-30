@@ -61,6 +61,10 @@ public sealed class EveningSummaryService(IServiceScopeFactory scopes, SettingsS
         if (settings.Quotation.TrackOutcomes) lines.Add($"✅ {won} won · ❌ {lost} lost");
         lines.Add($"📝 {drafts} draft{(drafts == 1 ? "" : "s")} still open");
         if (settings.Quotation.TrackOutcomes) lines.Add($"⏰ {followUps} to follow up tomorrow");
+        // FU-1: the Follow-ups page's counts (Day 1 / 3 / 5 after approval).
+        var board = await scope.ServiceProvider.GetRequiredService<FollowUpService>().BoardAsync(null, ct);
+        if (board.OverdueCount + board.DueTodayCount > 0)
+            lines.Add($"📞 Follow-ups: {board.DueTodayCount} due today, {board.OverdueCount} overdue");
         var state = settings.Get<SummaryState>(StateKey);
         return new EveningSummaryDto(day, title, string.Join("\n", lines),
             state.LastSentDay?.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture), state.Error);

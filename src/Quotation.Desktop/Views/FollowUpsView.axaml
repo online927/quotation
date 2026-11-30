@@ -1,0 +1,203 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Quotation.Desktop.Controls"
+             xmlns:vm="using:Quotation.Desktop.ViewModels"
+             x:Class="Quotation.Desktop.Views.FollowUpsView"
+             x:DataType="vm:FollowUpsViewModel">
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="F5" Command="{Binding LoadCommand}" />
+  </UserControl.KeyBindings>
+  <UserControl.Styles>
+    <Style Selector="Border.futile">
+      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.futile TextBlock.big"><Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="Bold" /></Style>
+    <Style Selector="Border.futile.bad TextBlock.big"><Setter Property="Foreground" Value="{DynamicResource BadBrush}" /></Style>
+    <Style Selector="Border.futile.warn TextBlock.big"><Setter Property="Foreground" Value="{DynamicResource OrangeBrush}" /></Style>
+    <Style Selector="Border.futile.ok TextBlock.big"><Setter Property="Foreground" Value="{DynamicResource GreenBrush}" /></Style>
+    <Style Selector="Border.daychip">
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+    </Style>
+    <Style Selector="Border.daychip TextBlock"><Setter Property="FontSize" Value="11.5" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource MutedBrush}" /></Style>
+    <Style Selector="Border.daychip.done"><Setter Property="Background" Value="#E3F6EA" /></Style>
+    <Style Selector="Border.daychip.done TextBlock"><Setter Property="Foreground" Value="#1D7A45" /></Style>
+    <Style Selector="Border.daychip.today"><Setter Property="Background" Value="#FFF1DC" /></Style>
+    <Style Selector="Border.daychip.today TextBlock"><Setter Property="Foreground" Value="#B54708" /></Style>
+    <Style Selector="Border.daychip.late"><Setter Property="Background" Value="#FDE4E4" /></Style>
+    <Style Selector="Border.daychip.late TextBlock"><Setter Property="Foreground" Value="#B42318" /></Style>
+    <Style Selector="ListBox.fucards ListBoxItem"><Setter Property="Padding" Value="0" /><Setter Property="Margin" Value="0,0,0,8" /></Style>
+    <Style Selector="Border.fucard">
+      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Border.fucard"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" /><Setter Property="BorderThickness" Value="2" /></Style>
+    <Style Selector="TextBlock.late"><Setter Property="Foreground" Value="{DynamicResource BadBrush}" /></Style>
+    <Style Selector="TextBlock.today"><Setter Property="Foreground" Value="{DynamicResource OrangeBrush}" /></Style>
+  </UserControl.Styles>
+  <Panel>
+  <DockPanel Margin="24,12,24,16">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+      <ctl:PageTitle Text="Follow-ups" Icon="followups" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Name="RulesButton" ctl:ButtonIcon.Kind="pencil" Content="Rules" Command="{Binding OpenRulesCommand}" IsVisible="{Binding IsAdmin}"
+                ToolTip.Tip="The follow-up days, the message for each day, and what happens after the last day" />
+        <Button Name="ExportExcelButton" Classes="excel" Command="{Binding ExportExcelCommand}" ToolTip.Tip="Export to Excel">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Path Data="M5,3 H15 L19,7 V21 H5 Z M15,3 V7 H19 M8,11 L12,17 M12,11 L8,17 M14,12 H16 M14,15 H16" Stroke="#1D7044" StrokeThickness="1.7"
+                  StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
+            <TextBlock Text="Export to Excel" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+    <!-- Tiles -->
+    <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="0,0,0,10">
+      <Border Classes="futile bad" Margin="0,0,8,0"><StackPanel><TextBlock Classes="muted" FontSize="12" Text="Overdue" /><TextBlock Classes="big" Name="OverdueTile" Text="{Binding OverdueText}" /><TextBlock Classes="muted" FontSize="12" Text="{Binding OverdueSub}" /></StackPanel></Border>
+      <Border Classes="futile warn" Margin="0,0,8,0"><StackPanel><TextBlock Classes="muted" FontSize="12" Text="Due today" /><TextBlock Classes="big" Text="{Binding DueTodayText}" /><TextBlock Classes="muted" FontSize="12" Text="{Binding DueTodaySub}" /></StackPanel></Border>
+      <Border Classes="futile" Margin="0,0,8,0"><StackPanel><TextBlock Classes="muted" FontSize="12" Text="This week" /><TextBlock Classes="big" Text="{Binding WeekText}" /><TextBlock Classes="muted" FontSize="12" Text="{Binding WeekSub}" /></StackPanel></Border>
+      <Border Classes="futile ok" Margin="0,0,8,0"><StackPanel><TextBlock Classes="muted" FontSize="12" Text="Won after follow-up" /><TextBlock Classes="big" Text="{Binding WonText}" /><TextBlock Classes="muted" FontSize="12" Text="{Binding WonSub}" /></StackPanel></Border>
+      <Border Classes="futile"><StackPanel><TextBlock Classes="muted" FontSize="12" Text="Reply rate" /><TextBlock Classes="big" Text="{Binding ReplyText}" /><TextBlock Classes="muted" FontSize="12" Text="replied by Day 3" /></StackPanel></Border>
+    </UniformGrid>
+    <!-- Tabs, search, day filter, Mine / Everyone -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,12,*,8,140,8,Auto" Margin="0,0,0,8">
+      <Border Classes="pillbar">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <RadioButton Name="DueTab" Classes="seg" GroupName="FuTabs" Content="{Binding DueTabText}" IsChecked="{Binding Tab0}" />
+          <RadioButton Classes="seg" GroupName="FuTabs" Content="{Binding UpcomingTabText}" IsChecked="{Binding Tab1}" />
+          <RadioButton Classes="seg" GroupName="FuTabs" Content="{Binding SnoozedTabText}" IsChecked="{Binding Tab2}" />
+          <RadioButton Name="DoneTab" Classes="seg" GroupName="FuTabs" Content="{Binding DoneTabText}" IsChecked="{Binding Tab3}" />
+        </StackPanel>
+      </Border>
+      <TextBox Grid.Column="2" Name="FollowUpSearchBox" Text="{Binding Query}" Watermark="Customer, quotation no., contact…" />
+      <ComboBox Grid.Column="4" Name="DayFilterBox" ItemsSource="{Binding DayChoices}" SelectedItem="{Binding DayFilter}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding Converter={x:Static vm:FollowUpsConverters.Day}}" /></DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <ToggleSwitch Grid.Column="6" Name="EveryoneSwitch" IsChecked="{Binding Everyone}" IsVisible="{Binding ShowScope}" OnContent="Everyone" OffContent="Mine" />
+    </Grid>
+    <ctl:ErrorBanner DockPanel.Dock="Top" Text="{Binding ErrorMessage}" />
+    <Grid ColumnDefinitions="3*,14,2*">
+      <Panel>
+        <TextBlock Classes="muted" Text="Nothing here." HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+        <ListBox Name="FollowUpCards" Classes="fucards" ItemsSource="{Binding Cards}" SelectedItem="{Binding Selected}" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:FollowUpCardViewModel">
+              <Border Classes="fucard">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Customer}" FontWeight="Bold" FontSize="15" TextTrimming="CharacterEllipsis" />
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="link" Content="{Binding Number}" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}" />
+                        <TextBlock Text="{Binding Value}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding LateText}" VerticalAlignment="Center" FontSize="12" Classes.late="{Binding IsOverdue}" Classes.today="{Binding IsDueToday}" />
+                      </StackPanel>
+                    </StackPanel>
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Chips}" VerticalAlignment="Top">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FollowUpChip">
+                          <Border Classes="daychip" Classes.done="{Binding IsDone}" Classes.late="{Binding IsLate}" Classes.today="{Binding IsToday}" ToolTip.Tip="{Binding Tip}">
+                            <TextBlock Text="{Binding Text}" />
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+                  <TextBlock Text="{Binding ContactLine}" FontSize="12" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding HasContact}" />
+                  <TextBlock Text="{Binding LastNote}" FontSize="12" FontStyle="Italic" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding HasNote}" TextTrimming="CharacterEllipsis" />
+                  <WrapPanel ItemSpacing="6" LineSpacing="6" IsVisible="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanAct}">
+                    <Button Classes="rowbtn" Content="WhatsApp" ToolTip.Tip="Opens the chat with this day's message (logged)"
+                            Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).WhatsAppCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="rowbtn" ctl:ButtonIcon.Kind="phone" Content="Call" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CallCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="rowbtn" ctl:ButtonIcon.Kind="mail" Content="E-mail" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).EmailCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="rowbtn" ctl:ButtonIcon.Kind="clock" Content="Snooze ▾">
+                      <Button.Flyout>
+                        <MenuFlyout>
+                          <MenuItem Header="Tomorrow" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).SnoozeTomorrowCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="+3 days" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).Snooze3Command}" CommandParameter="{Binding}" />
+                          <MenuItem Header="+1 week" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).SnoozeWeekCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="Pick date…" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).SnoozePickCommand}" CommandParameter="{Binding}" />
+                        </MenuFlyout>
+                      </Button.Flyout>
+                    </Button>
+                    <Button Classes="rowbtn open" ctl:ButtonIcon.Kind="trophy" Content="Won" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).WonCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="rowbtn" Content="Lost" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).LostCommand}" CommandParameter="{Binding}" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Panel>
+      <!-- The chosen card: timeline, this step's message, buttons -->
+      <Border Grid.Column="2" Classes="card" Padding="16,14" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ScrollViewer>
+          <StackPanel Spacing="10" DataContext="{Binding Selected}" x:DataType="vm:FollowUpCardViewModel">
+            <TextBlock Text="{Binding Customer}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" Text="{Binding Number}" />
+            <TextBlock Classes="h2" Text="Timeline" />
+            <ItemsControl ItemsSource="{Binding Timeline}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Top" Margin="0,6,0,0" />
+                    <TextBlock Text="{Binding}" FontSize="12.5" TextWrapping="Wrap" MaxWidth="380" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="h2" Text="{Binding StepTitle}" />
+            <Border Background="{DynamicResource SubtleFillBrush}" CornerRadius="10" Padding="10,8">
+              <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" />
+            </Border>
+            <WrapPanel ItemSpacing="6" LineSpacing="6" IsVisible="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanAct}">
+              <Button Classes="primary" Content="Send on WhatsApp" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).WhatsAppCommand}" CommandParameter="{Binding}" />
+              <Button ctl:ButtonIcon.Kind="mail" Content="E-mail" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).EmailCommand}" CommandParameter="{Binding}" />
+              <Button Name="MarkDoneButton" ctl:ButtonIcon.Kind="check" Content="Mark done" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).MarkDoneCommand}" CommandParameter="{Binding}" />
+              <Button Content="Customer replied" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).ReplyCommand}" CommandParameter="{Binding}" />
+              <Button ctl:ButtonIcon.Kind="pencil" Content="Add a note" Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).AddNoteCommand}" CommandParameter="{Binding}" />
+            </WrapPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </DockPanel>
+  <!-- Rules (administrators) -->
+  <Border Name="RulesOverlay" Background="#4D000000" IsVisible="{Binding IsRulesOpen}">
+    <Border Classes="card" Width="620" Padding="20,18" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource PopupBrush}"
+            BoxShadow="0 18 50 0 #40000000">
+      <StackPanel Spacing="10">
+        <TextBlock Text="Follow-up rules" FontSize="18" FontWeight="SemiBold" />
+        <TextBlock Classes="fl" Text="Days after approval (e.g. 1, 3, 5)" />
+        <TextBox Name="RulesDaysBox" Text="{Binding RulesDays}" Width="200" HorizontalAlignment="Left" />
+        <TextBlock Classes="fl" Text="Message for the first day  ({contact} {number} {date} {amount} {company})" />
+        <TextBox Text="{Binding RulesText1}" AcceptsReturn="True" TextWrapping="Wrap" Height="54" />
+        <TextBlock Classes="fl" Text="Message for the second day" />
+        <TextBox Text="{Binding RulesText2}" AcceptsReturn="True" TextWrapping="Wrap" Height="54" />
+        <TextBlock Classes="fl" Text="Message for the third day" />
+        <TextBox Text="{Binding RulesText3}" AcceptsReturn="True" TextWrapping="Wrap" Height="54" />
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <ToggleSwitch IsChecked="{Binding RulesKeepReminding}" OnContent="After the last day: keep reminding every" OffContent="After the last day: ask Won / Lost" />
+          <NumericUpDown Value="{Binding RulesRepeatDays}" Minimum="1" Maximum="60" Width="120" IsVisible="{Binding RulesKeepReminding}" FormatString="0" />
+          <TextBlock Text="days" VerticalAlignment="Center" IsVisible="{Binding RulesKeepReminding}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Name="SaveRulesButton" Classes="primary" ctl:ButtonIcon.Kind="save" Content="Save" Command="{Binding SaveRulesCommand}" />
+          <Button ctl:ButtonIcon.Kind="x" Content="Cancel" Command="{Binding CloseRulesCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Border>
+  </Panel>
+</UserControl>

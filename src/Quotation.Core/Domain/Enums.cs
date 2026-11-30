@@ -50,6 +50,8 @@ public enum UserRole
 {
     User = 0,
     Admin = 1,
+    /// <summary>Round 44 (RO-1): can look at everything and share approved PDFs, but cannot change anything.</summary>
+    ViewOnly = 2,
 }
 
 /// <summary>How GST is presented on the quotation.</summary>

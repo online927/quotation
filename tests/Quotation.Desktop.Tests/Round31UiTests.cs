@@ -41,7 +41,9 @@ public class Round31UiTests
             var number = editor.NumberText.Replace(" (provisional)", "");
             Assert.Equal(number, view.FindControl<TextBlock>("HeadingText")!.Text);
             Assert.Equal("(provisional)", editor.HeadingNote);
-            Assert.True(view.FindControl<TextBlock>("HeadingNote")!.IsVisible);
+            // Round 44 (AB-2): "provisional" very small inside the number box; no "Draft" chip
+            Assert.True(view.FindControl<TextBlock>("ProvisionalTag")!.IsVisible);
+            Assert.False(view.FindControl<TextBlock>("HeadingNote")!.IsVisible);
             Assert.Equal("New Quotation", editor.Title); // the back button still names the page
 
             // The number in a small light ticket (no "QUOTATION NO." over it; the theme's colour, square in Tally), the
@@ -52,9 +54,9 @@ public class Round31UiTests
             var ticket = view.FindControl<Border>("NumberTicket")!;
             Assert.Equal(theme == AppTheme.Tally ? new CornerRadius(0) : new CornerRadius(10), ticket.CornerRadius);
             Assert.Equal(17, view.FindControl<TextBlock>("HeadingText")!.FontSize);
-            Assert.InRange(ticket.Bounds.Height, 24, 34); // one line, small
+            Assert.InRange(ticket.Bounds.Height, 24, 44); // the number, and "provisional" very small under it
             Assert.Equal("Draft", editor.StatusChipText);
-            Assert.True(view.FindControl<Border>("StatusChip")!.IsVisible);
+            Assert.False(view.FindControl<Border>("StatusChip")!.IsVisible); // Round 44 (AB-2): no "Draft" chip
             Assert.True(view.FindControl<CalendarDatePicker>("DateBox")!.IsVisible);
             Rect InWindow(Control c) => new(c.TranslatePoint(new Point(0, 0), window)!.Value, c.Bounds.Size);
             var references = InWindow(view.FindControl<TextBox>("RefDateBox")!).Right + 14;
@@ -70,6 +72,8 @@ public class Round31UiTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(editor.Number, view.FindControl<TextBlock>("HeadingText")!.Text);
             Assert.False(view.FindControl<TextBlock>("HeadingNote")!.IsVisible);
+            Assert.False(view.FindControl<TextBlock>("ProvisionalTag")!.IsVisible);
+            Assert.InRange(ticket.Bounds.Height, 24, 34); // back to one line
         }
         finally
         {

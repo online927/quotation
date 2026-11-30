@@ -20,6 +20,8 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var session = new AppSession(ClientConfig.Load(), url => QuotationApiClient.Create(url));
+            // N12: this PC's own spelling dictionary ("Add to dictionary"), next to the app's settings.
+            SpellChecker.Shared = new SpellChecker(Path.Combine(Path.GetDirectoryName(ClientConfig.DefaultPath)!, "dictionary.txt"));
             ThemeService.Apply(Quotation.Contracts.AppTheme.Normalize(session.Config.Theme));
             TextSelectionLook.Apply(session.Config.TextSelection);
             SharpTextLook.Apply(true); // Round 39 (SX-1): sharp text always on

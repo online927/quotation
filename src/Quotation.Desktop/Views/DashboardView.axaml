@@ -185,7 +185,7 @@
         <Button Classes="quick" Command="{Binding GoCommand}" CommandParameter="drafts"><TextBlock><Run Text="✏️ Drafts " /><Run FontWeight="Bold" Text="{Binding Data.Drafts, FallbackValue='–', Mode=OneWay}" /></TextBlock></Button>
         <Button Classes="quick" Command="{Binding GoCommand}" CommandParameter="drafts"><TextBlock><Run Text="⏱ Waiting for approval " /><Run FontWeight="Bold" Text="{Binding Data.PendingReview, FallbackValue='–', Mode=OneWay}" /></TextBlock></Button>
         <Button Classes="quick" Command="{Binding GoCommand}" CommandParameter="inbox"><TextBlock><Run Text="✨ AI inbox " /><Run FontWeight="Bold" Text="{Binding Data.InboxNeedsAttention, FallbackValue='–', Mode=OneWay}" /></TextBlock></Button>
-        <Button Classes="quick" Name="FollowUpTile" Command="{Binding GoCommand}" CommandParameter="followup" IsVisible="{Binding ShowFollowUp}"><TextBlock><Run Text="📞 To follow up " /><Run FontWeight="Bold" Text="{Binding Data.FollowUpDue, FallbackValue='–', Mode=OneWay}" /></TextBlock></Button>
+        <Button Classes="quick" Name="FollowUpTile" Command="{Binding GoCommand}" CommandParameter="followups" IsVisible="{Binding ShowFollowUp}"><TextBlock><Run Text="📞 To follow up " /><Run FontWeight="Bold" Text="{Binding Data.FollowUpDue, FallbackValue='–', Mode=OneWay}" /></TextBlock></Button>
       </WrapPanel>
 
       <!-- Administrators: things to fix before they become a problem -->

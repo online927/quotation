@@ -31,6 +31,9 @@ public sealed record PdfLine(
 {
     /// <summary>Round 38 (PL-1): the product web page; a clickable "View product" line is printed under the item.</summary>
     public string Link { get; init; } = "";
+    /// <summary>Round 44 (PI-1): the product's small picture (JPEG); null = none, and then nothing is drawn or reserved.</summary>
+    public byte[]? Picture { get; init; }
+    public bool HasPicture => Picture is { Length: > 0 };
 }
 
 /// <summary>

@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Quotation.Desktop.Controls"
+             xmlns:vm="using:Quotation.Desktop.ViewModels"
+             xmlns:c="using:Quotation.Contracts"
+             x:Class="Quotation.Desktop.Views.HealthView"
+             x:DataType="vm:HealthViewModel">
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="F5" Command="{Binding LoadCommand}" />
+  </UserControl.KeyBindings>
+  <UserControl.Styles>
+    <Style Selector="Border.hcard">
+      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="14,12" />
+      <Setter Property="Margin" Value="0,0,10,10" />
+      <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.hstate"><Setter Property="CornerRadius" Value="9" /><Setter Property="Padding" Value="8,1" /><Setter Property="Background" Value="#E3F6EA" /></Style>
+    <Style Selector="Border.hstate TextBlock"><Setter Property="Foreground" Value="#1D7A45" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontSize" Value="12" /></Style>
+    <Style Selector="Border.hstate.check"><Setter Property="Background" Value="#FFF1DC" /></Style>
+    <Style Selector="Border.hstate.check TextBlock"><Setter Property="Foreground" Value="#B54708" /></Style>
+    <Style Selector="Border.hstate.problem"><Setter Property="Background" Value="#FDE4E4" /></Style>
+    <Style Selector="Border.hstate.problem TextBlock"><Setter Property="Foreground" Value="#B42318" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="24,12,24,20" Spacing="10">
+      <Grid ColumnDefinitions="*,Auto">
+        <ctl:PageTitle Text="Health" Icon="health" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <TextBlock Name="HealthSummary" Text="{Binding Summary}" VerticalAlignment="Center" FontWeight="SemiBold" />
+          <Button ctl:ButtonIcon.Kind="refresh" Content="Refresh" Command="{Binding LoadCommand}" ToolTip.Tip="F5 (also every minute)" />
+        </StackPanel>
+      </Grid>
+      <ctl:ErrorBanner Text="{Binding ErrorMessage}" />
+      <ItemsControl Name="HealthCards" ItemsSource="{Binding Cards}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:HealthCardViewModel">
+            <Border Classes="hcard">
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" />
+                  <Border Grid.Column="1" Classes="hstate" Classes.check="{Binding IsCheck}" Classes.problem="{Binding IsProblem}">
+                    <TextBlock Text="{Binding StateText}" />
+                  </Border>
+                </Grid>
+                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" />
+                <Button Classes="rowbtn" Content="{Binding FixText}" IsVisible="{Binding HasFix}" HorizontalAlignment="Left"
+                        Command="{Binding $parent[UserControl].((vm:HealthViewModel)DataContext).FixCommand}" CommandParameter="{Binding}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Classes="card" Padding="14,12" IsVisible="{Binding ShowApps}">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h2" Text="Apps on PCs" />
+          <ItemsControl ItemsSource="{Binding Apps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:ClientSeenDto">
+                <Grid ColumnDefinitions="220,120,160,*" Margin="0,2">
+                  <TextBlock Text="{Binding Machine}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1" Text="{Binding Version}" />
+                  <TextBlock Grid.Column="2" Text="{Binding User}" />
+                  <TextBlock Grid.Column="3" Text="{Binding LastSeenUtc, StringFormat='seen {0:dd-MMM HH:mm} UTC'}" Foreground="{DynamicResource MutedBrush}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+      <Border Classes="card" Padding="14,12">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h2" Text="Recent problems" />
+          <TextBlock Classes="muted" Text="None in the server log." IsVisible="{Binding NoProblems}" />
+          <ItemsControl ItemsSource="{Binding Problems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" FontFamily="Consolas, Menlo, monospace" Margin="0,2" /></DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

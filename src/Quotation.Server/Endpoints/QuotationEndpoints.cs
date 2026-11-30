@@ -107,7 +107,7 @@ public static class QuotationEndpoints
             }
             var rows = await query
                 .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedUtc)
-                .Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 100, 1, 1000))
+                .Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 100, 1, 20000))
                 .Select(x => new QuotationSummaryDto(x.Id, x.Number, x.Date, x.Status, x.Source, x.Buyer.Name, x.Buyer.Gstin,
                     x.Lines.OrderBy(l => l.LineNo).Select(l => l.ItemName).FirstOrDefault() ?? "", x.Lines.Count, x.GrandTotal,
                     x.CreatedBy, x.CreatedUtc, x.ApprovedBy, x.PdfPath != null, x.DocType, x.Outcome, x.FollowUpDate,
@@ -362,7 +362,10 @@ public static class QuotationEndpoints
         : layout.Equals(PdfLayouts.Minimal, StringComparison.OrdinalIgnoreCase) ? PdfLayouts.Minimal
         : null;
 
-    internal static UserContext User(HttpContext ctx) => new(ctx.User.UserName(), ctx.User.DisplayName(), ctx.Machine(), ctx.User.IsInRole("Admin"));
+    internal static UserContext User(HttpContext ctx) => new(ctx.User.UserName(), ctx.User.DisplayName(), ctx.Machine(), ctx.User.IsInRole("Admin"))
+    {
+        IsViewOnly = ctx.User.IsInRole(nameof(UserRole.ViewOnly)),
+    };
 
     internal static async Task<IResult> Handle<T>(Func<Task<T>> action)
     {

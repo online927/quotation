@@ -237,11 +237,13 @@ public sealed class QuotationPdfRenderer
 
     private IEnumerable<RowBlock> RowBlocks(XGraphics g, PdfLine line, double capacity)
     {
-        var descWidth = _colW[ColDesc] - 2 * Pad;
+        // PI-1: with a picture the text starts 40 pt to the right and the row is at least 44 pt tall; without one, as before.
+        var descWidth = _colW[ColDesc] - 2 * Pad - (line.HasPicture ? PictureShift : 0);
         var nameLines = Wrap(g, line.ItemName, _bold, descWidth);
         var descLines = line.DescriptionLines.SelectMany(d => Wrap(g, d, _italic, descWidth - 8)).ToList();
         if (line.Link.Length > 0) descLines.Add(PdfLinks.LineFor(line)); // Round 38 (PL-1)
         var height = RowHeight(nameLines.Count, descLines.Count);
+        if (line.HasPicture) height = Math.Max(height, PictureRowHeight);
         if (height <= capacity)
         {
             yield return new RowBlock(line, nameLines, descLines, height, false, true);
@@ -260,6 +262,8 @@ public sealed class QuotationPdfRenderer
             first = false;
         }
     }
+
+    private const double PictureShift = 40, PictureRowHeight = 44;
 
     private double RowHeight(int nameLines, int descLines) =>
         2 * Pad + nameLines * LineHeight(_bold) + descLines * LineHeight(_italic);
@@ -595,20 +599,22 @@ public sealed class QuotationPdfRenderer
             DrawCell(g, line.DiscountPercent == 0 ? "" : $"{line.DiscountPercent.ToString("0.##", CultureInfo.InvariantCulture)} %", _text, ColDisc, y);
             DrawFitted(g, IndianFormat.Amount(line.Amount), _bold, ColAmount, y);
         }
+        var shift = line.HasPicture ? PictureShift : 0;
+        if (line.HasPicture && row.ShowValues) PdfPicture.Draw(g, line.Picture!, _colX[ColDesc] + Pad - 1, top + 4, 34);
         foreach (var n in row.NameLines)
         {
-            DrawText(g, n, _bold, _colX[ColDesc] + Pad, y);
+            DrawText(g, n, _bold, _colX[ColDesc] + Pad + shift, y);
             y += LineHeight(_bold);
         }
         foreach (var d in row.DescriptionLines)
         {
             if (PdfLinks.IsLinkLine(d))
             {
-                PdfLinks.Draw(g, _italic, _colX[ColDesc] + Pad + 8, y, row.Line.Link);
+                PdfLinks.Draw(g, _italic, _colX[ColDesc] + Pad + 8 + shift, y, row.Line.Link);
                 y += LineHeight(_italic);
                 continue;
             }
-            DrawText(g, d, _italic, _colX[ColDesc] + Pad + 8, y);
+            DrawText(g, d, _italic, _colX[ColDesc] + Pad + 8 + shift, y);
             y += LineHeight(_italic);
         }
         return top + row.Height;

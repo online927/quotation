@@ -79,14 +79,17 @@ public sealed class AuthService(QuotationDbContext db, IOptions<ServerOptions> o
     }
 
     /// <summary>The signed-in user, saying whether they make quotations (administrators do not).</summary>
-    public UserDto Me(AppUser u) => ToDto(u) with { MakesDocuments = u.Role != UserRole.Admin || options.Value.AdministratorsMakeDocuments };
+    public UserDto Me(AppUser u) => ToDto(u) with
+    {
+        MakesDocuments = u.Role == UserRole.User || (u.Role == UserRole.Admin && options.Value.AdministratorsMakeDocuments),
+    };
 
     public static UserDto ToDto(AppUser u) => new(u.Id, u.Username, u.DisplayName, u.Role, u.IsActive, u.MustChangePassword, u.WithoutGstNext,
         AppTheme.Normalize(u.Theme), PdfLayouts.IsValid(u.PdfLayout) ? u.PdfLayout : null,
         AppDisplay.IsValidTextSize(u.TextSize) ? u.TextSize : AppDisplay.Normal,
         AppDisplay.IsValidSpacing(u.Spacing) ? u.Spacing : AppDisplay.Comfortable, u.ReduceMotion,
         PdfFileOrders.IsValid(u.PdfFileOrder) ? u.PdfFileOrder : PdfFileOrders.NumberFirst, u.HasSealImage, u.SealPinHash is not null,
-        u.OpenPdfAfterSave, u.UsdNext, u.UsdRate, u.ProductLinksOnPdf, u.AttachCatalogues);
+        u.OpenPdfAfterSave, u.UsdNext, u.UsdRate, u.ProductLinksOnPdf, u.AttachCatalogues, u.SealSimple, u.MiddleClickApproves);
 
     /// <summary>
     /// Administrator edits a user. The login name must stay unique; an administrator cannot deactivate themselves or

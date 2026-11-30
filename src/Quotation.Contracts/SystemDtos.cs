@@ -10,12 +10,15 @@ public sealed record UserDto(int Id, string Username, string DisplayName, UserRo
     bool WithoutGstNext = false, string Theme = AppTheme.StartTheme, string? PdfLayout = null,
     string TextSize = AppDisplay.Normal, string Spacing = AppDisplay.Comfortable, bool ReduceMotion = false,
     string PdfFileOrder = PdfFileOrders.NumberFirst, bool HasSealImage = false, bool HasSealPin = false, bool OpenPdfAfterSave = true,
-    bool UsdNext = false, decimal UsdRate = 0, bool ProductLinksOnPdf = true, bool AttachCatalogues = true)
+    bool UsdNext = false, decimal UsdRate = 0, bool ProductLinksOnPdf = true, bool AttachCatalogues = true,
+    bool SealSimple = true, bool MiddleClickApproves = true)
 {
     /// <summary>A user (not an administrator) with both a seal picture and a seal PIN may seal PDFs.</summary>
-    public bool CanSeal => Role != UserRole.Admin && HasSealImage && HasSealPin;
-    /// <summary>The signed-in user makes quotations and proforma invoices (administrators do not).</summary>
-    public bool MakesDocuments { get; init; } = Role != UserRole.Admin;
+    public bool CanSeal => Role == UserRole.User && HasSealImage && HasSealPin;
+    /// <summary>The signed-in user makes quotations and proforma invoices (administrators and view-only users do not).</summary>
+    public bool MakesDocuments { get; init; } = Role == UserRole.User;
+    /// <summary>RO-1: looks at everything, changes nothing.</summary>
+    public bool IsViewOnly => Role == UserRole.ViewOnly;
     /// <summary>"Administrator" or "Standard".</summary>
     public string RoleName => UserRoles.Name(Role);
 }
@@ -86,7 +89,8 @@ public sealed record UpdateUserRequest(string Username, string DisplayName, User
 /// <summary>The current user's own switches ("My settings"); a null value is left unchanged.</summary>
 public sealed record MyPreferencesDto(bool? WithoutGstNext = null, string? Theme = null, string? PdfLayout = null,
     string? TextSize = null, string? Spacing = null, bool? ReduceMotion = null, string? PdfFileOrder = null, bool? OpenPdfAfterSave = null,
-    bool? UsdNext = null, decimal? UsdRate = null, bool? ProductLinksOnPdf = null, bool? AttachCatalogues = null);
+    bool? UsdNext = null, decimal? UsdRate = null, bool? ProductLinksOnPdf = null, bool? AttachCatalogues = null,
+    bool? SealSimple = null, bool? MiddleClickApproves = null);
 
 public sealed record CreateUserRequest(string Username, string DisplayName, string Password, UserRole Role);
 
@@ -188,7 +192,14 @@ public sealed record ClientUpdateDto(string? Version, bool Required, long Size);
 /// <summary>The names of the two roles: one Administrator, and Standard users.</summary>
 public static class UserRoles
 {
-    public static string Name(UserRole role) => role == UserRole.Admin ? "Administrator" : "Standard";
+    public static string Name(UserRole role) => role switch
+    {
+        UserRole.Admin => "Administrator",
+        UserRole.ViewOnly => "View only",
+        _ => "Standard",
+    };
+    /// <summary>RO-1: what every refused change says to a view-only user.</summary>
+    public const string ViewOnlyRefusal = "View-only users cannot change anything.";
 }
 
 /// <summary>
@@ -233,3 +244,18 @@ public sealed record DashboardItemDto(string Name, int Times, decimal Value);
 public sealed record DashboardTeamDto(int Rank, string UserName, string DisplayName, int Count, decimal Value, bool Me);
 public sealed record DashboardOutcomesDto(int Won, int Lost, int Open, decimal WonValue, int FollowUpsDue);
 public sealed record DashboardDayDto(DateOnly Date, int Count);
+
+/// <summary>Round 44 (N10): a list exactly as shown (its columns and rows) for the server to make into an .xlsx file.</summary>
+public sealed record ExportRequest(string Title, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows);
+
+/// <summary>
+/// Round 44 (N11): one card of the Health page. <see cref="State"/>: OK, Check or Problem. <see cref="Fix"/>: what the
+/// fix button does (Backup, Drive, Sync, Apps) or empty.
+/// </summary>
+public sealed record HealthCardDto(string Key, string Title, string State, string Detail, string Fix = "", string FixText = "");
+
+/// <summary>Round 44 (N11): an app seen on a PC (or Mac / phone) and its version.</summary>
+public sealed record ClientSeenDto(string Machine, string Version, string User, DateTime LastSeenUtc);
+
+/// <summary>Round 44 (N11): the Health page: the cards, the apps seen and the last problems from the server log.</summary>
+public sealed record HealthCheckDto(IReadOnlyList<HealthCardDto> Cards, IReadOnlyList<ClientSeenDto> Apps, IReadOnlyList<string> Problems);

@@ -74,11 +74,11 @@ public class Round42Tests : QuotationTestBase
         Assert.Equal(0, today.PreviousCount);
         Assert.Equal("month", (await Api.DashboardStatsAsync("nonsense")).Period);
 
-        // A standard user sees only their own place in the team
+        // Round 44 (DB-3): a standard user sees the whole "Most quoted user" list too
         await Api.CreateUserAsync(new CreateUserRequest("ravi42", "Ravi", "first-pass", UserRole.User));
         var ravi = Server.CreateApi("USER-PC");
         await ravi.LoginAsync("ravi42", "first-pass");
         await ravi.ChangePasswordAsync("first-pass", "user-pass");
-        Assert.Empty((await ravi.DashboardStatsAsync()).Team);
+        Assert.Equal(month.Team.Count, (await ravi.DashboardStatsAsync()).Team.Count);
     }
 }

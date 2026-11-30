@@ -261,3 +261,27 @@ public sealed record QuotationNoteDto(int Id, Guid QuotationId, string UserName,
 }
 
 public sealed record NoteTextRequest(string Text);
+
+/// <summary>Round 44 (FU-1): one follow-up step of a quotation (Day 1 / Day 3 / Day 5 after approval).</summary>
+public sealed record FollowUpStepDto(int Index, int Day, DateOnly Due, bool Done, string? DoneBy, DateTime? DoneUtc, string? How);
+
+/// <summary>Round 44 (FU-1): something done to follow up (step done, WhatsApp, call, e-mail, reply, note, snooze).</summary>
+public sealed record FollowUpLogDto(int Step, string Kind, string Note, DateOnly? Until, string UserName, DateTime AtUtc);
+
+/// <summary>
+/// Round 44 (FU-1): one approved quotation on the Follow-ups page. <see cref="State"/>: Overdue, DueToday, Upcoming,
+/// Snoozed or Done (all steps done: ask Won / Lost).
+/// </summary>
+public sealed record FollowUpItemDto(Guid QuotationId, string Number, DateOnly Date, DateOnly Approved, string Customer, string Contact,
+    string Phone, string Email, decimal Value, string Owner, IReadOnlyList<FollowUpStepDto> Steps, int CurrentStep, DateOnly? DueDate,
+    string State, int DaysLate, DateOnly? SnoozedUntil, string LastNote, IReadOnlyList<FollowUpLogDto> Log, string Message);
+
+/// <summary>Round 44 (FU-1): the tiles at the top of the Follow-ups page and the cards.</summary>
+public sealed record FollowUpBoardDto(int OverdueCount, decimal OverdueValue, int DueTodayCount, string DueTodayDays, int WeekCount,
+    decimal WeekValue, int WonCount, decimal WonValue, int ReplyRate, IReadOnlyList<FollowUpItemDto> Items, IReadOnlyList<int> Days);
+
+/// <summary>Round 44 (FU-1): log something for a follow-up (<see cref="Kind"/>: Done, WhatsApp, Call, Email, Reply, Note, Snooze).</summary>
+public sealed record FollowUpActionRequest(string Kind, int Step = -1, string? Note = null, DateOnly? Until = null);
+
+/// <summary>Round 44 (N7): what Ctrl+K finds: a few customers and a few quotations / proformas.</summary>
+public sealed record FindResultDto(IReadOnlyList<CustomerSummaryDto> Customers, IReadOnlyList<QuotationSummaryDto> Documents);

@@ -50,7 +50,7 @@ public sealed partial class ProductsViewModel(MainViewModel main) : PageViewMode
     });
 
     /// <summary>The administrator's Stars switch: a ☆ / ★ on each card; starred ones come first in searches.</summary>
-    public bool StarsOn => main.Session.Company?.Quotation.Stars != false;
+    public bool StarsOn => main.Session.Company?.Quotation.Stars != false && main.Session.User?.Role != Quotation.Core.Domain.UserRole.ViewOnly;
 
     [RelayCommand]
     private Task StarAsync(ProductRow? row) => row is null ? Task.CompletedTask : RunAsync(async () =>

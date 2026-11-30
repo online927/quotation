@@ -65,7 +65,6 @@ public sealed partial class DashboardViewModel : ViewModelBase, IReturnablePage
             if (s.Count == 0) return $"Nothing approved {PeriodWord} yet.";
             var text = $"Quoted {Short(s.QuotedValue, words: true)} {PeriodWord}";
             if (s.PreviousValue > 0) text += $" — {Change(s.QuotedValue, s.PreviousValue)} on {(Period == "month" ? DateTime.Today.AddMonths(-1).ToString("MMMM", CultureInfo.InvariantCulture) : PreviousWord)}";
-            if (Period != "today" && s.BestDay.Length > 0) text += $". Best day: {s.BestDay}";
             return text + ".";
         }
     }
@@ -96,7 +95,7 @@ public sealed partial class DashboardViewModel : ViewModelBase, IReturnablePage
     public bool HasItems => TopItems.Count > 0;
     public bool HasTeam => Team.Count > 0;
     public string CustomersSubtitle => (CustomersByCount ? "by times quoted · " : "by value · ") + PeriodWord;
-    public string TeamTitle => _session.IsAdmin ? "Team " + PeriodWord : "Your place " + PeriodWord;
+    public string TeamTitle => "Most quoted user " + PeriodWord;
 
     public bool ShowOutcomes => Stats?.Outcomes is not null;
     /// <summary>Without Won / Lost the activity map takes the whole row.</summary>

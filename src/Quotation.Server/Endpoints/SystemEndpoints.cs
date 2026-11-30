@@ -119,6 +119,9 @@ public static class SystemEndpoints
         {
             var username = req.Username.Trim();
             if (username.Length == 0) return Results.BadRequest(new ApiError("Username is required."));
+            // PM-1: typing "test" on the sign-in screen opens the preview with sample data, so nobody can be called "test".
+            if (string.Equals(username, "test", StringComparison.OrdinalIgnoreCase))
+                return Results.BadRequest(new ApiError("The name \"test\" is reserved for the preview on the sign-in screen. Choose another name."));
             var errors = AuthService.ValidatePassword(req.Password);
             if (errors.Count > 0) return Results.BadRequest(new ApiError("Invalid password.", errors));
             if (req.Role == UserRole.Admin) return Results.BadRequest(new ApiError(AuthService.OnlyOneAdmin));
@@ -217,6 +220,8 @@ public static class SystemEndpoints
             if (req.ReduceMotion is { } reduce) user.ReduceMotion = reduce;
             if (req.PdfFileOrder is { } order) user.PdfFileOrder = order;
             if (req.OpenPdfAfterSave is { } open) user.OpenPdfAfterSave = open;
+            if (req.SealSimple is { } sealSimple) user.SealSimple = sealSimple;
+            if (req.MiddleClickApproves is { } middle) user.MiddleClickApproves = middle;
             if (req.ProductLinksOnPdf is { } links) user.ProductLinksOnPdf = links;
             if (req.AttachCatalogues is { } catalogues) user.AttachCatalogues = catalogues;
             if (req.UsdRate is { } usdRate)

@@ -15,6 +15,15 @@ public static class DiagnosticsEndpoints
     public static void MapDiagnosticsEndpoints(this IEndpointRouteBuilder app)
     {
         // Every client PC reports its slow requests (time from click to answer); administrators read the list.
+        // Round 44 (N10): any list as an Excel file (the columns and rows the app shows; reading only, so view-only users may).
+        app.MapPost("/api/export/xlsx", (ExportRequest r) =>
+        {
+            if (r.Headers.Count == 0 || r.Headers.Count > 60 || r.Rows.Count > 100_000)
+                return Results.BadRequest(new ApiError("Nothing to export."));
+            var bytes = XlsxWriter.Write(r.Title, r.Headers, r.Rows);
+            return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "export.xlsx");
+        }).RequireAuthorization();
+
         app.MapPost("/api/diagnostics/slow", (SlowRequestReport r, SlowRequestLog slow, HttpContext ctx, TimeProvider clock) =>
         {
             if (r.TotalMs < SlowRequestLog.Threshold.TotalMilliseconds || r.TotalMs > TimeSpan.FromHours(1).TotalMilliseconds) return Results.NoContent();
@@ -26,18 +35,21 @@ public static class DiagnosticsEndpoints
         }).RequireAuthorization();
 
         // Client updates (A2): every client asks which client version the server has, and downloads it from the server.
-        app.MapGet("/api/update/client", (IOptions<ServerOptions> options, SettingsService settings) =>
+        // MU-1: a Mac asks with platform=mac-arm64 / mac-x64 and gets the zipped Mac app put next to the Windows setup
+        // by the installer ("Quotations-mac-arm64.zip" / "Quotations-mac-x64.zip" with the same version.txt).
+        app.MapGet("/api/update/client", (string? platform, IOptions<ServerOptions> options, SettingsService settings) =>
         {
             var folder = options.Value.ResolveClientUpdateFolder();
-            var setup = Path.Combine(folder, "Quotation-Setup.exe");
+            var setup = Path.Combine(folder, ClientFile(platform));
             var versionFile = Path.Combine(folder, "version.txt");
             if (!File.Exists(setup) || !File.Exists(versionFile)) return Results.Ok(new ClientUpdateDto(null, false, 0));
             return Results.Ok(new ClientUpdateDto(File.ReadAllText(versionFile).Trim(), settings.Backup.ClientsMustUpdate, new FileInfo(setup).Length));
         }).RequireAuthorization();
-        app.MapGet("/api/update/client/download", (IOptions<ServerOptions> options) =>
+        app.MapGet("/api/update/client/download", (string? platform, IOptions<ServerOptions> options) =>
         {
-            var setup = Path.Combine(options.Value.ResolveClientUpdateFolder(), "Quotation-Setup.exe");
-            return File.Exists(setup) ? Results.File(setup, "application/octet-stream", "Quotation-Setup.exe") : Results.NotFound();
+            var name = ClientFile(platform);
+            var setup = Path.Combine(options.Value.ResolveClientUpdateFolder(), name);
+            return File.Exists(setup) ? Results.File(setup, "application/octet-stream", name) : Results.NotFound();
         }).RequireAuthorization();
 
         var g = app.MapGroup("/api/diagnostics").RequireAuthorization(SystemEndpoints.AdminPolicy);
@@ -70,6 +82,9 @@ public static class DiagnosticsEndpoints
                     ? Directory.EnumerateFiles(logDir, "*.log").Select(Path.GetFileName).OfType<string>().OrderDescending().ToList()
                     : []);
         });
+
+        // Round 44 (N11): the Health page.
+        g.MapGet("/check", (HealthCheckService health, CancellationToken ct) => health.CheckAsync(ct));
 
         // Dashboard warnings for administrators: backups, second copy, disk space, Tally sync.
         g.MapGet("/health", (BackupService backups, CancellationToken ct) => backups.HealthAsync(ct));
@@ -164,4 +179,12 @@ public static class DiagnosticsEndpoints
             return Results.Text(RedactingFormatter.Redact(tail), "text/plain");
         });
     }
+
+    /// <summary>The client file for a platform: the Windows setup, or the zipped Mac app (MU-1).</summary>
+    public static string ClientFile(string? platform) => platform switch
+    {
+        "mac-arm64" => "Quotations-mac-arm64.zip",
+        "mac-x64" => "Quotations-mac-x64.zip",
+        _ => "Quotation-Setup.exe",
+    };
 }

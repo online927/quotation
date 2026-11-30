@@ -32,6 +32,10 @@ for RID in osx-arm64 osx-x64; do
   # Ad-hoc signature (Apple Silicon needs one to start; without a paid Apple developer account the first start is
   # right-click → Open, or System Settings → Privacy & Security → Open Anyway).
   codesign --force --deep --sign - "$APP"
+  # Round 44 (MU-1): the zipped .app for the server installer, so Macs update themselves from the server.
+  UPDATE_RID=$([ "$RID" = "osx-arm64" ] && echo "mac-arm64" || echo "mac-x64")
+  mkdir -p "$ROOT/publish/mac-update"
+  ditto -c -k --keepParent "$APP" "$ROOT/publish/mac-update/Quotations-$UPDATE_RID.zip"
   ln -s /Applications "$OUT/$NAME/Applications"
   hdiutil create -volname "Quotations" -srcfolder "$OUT/$NAME" -ov -format UDZO "$OUT/Quotation-Mac-$NAME-$VERSION.dmg"
 done

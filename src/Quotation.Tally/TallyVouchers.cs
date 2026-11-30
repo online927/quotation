@@ -24,6 +24,11 @@ public sealed record TallyInvoiceLine(string ItemName, decimal Quantity, string 
 /// <summary>Round 36: a customer's sales invoice as read from Tally (read only).</summary>
 public sealed record TallyInvoice(DateOnly Date, string VoucherType, string Number, string Party, IReadOnlyList<TallyInvoiceLine> Lines)
 {
+    /// <summary>Round 44 (TI-1): buyer's order no. and date, reference no. and other references.</summary>
+    public string OrderNo { get; init; } = "";
+    public DateOnly? OrderDate { get; init; }
+    public string Reference { get; init; } = "";
+    public string OtherRef { get; init; } = "";
     public decimal Total => Lines.Sum(l => l.Amount);
 }
 
@@ -109,7 +114,15 @@ public static class TallyVoucherParser
             if (unit.Length == 0) unit = TallyText.RateUnit(rawRate);
             lines.Add(new TallyInvoiceLine(item, qty, unit, rate, amount > 0 ? amount : Math.Round(rate * qty, 2)));
         }
-        return lines.Count == 0 ? null : new TallyInvoice(date, type, TallyText.Text(v, "VOUCHERNUMBER"), party, lines);
+        if (lines.Count == 0) return null;
+        var orders = v.Elements("INVOICEORDERLIST.LIST").ToList();
+        return new TallyInvoice(date, type, TallyText.Text(v, "VOUCHERNUMBER"), party, lines)
+        {
+            OrderNo = string.Join(", ", orders.Select(o => TallyText.Text(o, "BASICPURCHASEORDERNO")).Where(n => n.Length > 0)),
+            OrderDate = orders.Select(o => TallyText.Date(TallyText.Text(o, "BASICORDERDATE"))).FirstOrDefault(d => d is not null),
+            Reference = TallyText.Text(v, "REFERENCE"),
+            OtherRef = TallyText.Text(v, "BASICORDERREF"),
+        };
     }
 
     /// <summary>" 2 NOS" → 2.</summary>
@@ -201,6 +214,9 @@ public sealed class TallyVoucherService(TallyXmlClient client)
         "AllInventoryEntries",
     ];
 
+    /// <summary>Round 44 (TI-1): the same, plus the order details printed on an invoice.</summary>
+    internal static readonly string[] InvoiceMethods = [.. VoucherMethods, "Reference", "BasicOrderRef", "InvoiceOrderList"];
+
     public async Task<IReadOnlyList<TallyVoucherTypeInfo>> GetVoucherTypesAsync(CancellationToken ct = default)
     {
         var request = TallyRequestBuilder.Collection(new TallyCollectionRequest
@@ -255,7 +271,7 @@ public sealed class TallyVoucherService(TallyXmlClient client)
             Type = "Vouchers : VoucherType",
             ChildOf = voucherType,
             BelongsTo = true,
-            NativeMethods = VoucherMethods,
+            NativeMethods = InvoiceMethods,
             Filters = new Dictionary<string, string> { ["QtParty"] = "$PartyLedgerName = " + TallyText.TdlString(party) },
         }, client.Options.CompanyName, new Dictionary<string, string>
         {
@@ -266,6 +282,32 @@ public sealed class TallyVoucherService(TallyXmlClient client)
         await foreach (var v in client.StreamObjectsAsync(request, "VOUCHER", ct))
             if (TallyVoucherParser.ParseInvoice(v) is { } invoice && invoice.Party.Equals(party, StringComparison.OrdinalIgnoreCase)
                 && invoice.Date >= from && invoice.Date <= to)
+                list.Add(invoice);
+        return list.OrderByDescending(i => i.Date).ThenByDescending(i => i.Number, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>
+    /// Round 44 (TI-1, Invoices page): every party's invoices of <paramref name="voucherType"/> (and derived types) dated
+    /// <paramref name="from"/>..<paramref name="to"/>, newest first. One request through Tally's voucher-type index for the
+    /// period only, made when someone presses Search (never while typing). Export only: nothing in Tally is changed.
+    /// </summary>
+    public async Task<IReadOnlyList<TallyInvoice>> GetInvoicesAsync(string voucherType, DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        var request = TallyRequestBuilder.Collection(new TallyCollectionRequest
+        {
+            Name = "QtInvoices",
+            Type = "Vouchers : VoucherType",
+            ChildOf = voucherType,
+            BelongsTo = true,
+            NativeMethods = InvoiceMethods,
+        }, client.Options.CompanyName, new Dictionary<string, string>
+        {
+            ["SVFROMDATE"] = from.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+            ["SVTODATE"] = to.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+        });
+        var list = new List<TallyInvoice>();
+        await foreach (var v in client.StreamObjectsAsync(request, "VOUCHER", ct))
+            if (TallyVoucherParser.ParseInvoice(v) is { } invoice && invoice.Date >= from && invoice.Date <= to)
                 list.Add(invoice);
         return list.OrderByDescending(i => i.Date).ThenByDescending(i => i.Number, StringComparer.Ordinal).ToList();
     }

@@ -24,6 +24,7 @@ public partial class QuotationEditorView : UserControl
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnMiddleClick, RoutingStrategies.Tunnel);
         ProductBox.ItemPicked += (_, e) =>
         {
             if (e.Item is not ProductSearchHitDto hit || Vm is not { } vm) return;
@@ -191,6 +192,19 @@ public partial class QuotationEditorView : UserControl
         box.InputBox.SelectAll();
     }
 
+    /// <summary>
+    /// MC-1: a middle click (wheel press) anywhere on the quotation page approves, like Ctrl+Enter — not inside a typing
+    /// box, and only when the user has "Middle click approves" on (My Settings) and Approve is possible.
+    /// </summary>
+    private void OnMiddleClick(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsMiddleButtonPressed) return;
+        if (e.Source is Control c && (c is TextBox || c.FindAncestorOfType<TextBox>() is not null)) return;
+        if (Vm is not { } vm || !vm.MiddleClickApproves || !vm.CanApprove || !vm.CanAct) return;
+        e.Handled = true;
+        vm.ApproveCommand.Execute(null);
+    }
+
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Source is not Control source) return;
@@ -199,6 +213,14 @@ public partial class QuotationEditorView : UserControl
             // Alt+P (either Alt key): straight to Packing & Forwarding, its amount selected to type over.
             FocusPacking();
             AltKey.SwallowTypedLetter(this, e.KeyModifiers);
+            e.Handled = true;
+            return;
+        }
+        // SK-1: Alt+S (either Alt key, ⌥S on a Mac) turns the seal on / off when you may seal this quotation.
+        if (e.Key == Key.S && AltKey.IsAlt(e.KeyModifiers) && Vm is { } sealing)
+        {
+            AltKey.SwallowTypedLetter(this, e.KeyModifiers);
+            if (sealing.CanSeal) sealing.SealPdf = !sealing.SealPdf;
             e.Handled = true;
             return;
         }

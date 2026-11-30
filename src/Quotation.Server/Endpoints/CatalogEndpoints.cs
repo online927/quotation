@@ -20,7 +20,7 @@ public static class CatalogEndpoints
         // starredFirst: the user's starred items come first (only the lists people pick from by hand ask for it; the
         // automatic matching — paste a list, Formater, the phone's message — keeps the best match on top).
         p.MapGet("/search", async (string? q, int? limit, bool? includeHidden, bool? starredFirst, CatalogSearchService search, QuotationDbContext db,
-            StarsService stars, ProductLinkService links, HttpContext ctx, CancellationToken ct) =>
+            StarsService stars, ProductLinkService links, ProductPictureService pictures, HttpContext ctx, CancellationToken ct) =>
         {
             var take = Math.Clamp(limit ?? 20, 1, 100);
             var withHidden = includeHidden == true;
@@ -33,7 +33,7 @@ public static class CatalogEndpoints
                 var byName = await db.Products.AsNoTracking().Where(x => !x.IsDeleted).OrderBy(x => x.Name).Take(take * 3).ToListAsync(ct);
                 return mine.Concat(byName.Where(x => !mine.Any(m => m.Id == x.Id))).Select(x => (Product: x, Hidden: search.IsHidden(x.Description)))
                     .Where(x => withHidden || !x.Hidden).Take(take)
-                    .Select(x => new ProductSearchHitDto(ToSummary(x.Product, x.Hidden), 0, new SearchMatchDto(true, false, false, false, []))
+                    .Select(x => new ProductSearchHitDto(ToSummary(x.Product, x.Hidden) with { HasPicture = pictures.Has(x.Product.Id) }, 0, new SearchMatchDto(true, false, false, false, []))
                     {
                         IsStarred = starred.Contains(x.Product.Id),
                     }).ToList();
@@ -42,7 +42,7 @@ public static class CatalogEndpoints
             if (withHidden) hits = hits.Concat((await search.HiddenProductsAsync(ct)).Search(q, wide)).OrderByDescending(h => h.Score).Take(wide).ToList();
             var result = new List<ProductSearchHitDto>();
             foreach (var h in hits)
-                result.Add(new ProductSearchHitDto(await search.WithRememberedAsync(CatalogSearchService.ToSummary(h.Item), ct) with { Link = links.For(h.Item.Id) }, Math.Round(h.Score, 2),
+                result.Add(new ProductSearchHitDto(await search.WithRememberedAsync(CatalogSearchService.ToSummary(h.Item), ct) with { Link = links.For(h.Item.Id), HasPicture = pictures.Has(h.Item.Id) }, Math.Round(h.Score, 2),
                     CatalogSearchService.ToMatch(h.Evidence)) { IsStarred = starred.Contains(h.Item.Id) });
             return (first ? StarsService.StarredFirst(result, r => r.Product.Id, starred) : result).Take(take).ToList();
         });
@@ -69,6 +69,29 @@ public static class CatalogEndpoints
                 : Results.NotFound(new ApiError("No datasheet.")));
         p.MapGet("/{id:int}/datasheet/file", (int id, DatasheetService sheets) =>
             File.Exists(sheets.PathOf(id)) ? Results.File(File.ReadAllBytes(sheets.PathOf(id)), "application/pdf") : Results.NotFound(new ApiError("No datasheet.")));
+        // Round 44 (PI-1): an optional product picture (kept by this app, never in Tally); the administrator adds / removes it.
+        p.MapGet("/{id:int}/picture", (int id, ProductPictureService pictures) =>
+            pictures.For(id) is { } jpeg ? Results.File(jpeg, "image/jpeg") : Results.NotFound());
+        p.MapPut("/{id:int}/picture", async (int id, HttpContext ctx, QuotationDbContext db, ProductPictureService pictures, AuditService audit,
+            CancellationToken ct) =>
+        {
+            if (!await db.Products.AnyAsync(x => x.Id == id, ct)) return Results.NotFound(new ApiError("This item is not in the list from Tally."));
+            using var memory = new MemoryStream();
+            await ctx.Request.Body.CopyToAsync(memory, ct);
+            if (memory.Length == 0 || memory.Length > ProductPictureService.MaxUploadBytes)
+                return Results.BadRequest(new ApiError("Choose a picture (PNG or JPG) smaller than 8 MB."));
+            if (!await pictures.SaveAsync(id, memory.ToArray(), ctx.User.UserName(), ct))
+                return Results.BadRequest(new ApiError("That file is not a picture the server can read (use PNG or JPG)."));
+            await audit.WriteAsync(ctx.User.UserName(), ctx.Machine(), "PictureAdded", "Product", id.ToString(System.Globalization.CultureInfo.InvariantCulture), ct: ct);
+            return Results.NoContent();
+        }).RequireAuthorization(SystemEndpoints.AdminPolicy);
+        p.MapDelete("/{id:int}/picture", async (int id, HttpContext ctx, ProductPictureService pictures, AuditService audit, CancellationToken ct) =>
+        {
+            await pictures.RemoveAsync(id, ct);
+            await audit.WriteAsync(ctx.User.UserName(), ctx.Machine(), "PictureRemoved", "Product", id.ToString(System.Globalization.CultureInfo.InvariantCulture), ct: ct);
+            return Results.NoContent();
+        }).RequireAuthorization(SystemEndpoints.AdminPolicy);
+
         p.MapPut("/{id:int}/datasheet", async (int id, string? name, HttpContext ctx, QuotationDbContext db, DatasheetService sheets,
             AuditService audit, TimeProvider clock, CancellationToken ct) =>
         {
@@ -99,6 +122,27 @@ public static class CatalogEndpoints
             await audit.WriteAsync(ctx.User.UserName(), ctx.Machine(), "DatasheetRemoved", "Product", id.ToString(System.Globalization.CultureInfo.InvariantCulture), ct: ct);
             return Results.NoContent();
         }).RequireAuthorization(SystemEndpoints.AdminPolicy);
+
+        // Round 44 (N7): Ctrl+K in the app: the top few customers and quotations / proformas for the typed text, in one answer.
+        app.MapGet("/api/find", async (string? q, CatalogSearchService search, QuotationDbContext db, CancellationToken ct) =>
+        {
+            var text = (q ?? "").Trim();
+            if (text.Length == 0) return new FindResultDto([], []);
+            var index = await search.CustomersAsync(ct);
+            var customers = index.Search(text, 5).Select(h => CatalogSearchService.ToSummary(h.Item)).ToList();
+            var like = "%" + text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            var docs = db.Quotations.AsNoTracking().Where(x => x.DeletedUtc == null);
+            if (int.TryParse(text, out var sequence))
+                docs = docs.Where(x => (x.Number != null && EF.Functions.Like(x.Number, like, "\\")) || x.Sequence == sequence);
+            else
+                docs = docs.Where(x => (x.Number != null && EF.Functions.Like(x.Number, like, "\\")) || EF.Functions.Like(x.Buyer.Name, like, "\\"));
+            var found = await docs.OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedUtc).Take(6)
+                .Select(x => new QuotationSummaryDto(x.Id, x.Number, x.Date, x.Status, x.Source, x.Buyer.Name, x.Buyer.Gstin,
+                    "", x.Lines.Count, x.GrandTotal, x.CreatedBy, x.CreatedUtc, x.ApprovedBy, x.PdfPath != null, x.DocType, x.Outcome, x.FollowUpDate,
+                    x.Owner, x.Currency))
+                .ToListAsync(ct);
+            return new FindResultDto(customers, found);
+        }).RequireAuthorization();
 
         var c = app.MapGroup("/api/customers").RequireAuthorization();
 

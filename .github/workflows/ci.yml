@@ -38,9 +38,17 @@ jobs:
 
   windows:
     runs-on: windows-latest
-    needs: test
+    # MU-1: after the Mac app (when it is built), so the server installer carries it and Macs update from the server.
+    needs: [test, mac]
+    if: always() && needs.test.result == 'success' && needs.mac.result != 'failure' && needs.mac.result != 'cancelled'
     steps:
       - uses: actions/checkout@v4
+      - name: The Mac app for the server installer (only when it was built)
+        if: needs.mac.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: mac-update
+          path: mac-update
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -71,6 +79,10 @@ jobs:
         with:
           name: mac-app
           path: publish/mac-app/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-update
+          path: publish/mac-update/
 
 
   android:

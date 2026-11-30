@@ -115,5 +115,10 @@ public sealed class SimVoucher
     public bool Cancelled { get; set; }
     /// <summary>Accounting-mode voucher: items appear under the ledger's INVENTORYALLOCATIONS.</summary>
     public bool AccountingMode { get; set; }
+    /// <summary>Buyer's order no. and date (INVOICEORDERLIST), reference and "other references", as on a sales invoice.</summary>
+    public string OrderNo { get; set; } = "";
+    public DateOnly? OrderDate { get; set; }
+    public string Reference { get; set; } = "";
+    public string OtherRef { get; set; } = "";
     public List<SimVoucherLine> Lines { get; set; } = [];
 }

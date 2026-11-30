@@ -18,6 +18,8 @@ public sealed record ProductSummaryDto(
 {
     /// <summary>Round 38 (PL-1): the product's web page from the loaded links ("" = none).</summary>
     public string Link { get; init; } = "";
+    /// <summary>Round 44 (PI-1): the product has a picture (GET api/products/{id}/picture); false = nothing shown at all.</summary>
+    public bool HasPicture { get; init; }
 }
 
 /// <summary>Round 38 (PL-1): one row of the product links Excel (product code, web link).</summary>
@@ -139,3 +141,11 @@ public sealed record TallyInvoiceLineDto(string ItemName, decimal Quantity, stri
 
 /// <summary>Round 36: the PDF datasheet of an item (Products page).</summary>
 public sealed record DatasheetDto(int ProductId, string FileName, int Pages, long Bytes, bool AddToPdf, string UploadedBy, DateTime UploadedUtc);
+
+/// <summary>
+/// Round 44 (TI-1): one Tally sales invoice found on the Invoices page: party, buyer's order no. and date, references,
+/// amount and items, plus the app's quotation whose buyer's / other reference equals that order no. (if any).
+/// </summary>
+public sealed record InvoiceFoundDto(string Number, DateOnly Date, string Party, string OrderNo, DateOnly? OrderDate,
+    string Reference, string OtherRef, decimal Amount, IReadOnlyList<TallyInvoiceLineDto> Lines,
+    Guid? QuotationId = null, string? QuotationNumber = null, int? CustomerId = null);

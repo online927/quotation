@@ -165,7 +165,8 @@ public class DocumentLauncher(ClientConfig config)
         }
     }
 
-    public virtual bool ShareOnWhatsApp(string pdfPath, string? phone, string message)
+    /// <summary>CP-1: puts the PDF FILE on the clipboard (paste it in WhatsApp, e-mail or a folder with Ctrl+V).</summary>
+    public virtual bool CopyPdfToClipboard(string pdfPath)
     {
         try
         {
@@ -177,6 +178,48 @@ public class DocumentLauncher(ClientConfig config)
                 clip?.WaitForExit(5000);
             }
             else if (MacSupport.IsMac) MacSupport.CopyFileToClipboard(pdfPath);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>FU-1: WhatsApp opens in the customer's chat (or the chat list) with the message typed.</summary>
+    public virtual bool OpenWhatsAppChat(string? phone, string message)
+    {
+        try
+        {
+            OpenWhatsAppUrl(ChatUrl(phone, message));
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>FU-1: the e-mail program opens a new e-mail to <paramref name="to"/> with the subject and text filled in.</summary>
+    public virtual bool OpenEmail(string to, string subject, string body)
+    {
+        try
+        {
+            var url = $"mailto:{Uri.EscapeDataString(to)}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    public virtual bool ShareOnWhatsApp(string pdfPath, string? phone, string message)
+    {
+        try
+        {
+            CopyPdfToClipboard(pdfPath);
             OpenWhatsAppUrl(ChatUrl(phone, message));
             return true;
         }

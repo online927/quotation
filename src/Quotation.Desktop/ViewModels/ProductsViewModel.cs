@@ -73,6 +73,9 @@ public sealed partial class ProductsViewModel : ViewModelBase
 
     partial void OnDetailChanged(ProductDetailDto? value)
     {
+        if (value is not null) ShowPicture(value.Id, Selected?.Product.HasPicture == true);
+        else { PictureId = null; HasPictureNow = false; }
+        OnPropertyChanged(nameof(ShowPictureRow));
         OnPropertyChanged(nameof(CanUploadDatasheet));
         foreach (var name in new[] { nameof(HasPartNumber), nameof(HasBrand), nameof(HasAliases), nameof(HasDescription), nameof(HasRateSource),
                      nameof(GstText), nameof(HasRate), nameof(NoRate), nameof(RateText), nameof(RateSourceText), nameof(SyncedText) })
@@ -102,6 +105,46 @@ public sealed partial class ProductsViewModel : ViewModelBase
         InfoMessage = "Datasheet added. Quoting this item adds its pages after the quotation.";
     });
 
+    // ---------------------------------------------------------------- Round 44 (PI-1): picture
+
+    /// <summary>The item whose picture is shown (null while none / reloading).</summary>
+    [ObservableProperty] private int? _pictureId;
+    [ObservableProperty] private bool _hasPictureNow;
+    partial void OnHasPictureNowChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowPictureRow));
+        OnPropertyChanged(nameof(PictureButtonText));
+    }
+    /// <summary>No picture: the row is not there at all (administrators still see "Add picture").</summary>
+    public bool ShowPictureRow => Detail is not null && (HasPictureNow || IsAdmin);
+    public string PictureButtonText => HasPictureNow ? "Change picture" : "Add picture";
+
+    private void ShowPicture(int id, bool has)
+    {
+        PictureId = null;
+        Controls.ProductThumb.Forget(id);
+        HasPictureNow = has;
+        PictureId = has ? id : null;
+        OnPropertyChanged(nameof(ShowPictureRow));
+    }
+
+    public Task UploadPictureAsync(string path) => RunAsync(async () =>
+    {
+        if (Detail is not { } item) return;
+        await _session.Api.UploadProductPictureAsync(item.Id, await File.ReadAllBytesAsync(path));
+        ShowPicture(item.Id, true);
+        InfoMessage = "Picture saved. It shows in the lists, on quotations and in the PDF row of this item.";
+    });
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private Task RemovePictureAsync() => RunAsync(async () =>
+    {
+        if (Detail is not { } item) return;
+        await _session.Api.RemoveProductPictureAsync(item.Id);
+        ShowPicture(item.Id, false);
+        InfoMessage = "Picture removed.";
+    });
+
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private Task RemoveDatasheetAsync() => RunAsync(async () =>
     {
@@ -123,6 +166,20 @@ public sealed partial class ProductsViewModel : ViewModelBase
     /// <summary>F5: the list again from the server.</summary>
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private Task Refresh() => SearchAsync(Query);
+
+    /// <summary>N10: the products shown, as an Excel file.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private Task ExportExcelAsync() => RunAsync(async () =>
+    {
+        IReadOnlyList<string> headers = ["Name", "Part No.", "Brand", "Stock group", "Unit", "HSN", "GST %", "Rate"];
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var rows = Results.Select(h => h.Product).Select(p => (IReadOnlyList<string>)[p.Name, p.PartNumber, p.Brand, p.StockGroup, p.Unit, p.Hsn,
+            p.GstRate?.ToString("0.##", inv) ?? "", p.Rate?.ToString("0.00", inv) ?? ""]).ToList();
+        await ExcelExport.SaveAsync(_session, Navigator ?? NoNavigator.Instance, "Products", headers, rows);
+    });
+
+    /// <summary>For the corner message after an export (set by the shell).</summary>
+    public INavigator? Navigator { get; set; }
 
     internal async Task SearchAsync(string query, CancellationToken ct = default)
     {

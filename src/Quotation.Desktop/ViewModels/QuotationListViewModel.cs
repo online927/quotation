@@ -107,7 +107,19 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
     /// <summary>W5: a WhatsApp button on each row of the To Follow Up list (Won / Lost and WhatsApp switched on).</summary>
     [ObservableProperty] private bool _showFollowUpWhatsApp;
     /// <summary>Room for the row buttons (Open, Duplicate, and WhatsApp in the To Follow Up list).</summary>
-    public double ActionsWidth => ShowFollowUpWhatsApp ? 232 : 192;
+    public double ActionsWidth => 192 + (ShowFollowUpWhatsApp ? 40 : 0) + (ShowRowPrint ? 40 : 0) + 16;
+    /// <summary>LP-1: Today's Quotations and Quotation History have no Refresh / New buttons (F5, Ctrl+N and the side menu stay) and a print button on each row.</summary>
+    public bool IsTodayOrHistory => Preset is QuotationListPreset.Today or QuotationListPreset.History;
+    public bool ShowRefresh => !IsTodayOrHistory;
+    public bool ShowRowPrint => IsTodayOrHistory;
+
+    /// <summary>LP-1: the row's print button: that document straight to the default printer, like Ctrl+P on the list.</summary>
+    [RelayCommand]
+    private Task PrintRowAsync(QuotationRow? row)
+    {
+        if (row is not null) Selected = row;
+        return PrintSelectedAsync();
+    }
     partial void OnShowFollowUpWhatsAppChanged(bool value) => OnPropertyChanged(nameof(ActionsWidth));
     partial void OnTrackOutcomesChanged(bool value) => OnPropertyChanged(nameof(ShowOutcomeFilter));
 
@@ -141,7 +153,7 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
     public string NewButtonText => IsProformaList ? "New Proforma Invoice" : "New Quotation";
     /// <summary>Administrators make no quotations: no New button and no Duplicate.</summary>
     public bool MakesDocuments => _session.MakesDocuments;
-    public bool ShowNew => MakesDocuments && (!IsProformaList || _session.ProformaEnabled);
+    public bool ShowNew => MakesDocuments && (!IsProformaList || _session.ProformaEnabled) && !IsTodayOrHistory;
     /// <summary>"All documents / Quotations / Proforma invoices" only while proforma invoices are switched on.</summary>
     public bool ShowTypeFilter => _session.ProformaEnabled;
 
@@ -198,6 +210,42 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
     partial void OnOutcomeFilterChanged(OutcomeFilter value) => _ = LoadAsync();
     partial void OnDateFilterChanged(DateTime? value) => _ = LoadAsync();
 
+    /// <summary>The documents of this list with the current search and filters (the first <paramref name="take"/>).</summary>
+    private async Task<List<QuotationSummaryDto>> FetchAsync(int take)
+    {
+        var day = ShowDateFilter && DateFilter is { } picked ? DateOnly.FromDateTime(picked) : (DateOnly?)null;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var type = TypeFilter.Type;
+        return Preset switch
+        {
+            QuotationListPreset.Drafts => [
+                .. await _session.Api.QuotationsAsync(Query, QuotationStatus.PendingReview, take: take, type: type),
+                .. await _session.Api.QuotationsAsync(Query, QuotationStatus.Draft, take: take, type: type)],
+            QuotationListPreset.Today => await _session.Api.QuotationsAsync(Query, from: today, to: today, take: take, type: type),
+            QuotationListPreset.FollowUp => await _session.Api.QuotationsAsync(Query, take: take, followUpDue: true),
+            _ => await _session.Api.QuotationsAsync(Query, take: take, type: type, from: day, to: day,
+                outcome: ShowOutcomeFilter ? OutcomeFilter.Outcome : null),
+        };
+    }
+
+    /// <summary>N10: every row of this list with the current search and filters, with the list's columns, as an Excel file.</summary>
+    [RelayCommand]
+    private Task ExportExcelAsync() => RunAsync(async () =>
+    {
+        var all = await FetchAsync(20000);
+        var headers = new List<string> { "Number", "Type", "Date", "Customer", "Total", "Status" };
+        if (TrackOutcomes) headers.Add("Outcome");
+        headers.Add("By");
+        var rows = all.Select(s => new QuotationRow(s)).Select(r =>
+        {
+            var cells = new List<string> { r.Number, r.Type, r.Date, r.Customer, r.Summary.IsUsd ? r.Total : r.Summary.GrandTotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), r.Status };
+            if (TrackOutcomes) cells.Add(r.Outcome);
+            cells.Add(r.CreatedBy);
+            return (IReadOnlyList<string>)cells;
+        }).ToList();
+        await ExcelExport.SaveAsync(_session, _navigator, Title, headers, rows);
+    });
+
     [RelayCommand]
     public Task LoadAsync() => RunAsync(async () =>
     {
@@ -206,18 +254,7 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
         NotesOn = settings.Quotation.InternalNotes;
         var day = ShowDateFilter && DateFilter is { } picked ? DateOnly.FromDateTime(picked) : (DateOnly?)null;
         ShowFollowUpWhatsApp = Preset == QuotationListPreset.FollowUp && settings.Quotation.TrackOutcomes && settings.Quotation.WhatsAppButton;
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var type = TypeFilter.Type;
-        List<QuotationSummaryDto> list = Preset switch
-        {
-            QuotationListPreset.Drafts => [
-                .. await _session.Api.QuotationsAsync(Query, QuotationStatus.PendingReview, take: 500, type: type),
-                .. await _session.Api.QuotationsAsync(Query, QuotationStatus.Draft, take: 500, type: type)],
-            QuotationListPreset.Today => await _session.Api.QuotationsAsync(Query, from: today, to: today, take: 500, type: type),
-            QuotationListPreset.FollowUp => await _session.Api.QuotationsAsync(Query, take: 500, followUpDue: true),
-            _ => await _session.Api.QuotationsAsync(Query, take: 300, type: type, from: day, to: day,
-                outcome: ShowOutcomeFilter ? OutcomeFilter.Outcome : null),
-        };
+        var list = await FetchAsync(Preset == QuotationListPreset.History ? 300 : 500);
         var selectedId = Selected?.Id;
         Rows.Clear();
         var me = _session.Api.CurrentUser?.Username;

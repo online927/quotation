@@ -24,8 +24,11 @@
                 StrokeThickness="1.8" StrokeLineCap="Round" Width="16" Height="16" Stretch="Uniform" Margin="12,0,2,0" />
         </TextBox.InnerLeftContent>
       </TextBox>
+      <!-- PM-1: "test" as the username: no password, the preview with sample data -->
+      <TextBlock Name="PreviewLine" Text="Preview with sample data — no server needed" IsVisible="{Binding IsPreview}" FontWeight="SemiBold"
+                 Foreground="{DynamicResource AccentBrush}" Margin="4,2,0,0" />
       <TextBox Name="PasswordBox" Text="{Binding Password}" PasswordChar="●" Watermark="Password" Height="44" VerticalContentAlignment="Center"
-               CornerRadius="12" RevealPassword="{Binding #ShowPasswordButton.IsChecked}">
+               CornerRadius="12" RevealPassword="{Binding #ShowPasswordButton.IsChecked}" IsVisible="{Binding ShowPassword}">
         <TextBox.InnerLeftContent>
           <Path Data="M5,11 L19,11 L19,21 L5,21 Z M8,11 L8,8 A4,4 0 0 1 16,8 L16,11" Stroke="{DynamicResource TextBrush}" Opacity="0.7"
                 StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="16" Height="16" Stretch="Uniform" Margin="12,0,2,0" />
@@ -43,7 +46,7 @@
       <TextBlock Classes="error" Text="{Binding ErrorMessage}"
                  IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="18,13" Margin="0,10,0,0" CornerRadius="12" FontSize="15"
-              Content="Sign in" Command="{Binding LoginCommand}" IsDefault="True" IsEnabled="{Binding !IsBusy}" />
+              Name="SignInButton" Content="{Binding SignInText}" Command="{Binding LoginCommand}" IsDefault="True" IsEnabled="{Binding !IsBusy}" />
     </StackPanel>
 
     <!-- Right: a quotation sketch on a soft panel -->
@@ -66,10 +69,18 @@
                 <TextBlock Grid.Column="1" Text="₹ 37,406.00" FontWeight="Bold" />
               </Grid>
             </Border>
-            <Border Width="70" Height="70" CornerRadius="35" BorderBrush="#5C1E7FD6" BorderThickness="3" HorizontalAlignment="Right" Margin="0,10,0,0">
-              <Path Data="M5,12 L10,17 L19,7" Stroke="#801E7FD6" StrokeThickness="3" StrokeLineCap="Round" StrokeJoin="Round"
-                    Width="30" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
+            <!-- EG-5: a hidden credit — clicking the tick fills it and says who made the app (nothing shows it is a button) -->
+            <Panel HorizontalAlignment="Right" Margin="0,10,0,0">
+              <Border Name="CreditBubble" IsVisible="False" Background="{DynamicResource PopupBrush}" CornerRadius="10" Padding="10,6"
+                      BoxShadow="0 6 18 0 #33000000" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,80,0">
+                <TextBlock Text="Made by Mohamed" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextBrush}" />
+              </Border>
+              <Border Name="CreditTick" Width="70" Height="70" CornerRadius="35" BorderBrush="#5C1E7FD6" BorderThickness="3" HorizontalAlignment="Right"
+                      Background="Transparent" Focusable="False" PointerPressed="OnCreditTick">
+                <Path Name="CreditTickMark" Data="M5,12 L10,17 L19,7" Stroke="#801E7FD6" StrokeThickness="3" StrokeLineCap="Round" StrokeJoin="Round"
+                      Width="30" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Panel>
           </StackPanel>
         </Border>
       </Grid>

@@ -58,12 +58,16 @@ builder.Services.AddSingleton<TallySyncService>();
 builder.Services.AddHostedService<SyncWorker>();
 builder.Services.AddSingleton<CatalogSearchService>();
 builder.Services.AddSingleton<ProductLinkService>();
+builder.Services.AddSingleton<ProductPictureService>();
 builder.Services.AddSingleton<StarsService>();
 builder.Services.AddSingleton<NumberingService>();
 builder.Services.AddSingleton<PdfStorage>();
 builder.Services.AddSingleton<PdfQuotationRenderer>();
 builder.Services.AddSingleton<IQuotationDocumentRenderer>(sp => sp.GetRequiredService<PdfQuotationRenderer>());
 builder.Services.AddScoped<QuotationService>();
+builder.Services.AddScoped<FollowUpService>();
+builder.Services.AddScoped<HealthCheckService>();
+builder.Services.AddSingleton<ClientVersionTracker>();
 builder.Services.AddSingleton<IAIProviderFactory, ClaudeProviderFactory>();
 builder.Services.AddScoped<AiDataTools>();
 builder.Services.AddScoped<AiService>();
@@ -126,6 +130,18 @@ app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseMiddleware<SlowRequestMiddleware>(); // after authentication (knows the user), before authorization (times every answer)
 app.UseAuthorization();
+app.UseMiddleware<Quotation.Server.Infrastructure.ViewOnlyGuard>(); // RO-1: view-only users change nothing
+// N11: the app version seen from each PC and the average answer time (Health page).
+app.Use(async (ctx, next) =>
+{
+    var tracker = ctx.RequestServices.GetRequiredService<ClientVersionTracker>();
+    var version = ctx.Request.Headers["X-Client-Version"].ToString();
+    if (version.Length > 0 && ctx.User.Identity?.IsAuthenticated == true)
+        tracker.Seen(Quotation.Server.Infrastructure.ClientInfo.Machine(ctx), version, ctx.User.Identity.Name ?? "");
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    await next(ctx);
+    tracker.Timed(sw.ElapsedMilliseconds);
+});
 app.MapSystemEndpoints();
 app.MapTallyEndpoints();
 app.MapSyncEndpoints();
@@ -137,6 +153,7 @@ app.MapDiagnosticsEndpoints();
 app.MapFormaterEndpoints();
 app.MapTallyInvoiceEndpoints();
 app.MapNoteEndpoints();
+app.MapFollowUpEndpoints();
 
 app.Logger.LogInformation("Quotations Server starting. Data directory: {DataDir}", dataDir);
 await app.RunAsync();

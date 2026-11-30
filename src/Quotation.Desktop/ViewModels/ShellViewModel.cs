@@ -20,6 +20,13 @@ public sealed partial class NavItem(string key, string title, string shortcut, F
     public string Shortcut { get; } = shortcut;
     public Func<ViewModelBase> Factory { get; } = factory;
     [ObservableProperty] private bool _isSelected;
+    /// <summary>FU-1 / N11: a count on the menu entry (follow-ups due + overdue; health problems); 0 = none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCount))]
+    private int _count;
+    public bool HasCount => Count > 0;
+    /// <summary>Red, or orange for "check" (Health).</summary>
+    [ObservableProperty] private Avalonia.Media.IBrush _countBrush = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#D92D20"));
 
     /// <summary>Section heading in capitals (Tally theme).</summary>
     public string SectionCaps => Section.ToUpperInvariant();
@@ -79,6 +86,9 @@ public static class NavIcons
         ["gmail"] = "M3,6 H21 V18 H3 Z M3,6 L12,13 L21,6",
         ["mysettings"] = "M12,4 A4,4 0 1 1 11.99,4 Z M4,21 C4,16.5 7.5,14.5 12,14.5 C16.5,14.5 20,16.5 20,21",
         ["settings"] = "M4,7 H20 M4,12 H20 M4,17 H20 M9,5 V9 M15,10 V14 M7,15 V19",
+        ["invoices"] = "M6,3 H15 L19,7 V21 H6 Z M15,3 V7 H19 M9,12 H16 M9,15 H16 M9,18 H13",
+        ["followups"] = "M6,17 V11 A6,6 0 0 1 18,11 V17 L20,19 H4 Z M10,21 H14",
+        ["health"] = "M12,20 C12,20 3,14.5 3,8.5 A4.5,4.5 0 0 1 12,6.5 A4.5,4.5 0 0 1 21,8.5 C21,14.5 12,20 12,20 Z M7,12 H10 L11.5,9.5 L13,14 L14.5,12 H17",
         ["diagnostics"] = "M3,12 H7 L10,5 L14,19 L17,12 H21",
     };
 
@@ -246,12 +256,15 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         _onLogout = onLogout;
         var user = session.Api.CurrentUser;
         UserDisplay = user is null ? "" : user.DisplayName;
-        UserRole = user is null ? "" : user.Role == Core.Domain.UserRole.Admin ? "Admin" : "Standard";
+        UserRole = user is null ? "" : user.Role switch { Core.Domain.UserRole.Admin => "Admin", Core.Domain.UserRole.ViewOnly => "View only", _ => "Standard" };
         UserInitials = user is null ? "" : string.Concat(user.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
         if (user is not null) session.ApplyAppearance(user);
         if (Avalonia.Application.Current is { } app) app.ActualThemeVariantChanged += OnThemeChanged;
         ThemeService.ColoursChanged += OnColoursChanged;
 
+        // PI-1: product pictures come from this server (none = nothing shown).
+        Controls.ProductThumb.Loader = id => session.Api.ProductPictureAsync(id);
+        Controls.ProductThumb.ForgetAll();
         BuildMenu();
         session.SettingsChanged += OnSettingsChanged;
         session.BackgroundPictureChanged += OnBackgroundPictureChanged;
@@ -297,6 +310,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         else Avalonia.Threading.Dispatcher.UIThread.Post(LoadBackgroundPicture);
     }
 
+    /// <summary>RO-1: the signed-in user is view-only.</summary>
+    public bool IsViewOnly => _session.IsViewOnly;
+
     // ================================================================= the side menu
 
     /// <summary>
@@ -316,19 +332,28 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
                 items.Add(new NavItem("newproforma", "New Proforma Invoice", "",
                     () => new QuotationEditorViewModel(_session, this, docType: DocumentType.ProformaInvoice)));
         }
-        items.Add(new NavItem("inbox", "AI Inbox", "", () => new AiInboxViewModel(_session, this), makes ? "" : "Requests"));
+        var viewOnly = _session.IsViewOnly;
+        if (!viewOnly) items.Add(new NavItem("inbox", "AI Inbox", "", () => new AiInboxViewModel(_session, this), makes ? "" : "Requests"));
         items.Add(new NavItem("drafts", "Draft Quotations", "", () => new QuotationListViewModel(_session, this, QuotationListPreset.Drafts), "Documents"));
         items.Add(new NavItem("today", "Today's Quotations", "", () => new QuotationListViewModel(_session, this, QuotationListPreset.Today)));
         items.Add(new NavItem("history", "Quotation History", "", () => new QuotationListViewModel(_session, this, QuotationListPreset.History)));
+        // FU-1: Day 1 / 3 / 5 follow-ups of approved quotations
+        items.Add(new NavItem("followups", "Follow-ups", "", () => new FollowUpsViewModel(_session, this)));
         if (proforma) items.Add(new NavItem("proforma", "Proforma Invoices", "", () => new QuotationListViewModel(_session, this, QuotationListPreset.Proforma)));
         if (_session.IsAdmin) items.Add(new NavItem("deleted", "Deleted", "", () => new DeletedQuotationsViewModel(_session, this)));
-        items.Add(new NavItem("customers", "Customers", "", () => new CustomersViewModel(_session), "Tally masters"));
-        items.Add(new NavItem("products", "Products", "", () => new ProductsViewModel(_session)));
-        items.Add(new NavItem("tally", "Tally Connection", "", () => new TallyViewModel(_session), "System"));
-        items.Add(new NavItem("gmail", "Gmail Connection", "", () => new GmailViewModel(_session, this)));
-        items.Add(new NavItem("mysettings", "My Settings", "", () => new MySettingsViewModel(_session)));
+        items.Add(new NavItem("customers", "Customers", "", () => new CustomersViewModel(_session) { Navigator = this }, "Tally masters"));
+        items.Add(new NavItem("products", "Products", "", () => new ProductsViewModel(_session) { Navigator = this }));
+        // TI-1: Tally invoices by PO / references (administrator switch, off at first)
+        if (_session.Settings?.Quotation.InvoicesPage == true) items.Add(new NavItem("invoices", "Invoices", "", () => new InvoicesViewModel(_session, this)));
+        if (!viewOnly)
+        {
+            items.Add(new NavItem("tally", "Tally Connection", "", () => new TallyViewModel(_session), "System"));
+            items.Add(new NavItem("gmail", "Gmail Connection", "", () => new GmailViewModel(_session, this)));
+        }
+        items.Add(new NavItem("mysettings", "My Settings", "", () => new MySettingsViewModel(_session), viewOnly ? "System" : ""));
         // Round 37: Settings only for the administrator (users could only read it); users keep My Settings.
         if (_session.IsAdmin) items.Add(new NavItem("settings", "Settings", "", () => new SettingsViewModel(_session, this)));
+        if (_session.IsAdmin) items.Add(new NavItem("health", "Health", "", () => new HealthViewModel(_session, this))); // N11
         if (_session.IsAdmin) items.Add(new NavItem("diagnostics", "Diagnostics", "", () => new DiagnosticsViewModel(_session, this, () => _onLogout())));
 
         NavItem.AssignHotKeys(items);
@@ -348,6 +373,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         {
             await _session.GetSettingsAsync();
             GreetAfterSignIn();
+            await RefreshMenuCountsAsync(force: true);
         }
         catch (Exception)
         {
@@ -382,14 +408,25 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
     /// </summary>
     public async Task CheckForUpdateAsync()
     {
+        if (_session.IsPreview) return;
+        // MU-1: a Mac asks for its own zipped app (Apple silicon or Intel); Windows for the setup.
+        var platform = Services.MacSupport.IsMac ? Services.MacUpdater.Platform : null;
         ClientUpdateDto update;
-        try { update = await _session.Api.ClientUpdateAsync(_cts.Token); }
+        try { update = await _session.Api.ClientUpdateAsync(platform, _cts.Token); }
         catch { return; } // older server or no connection: try again next sign-in
-        if (!Version.TryParse(update.Version, out var offered) || Normal(offered) <= Normal(CurrentVersion)) return;
-        if (Services.MacSupport.IsMac)
+        if (!Version.TryParse(update.Version, out var offered) || Normal(offered) <= Normal(CurrentVersion))
         {
-            // The server carries the Windows installer; the Mac app is downloaded from the same place as before.
-            Toast($"New version {Normal(offered)} is available: download the Mac app from the same place as before.", 10);
+            if (Services.MacSupport.IsMac && update.Version is null && platform is not null)
+            {
+                // An older server, or one installed without the Mac app: the Windows version tells whether one is out.
+                try
+                {
+                    var windows = await _session.Api.ClientUpdateAsync(_cts.Token);
+                    if (Version.TryParse(windows.Version, out var w) && Normal(w) > Normal(CurrentVersion))
+                        Toast($"New version {Normal(w)} is available: install the Mac app by hand this time.", 10);
+                }
+                catch { }
+            }
             return;
         }
         try
@@ -409,10 +446,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
             return;
         }
         Toast("Downloading the update…", 30);
-        var path = Path.Combine(Path.GetTempPath(), $"Quotation-Setup-{Normal(offered)}.exe");
+        var path = Path.Combine(Path.GetTempPath(), platform is null ? $"Quotation-Setup-{Normal(offered)}.exe" : $"Quotations-{Normal(offered)}.zip");
         try
         {
-            await using (var file = File.Create(path)) await _session.Api.DownloadClientAsync(file, _cts.Token);
+            await using (var file = File.Create(path)) await _session.Api.DownloadClientAsync(file, _cts.Token, platform);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -420,6 +457,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
             return;
         }
         KeepWorkForNextTime();
+        if (platform is not null)
+        {
+            // MU-1: the Mac app replaces itself (unzip, swap the .app, reopen); on failure: install it by hand, as before.
+            if (Services.MacUpdater.Start(path)) ExitApp();
+            else Toast("The update could not be installed by itself. Install the Mac app by hand.", 10);
+            return;
+        }
         if (!_session.Documents.RunInstaller(path, _session.Config.ServerUrl))
         {
             Toast("The update could not be started. Ask the administrator to install it by hand.", 10);
@@ -525,6 +569,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         if (item is null || _current is null || PendingPrompt is not null) return;
         Release(_current);
         Show(new PageEntry(item.Key, item.Factory()), returned: false);
+    }
+
+    public void NewQuotationFromInvoice(int customerId, TallyInvoiceDto invoice, bool todayRate)
+    {
+        if (!_session.MakesDocuments) return;
+        Navigate("new");
+        if (CurrentPage is QuotationEditorViewModel editor) _ = editor.StartFromInvoiceAsync(customerId, invoice, todayRate);
     }
 
     public void NewQuotation()
@@ -725,6 +776,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         item.Action?.Invoke();
     }
 
+    /// <summary>TX-1: the ✕ on a corner message fades it out at once, without running its action.</summary>
+    [RelayCommand]
+    private async Task CloseToastAsync(ToastItem? item)
+    {
+        if (item is null || !Toasts.Contains(item)) return;
+        item.IsLeaving = true;
+        try { await Task.Delay(TimeSpan.FromMilliseconds(220), _cts.Token); } catch (OperationCanceledException) { }
+        Toasts.Remove(item);
+    }
+
     private async Task RemoveLaterAsync(ToastItem item, int seconds)
     {
         try { await Task.Delay(TimeSpan.FromSeconds(seconds), _cts.Token); } catch (OperationCanceledException) { }
@@ -765,8 +826,38 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
     /// </summary>
     public bool ShowGlobalSearch => CurrentPage is not (QuotationListViewModel or CustomersViewModel or ProductsViewModel);
 
+    private DateTime _countsAt = DateTime.MinValue;
+
+    /// <summary>FU-1 / N11: the counts on the menu (follow-ups due + overdue; health problems), at most once a minute.</summary>
+    public async Task RefreshMenuCountsAsync(bool force = false)
+    {
+        if (!force && DateTime.UtcNow - _countsAt < TimeSpan.FromMinutes(1)) return;
+        _countsAt = DateTime.UtcNow;
+        try
+        {
+            if (NavItems.FirstOrDefault(n => n.Key == "followups") is { } fu)
+            {
+                var board = await _session.Api.FollowUpsAsync(everyone: !_session.MakesDocuments);
+                fu.Count = board.OverdueCount + board.DueTodayCount;
+            }
+            if (NavItems.FirstOrDefault(n => n.Key == "health") is { } health)
+            {
+                var h = await _session.Api.HealthCheckAsync();
+                var bad = h.Cards.Count(c => c.State == "Problem");
+                var check = h.Cards.Count(c => c.State == "Check");
+                health.Count = bad + check;
+                health.CountBrush = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(bad > 0 ? "#D92D20" : "#E8890C"));
+            }
+        }
+        catch (Exception)
+        {
+            // an older server, or not reachable: no counts
+        }
+    }
+
     partial void OnCurrentPageChanged(ViewModelBase? oldValue, ViewModelBase? newValue)
     {
+        _ = RefreshMenuCountsAsync();
         OnPropertyChanged(nameof(ShowGlobalSearch));
         if (oldValue is not null) oldValue.PropertyChanged -= OnPagePropertyChanged;
         if (newValue is not null) newValue.PropertyChanged += OnPagePropertyChanged;
@@ -833,7 +924,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         [
             new("F1", "Help / keys", Avalonia.Input.Key.F1, N, true),
             new("F5", "Refresh", Avalonia.Input.Key.F5, N, refresh),
-            new("F9", "Sync Tally", Avalonia.Input.Key.F9, N, true),
+            new("F9", "Sync Tally", Avalonia.Input.Key.F9, N, !_session.IsViewOnly),
             new(ctrl + "+F", "Search", Avalonia.Input.Key.F, C, true),
             new(alt + "+←", "Back", Avalonia.Input.Key.Left, A, CanGoBack),
             new(alt + "+→", "Forward", Avalonia.Input.Key.Right, A, CanGoForward),
@@ -847,7 +938,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
             new("Del", "Clear", Avalonia.Input.Key.Delete, N, editor),
             new(ctrl + "+Enter", "Approve", Avalonia.Input.Key.Enter, C, editor || formater),
             new("F11", "Preview", Avalonia.Input.Key.F11, N, editor || formater),
-            new(ctrl + "+Shift+S", "Save as PDF", Avalonia.Input.Key.S, C | S, editor),
+            new(ctrl + "+Shift+S", "Save PDF", Avalonia.Input.Key.S, C | S, editor),
+            new(ctrl + "+Shift+C", "Copy PDF", Avalonia.Input.Key.C, C | S, editor),
+            new(alt + "+S", "Seal", Avalonia.Input.Key.S, A, editor && page is QuotationEditorViewModel { CanSeal: true }),
             new(ctrl + "+O", "Open PDF", Avalonia.Input.Key.O, C, editor),
             new(ctrl + "+W", "WhatsApp", Avalonia.Input.Key.W, C, editor),
             new(ctrl + "+G", "Next problem", Avalonia.Input.Key.G, C, formater),

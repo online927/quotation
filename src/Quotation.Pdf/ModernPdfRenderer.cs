@@ -132,14 +132,17 @@ public sealed class ModernPdfRenderer
 
     private Row MakeRow(XGraphics g, QuotationDocument doc, PdfLine line)
     {
-        var names = Wrap(g, line.ItemName, F(9), ItemWidth);
+        // PI-1: an item with a picture has its text moved right by 40 pt and the row at least 44 pt tall; without one, as before.
+        var has = line.HasPicture;
+        var iw = has ? ItemWidth - 40 : ItemWidth;
+        var names = Wrap(g, line.ItemName, F(9), iw);
         if (names.Count == 0) names.Add("");
         var details = new List<string>();
         if (doc.ShowPartNumber && line.PartNumber.Length > 0) details.Add("Part No. " + line.PartNumber);
-        foreach (var d in line.DescriptionLines) details.AddRange(Wrap(g, d, F(7), ItemWidth));
+        foreach (var d in line.DescriptionLines) details.AddRange(Wrap(g, d, F(7), iw));
         if (line.Link.Length > 0) details.Add(PdfLinks.LineFor(line));
         var last = 18.9 + 10.8 * (names.Count - 1) + DetailStep * (Math.Max(details.Count, 1) - 1);
-        return new Row(line, names, details, last + 14.9 + 0.8);
+        return new Row(line, names, details, has ? Math.Max(last + 14.9 + 0.8, 44) : last + 14.9 + 0.8);
     }
 
     private static List<(string Label, string Value, bool Bold)> Totals(QuotationDocument doc)
@@ -536,7 +539,9 @@ public sealed class ModernPdfRenderer
         var l = row.Line;
         var y = rowTop + 8.8;
         Text(g, SlX, y, l.SlNo.ToString(CultureInfo.InvariantCulture), 9, color: Black);
-        for (var i = 0; i < row.NameLines.Count; i++) Text(g, ItemX, y + 10.8 * i, row.NameLines[i], 9, color: Black);
+        var ix = l.HasPicture ? ItemX + 40 : ItemX;
+        if (l.HasPicture) PdfPicture.Draw(g, l.Picture!, ItemX - 2, rowTop + 4, 34);
+        for (var i = 0; i < row.NameLines.Count; i++) Text(g, ix, y + 10.8 * i, row.NameLines[i], 9, color: Black);
         Text(g, HsnX, y, l.Hsn, 9, color: Black);
         if (l.GstRate is { } gst) Text(g, GstRight, y, gst.ToString("0.##", CultureInfo.InvariantCulture) + "%", 9, color: Black, align: Right);
         TextFit(g, QtyRight, y, IndianFormat.Amount(l.Quantity), 9, QtyRight - GstRight - 6);
@@ -548,8 +553,8 @@ public sealed class ModernPdfRenderer
         var detailTop = rowTop + 18.9 + 10.8 * (row.NameLines.Count - 1);
         for (var i = 0; i < row.Details.Count; i++)
         {
-            if (PdfLinks.IsLinkLine(row.Details[i])) PdfLinks.Draw(g, F(7), ItemX, detailTop + DetailStep * i - 0.6, l.Link);
-            else Text(g, ItemX, detailTop + DetailStep * i, row.Details[i], 7);
+            if (PdfLinks.IsLinkLine(row.Details[i])) PdfLinks.Draw(g, F(7), ix, detailTop + DetailStep * i - 0.6, l.Link);
+            else Text(g, ix, detailTop + DetailStep * i, row.Details[i], 7);
         }
         var ruleY = rowTop + row.Height - 0.8;
         Fill(g, Rule, TableX, ruleY, TableW, 0.8);

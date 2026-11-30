@@ -25,6 +25,8 @@ public interface INavigator
     void OpenUnsavedQuotation(Quotation.Contracts.QuotationDto quotation, bool approve) { }
     /// <summary>Puts a blank new quotation (or proforma) in place of the current page, staying on it (no history step).</summary>
     void StartOver(bool proforma) { }
+    /// <summary>TI-1: a new quotation for the invoice's customer with the invoice's items (today's or the invoice's rates).</summary>
+    void NewQuotationFromInvoice(int customerId, Quotation.Contracts.TallyInvoiceDto invoice, bool todayRate) { }
     /// <summary>A corner message with a bold green first line.</summary>
     void Toast(string title, string message) { }
 }

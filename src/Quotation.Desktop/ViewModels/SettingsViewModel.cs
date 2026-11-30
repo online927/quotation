@@ -91,6 +91,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _editUsername = "";
     [ObservableProperty] private string _editDisplayName = "";
     [ObservableProperty] private bool _editIsAdmin;
+    /// <summary>RO-1: Standard (makes quotations) or View only (looks and shares approved PDFs, changes nothing).</summary>
+    [ObservableProperty] private bool _newUserViewOnly;
+    [ObservableProperty] private bool _editViewOnly;
     [ObservableProperty] private bool _editIsActive;
     [ObservableProperty] private string _resetPassword = "";
     public bool IsEditingUser => EditingUser is not null;
@@ -110,7 +113,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _newUserSealPin = "";
     public bool HasUserSealImage => UserSealImage is not null;
     partial void OnUserSealImageChanged(Avalonia.Media.Imaging.Bitmap? value) => OnPropertyChanged(nameof(HasUserSealImage));
-    public bool EditingUserCanHaveSeal => EditingUser is { Role: not UserRole.Admin };
+    public bool EditingUserCanHaveSeal => EditingUser is { Role: UserRole.User };
 
     /// <summary>Users (not the administrator) can be deleted; not while adding a new one.</summary>
     public bool CanDeleteEditingUser => EditingUser is { Role: not UserRole.Admin } && !IsAddingUser;
@@ -497,13 +500,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
         var ok = await RunAsync(async () =>
         {
             created = await _session.Api.CreateUserAsync(new CreateUserRequest(NewUsername, NewDisplayName, NewUserPassword,
-                UserRole.User)); // one administrator: new users are Standard users
+                NewUserViewOnly ? UserRole.ViewOnly : UserRole.User)); // one administrator: new users are Standard or View only
             await LoadUsersAsync();
         });
         if (ok)
         {
             var name = NewUsername;
             NewUsername = NewDisplayName = NewUserPassword = "";
+            NewUserViewOnly = false;
             IsAddingUser = false;
             UserFilter = "";
             SelectedUser = FilteredUsers.FirstOrDefault(u => u.Id == created?.Id); // straight on to their seal and details
@@ -528,6 +532,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         EditUsername = user.Username;
         EditDisplayName = user.DisplayName;
         EditIsAdmin = user.Role == UserRole.Admin;
+        EditViewOnly = user.Role == UserRole.ViewOnly;
         EditIsActive = user.IsActive;
         ResetPassword = "";
         NewUserSealPin = "";
@@ -560,14 +565,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (await RunAsync(async () =>
             {
                 var saved = await _session.Api.UpdateUserAsync(user.Id,
-                    new UpdateUserRequest(EditUsername, EditDisplayName, EditIsAdmin ? UserRole.Admin : UserRole.User, EditIsActive));
+                    new UpdateUserRequest(EditUsername, EditDisplayName,
+                        EditIsAdmin ? UserRole.Admin : EditViewOnly ? UserRole.ViewOnly : UserRole.User, EditIsActive));
                 // The seal PIN typed in the Seal section, and the seal size and place.
-                if (pin.Length > 0 && saved.Role != UserRole.Admin) saved = await _session.Api.SetUserSealPinAsync(user.Id, pin);
+                if (pin.Length > 0 && saved.Role == UserRole.User) saved = await _session.Api.SetUserSealPinAsync(user.Id, pin);
                 await SaveSealPositionAsync();
                 _session.Api.UpdateCurrentUser(saved);
                 NewUserSealPin = "";
                 await LoadUsersAsync();
-                if (saved.Role != UserRole.Admin)
+                if (saved.Role == UserRole.User)
                     sealNote = saved switch
                     {
                         { HasSealImage: true, HasSealPin: true } => " Seal ready: they can seal PDFs.",

@@ -32,6 +32,10 @@ public partial class QuotationApiClient
         _http = http;
         _http.DefaultRequestHeaders.Remove("X-Client-Machine");
         _http.DefaultRequestHeaders.Add("X-Client-Machine", clientMachine ?? Environment.MachineName);
+        // N11: the app's version, so the Health page can list the version seen on every PC.
+        _http.DefaultRequestHeaders.Remove("X-Client-Version");
+        var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3);
+        if (!string.IsNullOrEmpty(version)) _http.DefaultRequestHeaders.Add("X-Client-Version", version);
     }
 
     public static QuotationApiClient Create(string baseUrl, TimeSpan? timeout = null) =>
@@ -389,6 +393,31 @@ public partial class QuotationApiClient
         using var response = await SendRawAsync(HttpMethod.Post, "api/quotations/preview", request, ct);
         return await response.Content.ReadAsByteArrayAsync(ct);
     }
+
+    /// <summary>FU-1: the Follow-ups page (users: their own; administrators: everyone unless <paramref name="everyone"/> is false).</summary>
+    public Task<FollowUpBoardDto> FollowUpsAsync(bool everyone = true, CancellationToken ct = default) =>
+        GetAsync<FollowUpBoardDto>($"api/followups/?everyone={(everyone ? "true" : "false")}", ct);
+
+    /// <summary>FU-1: log a follow-up action (Done, WhatsApp, Call, Email, Reply, Note, Snooze).</summary>
+    public Task<bool> FollowUpActionAsync(Guid id, FollowUpActionRequest request, CancellationToken ct = default) =>
+        PostAsync<bool>($"api/followups/{id}", request, ct);
+
+    /// <summary>FU-1: Won / Lost from the Follow-ups page.</summary>
+    public Task<QuotationDto> FollowUpOutcomeAsync(Guid id, SetOutcomeRequest request, CancellationToken ct = default) =>
+        PostAsync<QuotationDto>($"api/followups/{id}/outcome", request, ct);
+
+    /// <summary>N7 (Ctrl+K): a few customers and quotations for the typed text, in one answer.</summary>
+    public Task<FindResultDto> FindAsync(string query, CancellationToken ct = default) => GetAsync<FindResultDto>("api/find?x=1" + Q("q", query), ct);
+
+    /// <summary>N11 (administrators): the Health page.</summary>
+    public Task<HealthCheckDto> HealthCheckAsync(CancellationToken ct = default) => GetAsync<HealthCheckDto>("api/diagnostics/check", ct);
+
+    /// <summary>N10: a list (its columns and rows) as an Excel file made by the server.</summary>
+    public async Task<byte[]> ExportXlsxAsync(ExportRequest request, CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(HttpMethod.Post, "api/export/xlsx", request, ct);
+        return await response.Content.ReadAsByteArrayAsync(ct);
+    }
 }
 
 public partial class QuotationApiClient
@@ -488,6 +517,31 @@ public partial class QuotationApiClient
         using var _ = await SendRawAsync(HttpMethod.Delete, $"api/products/{productId}/datasheet", null, ct);
     }
 
+    /// <summary>PI-1: the product's small picture (JPEG); null when it has none.</summary>
+    public async Task<byte[]?> ProductPictureAsync(int productId, CancellationToken ct = default)
+    {
+        try
+        {
+            return await GetBytesAsync($"api/products/{productId}/picture", ct);
+        }
+        catch (ApiException ex) when (ex.Status == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>PI-1 (administrators): adds or replaces a product's picture (the server shrinks it to a small JPEG).</summary>
+    public async Task UploadProductPictureAsync(int productId, byte[] picture, CancellationToken ct = default)
+    {
+        using var _ = await SendRawAsync(HttpMethod.Put, $"api/products/{productId}/picture", picture, ct);
+    }
+
+    /// <summary>PI-1 (administrators): removes a product's picture.</summary>
+    public async Task RemoveProductPictureAsync(int productId, CancellationToken ct = default)
+    {
+        using var _ = await SendRawAsync(HttpMethod.Delete, $"api/products/{productId}/picture", null, ct);
+    }
+
     /// <summary>Round 36: the datasheet PDF itself.</summary>
     public async Task<byte[]> DatasheetFileAsync(int productId, CancellationToken ct = default)
     {
@@ -498,6 +552,18 @@ public partial class QuotationApiClient
     /// <summary>Round 36: the customer's sales invoices of the last 12 months, read from Tally now (Copy from Tally invoice).</summary>
     public Task<List<TallyInvoiceDto>> TallyInvoicesAsync(int customerId, CancellationToken ct = default) =>
         GetAsync<List<TallyInvoiceDto>>($"api/customers/{customerId}/tally-invoices", ct);
+
+    /// <summary>CI-1: the customer's invoices of the last 1, 3, 6 or 12 months.</summary>
+    public Task<List<TallyInvoiceDto>> TallyInvoicesAsync(int customerId, int months, CancellationToken ct = default) =>
+        GetAsync<List<TallyInvoiceDto>>($"api/customers/{customerId}/tally-invoices?months={months}", ct);
+
+    /// <summary>TI-1: the Invoices page search (PO, references, invoice no., party, item, amount) over 1–12 months.</summary>
+    public Task<List<InvoiceFoundDto>> SearchInvoicesAsync(string query, int months, CancellationToken ct = default) =>
+        GetAsync<List<InvoiceFoundDto>>($"api/invoices/?months={months}" + Q("q", query), ct);
+
+    /// <summary>TI-1: a simple print of one invoice from Tally's data.</summary>
+    public Task<byte[]> InvoicePdfAsync(string number, DateOnly date, int months, CancellationToken ct = default) =>
+        GetBytesAsync($"api/invoices/pdf?months={months}&date={date:yyyy-MM-dd}" + Q("number", number), ct);
 
     /// <summary>Administrators (Round 36): the evening summary of a day (text for WhatsApp / e-mail).</summary>
     public Task<EveningSummaryDto> EveningSummaryAsync(DateOnly day, CancellationToken ct = default) =>
@@ -534,10 +600,14 @@ public partial class QuotationApiClient
     /// <summary>The client version the server hands out (A2).</summary>
     public Task<ClientUpdateDto> ClientUpdateAsync(CancellationToken ct = default) => GetAsync<ClientUpdateDto>("api/update/client", ct);
 
-    /// <summary>Downloads the client installer from the server.</summary>
-    public async Task DownloadClientAsync(Stream destination, CancellationToken ct = default)
+    /// <summary>MU-1: the version for a platform ("mac-arm64" / "mac-x64"; null = Windows).</summary>
+    public Task<ClientUpdateDto> ClientUpdateAsync(string? platform, CancellationToken ct = default) =>
+        GetAsync<ClientUpdateDto>("api/update/client?x=1" + Q("platform", platform), ct);
+
+    /// <summary>Downloads the client installer (or, with a platform, the zipped Mac app) from the server.</summary>
+    public async Task DownloadClientAsync(Stream destination, CancellationToken ct = default, string? platform = null)
     {
-        using var r = await SendRawAsync(HttpMethod.Get, "api/update/client/download", null, ct);
+        using var r = await SendRawAsync(HttpMethod.Get, "api/update/client/download?x=1" + Q("platform", platform), null, ct);
         await (await r.Content.ReadAsStreamAsync(ct)).CopyToAsync(destination, ct);
     }
 }

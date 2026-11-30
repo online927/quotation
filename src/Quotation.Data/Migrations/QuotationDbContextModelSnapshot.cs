@@ -156,6 +156,9 @@ namespace Quotation.Data.Migrations
                     b.Property<DateTime?>("LastLoginUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("MiddleClickApproves")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("MustChangePassword")
                         .HasColumnType("INTEGER");
 
@@ -187,6 +190,9 @@ namespace Quotation.Data.Migrations
                     b.Property<string>("SealPinHash")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("SealSimple")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Spacing")
                         .IsRequired()
@@ -433,6 +439,43 @@ namespace Quotation.Data.Migrations
                     b.ToTable("EmailMessages");
                 });
 
+            modelBuilder.Entity("Quotation.Data.Entities.FollowUpEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("QuotationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Step")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("Until")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuotationId");
+
+                    b.ToTable("FollowUps");
+                });
+
             modelBuilder.Entity("Quotation.Data.Entities.FormaterMatch", b =>
                 {
                     b.Property<int>("Id")
@@ -647,6 +690,34 @@ namespace Quotation.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Datasheets");
+                });
+
+            modelBuilder.Entity("Quotation.Data.Entities.ProductPicture", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Jpeg")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UploadedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UploadedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId")
+                        .IsUnique();
+
+                    b.ToTable("ProductPictures");
                 });
 
             modelBuilder.Entity("Quotation.Data.Entities.QuotationHeader", b =>

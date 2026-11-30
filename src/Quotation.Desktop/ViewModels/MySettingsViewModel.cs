@@ -38,6 +38,14 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
     [ObservableProperty] private int _pdfFileOrderIndex;
     /// <summary>Save as PDF also opens the PDF (saved with the login; on by default).</summary>
     [ObservableProperty] private bool _openPdfAfterSave = true;
+    /// <summary>AB-2: the Seal button: Simplified = a stamp icon (index 0, default), Normal = the switch (index 1).</summary>
+    [ObservableProperty] private int _sealLookIndex;
+    /// <summary>Only for users who make quotations and have their own seal.</summary>
+    public bool ShowSealLook => _session.Api.CurrentUser is { Role: not Core.Domain.UserRole.Admin, HasSealImage: true };
+    public bool MakesDocuments => _session.MakesDocuments;
+    public static IReadOnlyList<string> SealLookChoices { get; } = ["Simplified (stamp icon)", "Normal (Seal switch)"];
+    /// <summary>MC-1: a middle mouse click on the quotation page approves it (on by default).</summary>
+    [ObservableProperty] private bool _middleClickApproves = true;
     public IReadOnlyList<string> PdfFileOrderChoices { get; } =
         ["Number then customer:  TSQ2627-5 Sonepar India.pdf", "Customer then number:  Sonepar India TSQ2627-5.pdf"];
 
@@ -101,6 +109,8 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
         ReduceMotion = me.ReduceMotion;
         PdfFileOrderIndex = me.PdfFileOrder == PdfFileOrders.CustomerFirst ? 1 : 0;
         OpenPdfAfterSave = me.OpenPdfAfterSave;
+        SealLookIndex = me.SealSimple ? 0 : 1;
+        MiddleClickApproves = me.MiddleClickApproves;
         var settings = await _session.GetSettingsAsync(refresh: true);
         PdfLayout = Core.Domain.PdfLayouts.IsValid(me.PdfLayout) ? me.PdfLayout! : settings.Quotation.DefaultPdfLayout;
         PdfFolder = _session.Config.PdfFolder;
@@ -126,6 +136,26 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
         {
             _session.Api.UpdateCurrentUser(await _session.Api.SetMyPreferencesAsync(new MyPreferencesDto(OpenPdfAfterSave: value)));
             InfoMessage = value ? "Save as PDF will also open the PDF." : "Save as PDF will only save the PDF in your folder.";
+        });
+    }
+
+    partial void OnSealLookIndexChanged(int value)
+    {
+        if (_loading || value < 0) return;
+        _ = RunAsync(async () =>
+        {
+            _session.Api.UpdateCurrentUser(await _session.Api.SetMyPreferencesAsync(new MyPreferencesDto(SealSimple: value == 0)));
+            InfoMessage = value == 0 ? "The Seal button is a stamp icon." : "The Seal button is the Seal switch.";
+        });
+    }
+
+    partial void OnMiddleClickApprovesChanged(bool value)
+    {
+        if (_loading) return;
+        _ = RunAsync(async () =>
+        {
+            _session.Api.UpdateCurrentUser(await _session.Api.SetMyPreferencesAsync(new MyPreferencesDto(MiddleClickApproves: value)));
+            InfoMessage = value ? "A middle click on the quotation page approves it." : "A middle click does nothing on the quotation page.";
         });
     }
 

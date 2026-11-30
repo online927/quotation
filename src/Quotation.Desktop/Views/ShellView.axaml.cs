@@ -116,6 +116,7 @@ public partial class ShellView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        GuardPreview();
         _topLevel = TopLevel.GetTopLevel(this);
         _topLevel?.AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         _topLevel?.AddHandler(KeyDownEvent, OnKeyDownUnhandled, RoutingStrategies.Bubble);
@@ -262,8 +263,29 @@ public partial class ShellView : UserControl
             e.Handled = true;
             return;
         }
+        // N7: Ctrl+K (⌘K) anywhere: the find box; inside it ↑ ↓ Enter / Alt+Enter / Esc.
+        if (Vm is { PendingPrompt: null } finder)
+        {
+            if (e.Key == Key.K && e.KeyModifiers == MacSupport.Command)
+            {
+                finder.OpenFind();
+                Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("FindBox")?.Focus(), DispatcherPriority.Loaded);
+                e.Handled = true;
+                return;
+            }
+            if (finder.IsFindOpen)
+            {
+                switch (e.Key)
+                {
+                    case Key.Escape: finder.CloseFind(); e.Handled = true; return;
+                    case Key.Down: finder.MoveFind(1); e.Handled = true; return;
+                    case Key.Up: finder.MoveFind(-1); e.Handled = true; return;
+                    case Key.Enter: finder.ChooseFind(alternate: AltKey.IsAlt(e.KeyModifiers)); e.Handled = true; return;
+                }
+            }
+        }
         // Round 38 (F9-1): F9 anywhere = "Sync changes" with Tally (the Tally page's own F9 button does it there).
-        if (Vm is { PendingPrompt: null } syncing && e.Key == Key.F9 && e.KeyModifiers == KeyModifiers.None && syncing.CurrentPage is not TallyViewModel)
+        if (Vm is { PendingPrompt: null } syncing && e.Key == Key.F9 && e.KeyModifiers == KeyModifiers.None && syncing.CurrentPage is not TallyViewModel && !syncing.IsViewOnly)
         {
             _ = syncing.SyncTallyChangesAsync();
             e.Handled = true;
@@ -398,5 +420,65 @@ public partial class ShellView : UserControl
         var own = this.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.Name == "SearchBox" && t.IsEffectivelyVisible);
         own?.Focus();
         own?.SelectAll();
+    }
+
+    /// <summary>N7: a click outside the find box closes it.</summary>
+    private void OnFindBackdrop(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Source == sender && Vm is { } shell) shell.CloseFind();
+    }
+
+    // ---------------------------------------------------------------- PM-1: preview mode — look around only
+
+    private bool _previewGuard;
+
+    /// <summary>
+    /// In the preview, clicks reach only the side menu, Back / Forward, the lists (choose and open a document), tabs and
+    /// scroll bars; typing and every other button, box and switch do nothing (the sample API also refuses any change).
+    /// </summary>
+    private void GuardPreview()
+    {
+        if (_previewGuard || Vm is not { IsPreview: true }) return;
+        _previewGuard = true;
+        AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (Vm is { IsPreview: true } && e.Source is Visual v && !PreviewAllows(v)) e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+        AddHandler(TextInputEvent, (_, e) =>
+        {
+            if (Vm is { IsPreview: true }) e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (Vm is not { IsPreview: true }) return;
+            var moving = e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.Tab or Key.PageUp or Key.PageDown or Key.Home or Key.End
+                or Key.Escape or Key.F1 or Key.Enter;
+            if (!moving || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0) e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+    }
+
+    private static bool PreviewAllows(Visual source)
+    {
+        foreach (var v in source.GetSelfAndVisualAncestors())
+        {
+            switch (v)
+            {
+                case Avalonia.Controls.Primitives.ScrollBar:
+                case TabItem:
+                case ListBoxItem:
+                    return true;
+                case TextBox:
+                case ToggleSwitch:
+                case CheckBox:
+                case ComboBox:
+                case NumericUpDown:
+                case CalendarDatePicker:
+                    return false;
+                case Button b:
+                    return b.Classes.Contains("nav") || b.Classes.Contains("open") || b.Classes.Contains("seg") || b.Classes.Contains("previewexit")
+                           || b.Classes.Contains("back") || b.Classes.Contains("forward") || b.Name is "BackButton" or "ForwardButton" or "SidebarToggle";
+            }
+        }
+        return true;
     }
 }

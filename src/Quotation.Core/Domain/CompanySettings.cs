@@ -169,6 +169,24 @@ public sealed class QuotationSettings
     public bool CopyFromTallyInvoice { get; set; }
 
     /// <summary>
+    /// Round 44 (TI-1, administrator switch; off by default): the "Invoices" page finds Tally sales invoices by PO / buyer's
+    /// order no., references, invoice no., party, item or amount over 1–12 months (read only, only when Search is pressed).
+    /// </summary>
+    public bool InvoicesPage { get; set; }
+
+    /// <summary>Round 44 (FU-1): the follow-up days after approval (default Day 1, Day 3, Day 5).</summary>
+    public List<int> FollowUpSteps { get; set; } = [1, 3, 5];
+    /// <summary>Round 44 (FU-1): the message for each step ({contact} {number} {date} {amount} {company}); index = step.</summary>
+    public List<string> FollowUpTexts { get; set; } =
+    [
+        "Dear {contact}, hope you received our quotation {number} dated {date}. Please let us know if you need anything.",
+        "Dear {contact}, following up on our quotation {number} dated {date} ({amount}). Kindly share your feedback.",
+        "Dear {contact}, a final reminder about our quotation {number} dated {date}. We would be glad to receive your order. — {company}",
+    ];
+    /// <summary>Round 44 (FU-1): after the last day: 0 = ask Won / Lost (default), N &gt; 0 = keep reminding every N days.</summary>
+    public int FollowUpRepeatDays { get; set; }
+
+    /// <summary>
     /// Round 36 (administrator switch; off by default): every evening at <see cref="EveningSummaryTime"/> a summary of the
     /// day (quotations and value, per user, won / lost, drafts, follow-ups tomorrow) goes to the administrator: by e-mail
     /// (the Gmail connection, to <see cref="EveningSummaryEmail"/>) and on the administrator's screen with a WhatsApp button.

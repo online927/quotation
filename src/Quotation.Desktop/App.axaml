@@ -773,6 +773,76 @@
       <Setter Property="Foreground" Value="{DynamicResource DangerDisabledTextBrush}" />
     </Style>
     <!-- Text-only button (links, breadcrumbs) -->
+    <!-- Round 44: the small row buttons (lists, Invoices, Follow-ups) -->
+    <Style Selector="Button.rowbtn">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="11,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.rowbtn ctl|StrokeIcon">
+      <Setter Property="Width" Value="13" />
+      <Setter Property="Height" Value="13" />
+    </Style>
+    <Style Selector="Button.rowbtn /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.rowbtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource FillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.rowbtn.open /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.rowbtn.open:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ActionBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ActionBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <!-- N10: the green "Export to Excel" button -->
+    <Style Selector="Button.excel /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#E6F4EC" />
+      <Setter Property="Foreground" Value="#1D7044" />
+    </Style>
+    <Style Selector="Button.excel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#D2EBDD" />
+      <Setter Property="Foreground" Value="#1D7044" />
+    </Style>
+    <!-- TX-1: the small ✕ on a corner message; GS-1: the search icon in the top bar search box -->
+    <Style Selector="Button.toastclose, Button.searchicon">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.toastclose">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.toastclose /template/ ContentPresenter#PART_ContentPresenter, Button.searchicon /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.toastclose Path">
+      <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="Button.toastclose:pointerover Path">
+      <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+    </Style>
     <Style Selector="Button.link">
       <Setter Property="Padding" Value="4,2" />
       <Setter Property="Cursor" Value="Hand" />

@@ -62,7 +62,7 @@ public sealed class DashboardStatsService(QuotationDbContext db, FinancialYearSe
             .Select((t, i) => new DashboardTeamDto(i + 1, t.User, names.TryGetValue(t.User, out var d) && d.Length > 0 ? d : t.User, t.Count, t.Value,
                 string.Equals(t.User, userName, StringComparison.OrdinalIgnoreCase)))
             .ToList();
-        if (!isAdmin) team = team.Where(t => t.Me).ToList();
+        // DB-3: everyone sees the whole "Most quoted user" list (users too, not only their own row).
 
         DashboardOutcomesDto? outcomes = null;
         if (settings.Quotation.TrackOutcomes)

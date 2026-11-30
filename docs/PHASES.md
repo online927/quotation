@@ -1129,3 +1129,41 @@ Server update needed (both are done by the server). PC app update.
 1. Zoho PDF (SG-1): "for T.SAIFUDDIN & CO." (bold) and "Authorised Signatory" at the bottom right of the last page, like
    the Tally layout (the label follows Settings → Company "Authorised signatory"); the bank details move into the middle
    between the company's PAN / MSME / IEC and the signatory; the Zoho seal stays over the signatory.
+
+### Round 44 (Windows, Mac and phone)
+
+1. Dashboard (DB-2): "Best day" is gone from the summary line.
+2. Dashboard (DB-3): "Most quoted user" ranking for everyone (users see the whole list, not only their own row).
+3. Seals (SL-3): only the person who made a quotation can seal it; others get a clear message and their seal is never
+   printed on someone else's quotation.
+4. Alt+S (SK-1) turns the seal on and off; My Settings "Seal look": stamp button or switch.
+5. Copy PDF (CP-1): button and Ctrl+Shift+C put the approved PDF on the clipboard, ready to paste in WhatsApp or e-mail.
+6. Corner messages (TX-1) have a ✕ to close them at once.
+7. F11 opens the PDF preview (PV-1).
+8. Mac update (MU-1): Macs now update from the server like Windows PCs (the server installer carries the Mac app).
+9. Description box (DH-1) grows with the text up to 4 lines, then scrolls.
+10. New role "View only" (RO-1): sees everything and shares approved PDFs (WhatsApp / Copy PDF) but cannot change
+    anything; the server refuses every change from such a user. The user name "test" is kept for the preview.
+11. Sign-in (EG-5): small green tick and credit bubble on the logo.
+12. Tally invoices page (TI-1, admin switch "Invoices"): search Tally sales invoices by number, customer, order no.,
+    reference; open a PDF; start a quotation from one. Read-only, cached, one search at a time (Tally stays light).
+13. Copy from invoice (CI-1): round icon button, with 1 / 3 / 6 / 12 month choice.
+14. Follow-ups page (FU-1): approved quotations on Day 1 / 3 / 5 (Settings), WhatsApp / call / e-mail / note / snooze /
+    won / lost from the card; count on the menu; line in the 7 pm summary.
+15. Preview mode (PM-1): type "test" on the sign-in screen to look round the app with sample data (nothing is saved).
+16. Ctrl+K (N7): find any page, customer or quotation number from anywhere.
+17. Export to Excel (N10) on the quotation lists.
+18. Health check page (N11, admin): server, database, Tally, backups, Gmail, disk, and which app version each PC uses.
+19. Spell check (N12): red underline in Description / Remarks / Terms / Notes with suggestions; product and customer
+    names, codes and numbers are never marked; "Add to dictionary" keeps a word on this PC.
+20. Lists (LP-1): print a quotation from its row; no Refresh / New button on Today's and History lists.
+21. Bottom bar (AB-2): two pills (left: PDF / copy / WhatsApp; right: Clear / Cancel / Delete / Save / Approve).
+22. Top search box (GS-1) has a search icon.
+23. Duplicate / proforma (DP-1): "Prepared by" is the person who makes the new document.
+24. Customer and remarks lines (CF-1) when folded show one neat line with a person icon.
+25. Middle click (MC-1, My Settings switch) on the quotation page approves.
+26. Product pictures (PI-1): admin adds a picture to a product (Products page); it shows small in the search list,
+    in the quotation rows and on the PDF (only lines with a picture get the space).
+
+Server update needed: YES (new database tables are added by themselves; Tally data is not changed). Mac app: install
+by hand once, then it updates from the server. Phone: uninstall the old app first.

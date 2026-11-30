@@ -47,6 +47,19 @@ public sealed partial class CustomersViewModel : ViewModelBase
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private Task Refresh() => SearchAsync(Query);
 
+    /// <summary>N10: the customers shown, as an Excel file.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private Task ExportExcelAsync() => RunAsync(async () =>
+    {
+        IReadOnlyList<string> headers = ["Name", "Mailing name", "Address", "State", "GSTIN", "Contact", "Phone", "E-mail"];
+        var rows = Results.Select(h => h.Customer).Select(c => (IReadOnlyList<string>)[c.Name, c.MailingName, c.Address.Replace("\r", ""), c.StateName,
+            c.Gstin, c.ContactPerson, c.Phone, c.Email]).ToList();
+        await ExcelExport.SaveAsync(_session, Navigator ?? NoNavigator.Instance, "Customers", headers, rows);
+    });
+
+    /// <summary>For the corner message after an export (set by the shell).</summary>
+    public INavigator? Navigator { get; set; }
+
     internal async Task SearchAsync(string query, CancellationToken ct = default)
     {
         try

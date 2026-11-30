@@ -338,6 +338,10 @@ public class AppUser
     public bool ProductLinksOnPdf { get; set; } = true;
     /// <summary>Round 39 (GR-2): the items' catalogues / datasheets are added to this user's PDFs (on by default).</summary>
     public bool AttachCatalogues { get; set; } = true;
+    /// <summary>Round 44 (AB-2): the Seal button as a stamp icon (true, default) or the old switch.</summary>
+    public bool SealSimple { get; set; } = true;
+    /// <summary>Round 44 (MC-1): a middle mouse click on the quotation page approves (on by default).</summary>
+    public bool MiddleClickApproves { get; set; } = true;
     public DateTime CreatedUtc { get; set; }
     public DateTime? LastLoginUtc { get; set; }
 }
@@ -429,6 +433,36 @@ public class ProductDatasheet
     public int Pages { get; set; }
     public long Bytes { get; set; }
     public bool AddToPdf { get; set; } = true;
+    public string UploadedBy { get; set; } = "";
+    public DateTime UploadedUtc { get; set; }
+}
+
+/// <summary>
+/// Round 44 (FU-1): one thing done to follow up an approved quotation: a step marked done, a WhatsApp / call / e-mail
+/// logged for a step, the customer's reply, a note, or a snooze (until <see cref="Until"/>).
+/// </summary>
+public class FollowUpEntry
+{
+    public int Id { get; set; }
+    public Guid QuotationId { get; set; }
+    /// <summary>The step (0 = the first day, 1 = the second …); -1 = not for a step (a note, a reply, a snooze).</summary>
+    public int Step { get; set; }
+    /// <summary>Done, WhatsApp, Call, Email, Reply, Note or Snooze.</summary>
+    public string Kind { get; set; } = "";
+    public string Note { get; set; } = "";
+    public DateOnly? Until { get; set; }
+    public string UserName { get; set; } = "";
+    public DateTime AtUtc { get; set; }
+}
+
+/// <summary>
+/// Round 44 (PI-1): an optional small picture of a product (JPEG, shrunk on the server), kept by this app — never in Tally.
+/// </summary>
+public class ProductPicture
+{
+    public int Id { get; set; }
+    public int ProductId { get; set; }
+    public byte[] Jpeg { get; set; } = [];
     public string UploadedBy { get; set; } = "";
     public DateTime UploadedUtc { get; set; }
 }

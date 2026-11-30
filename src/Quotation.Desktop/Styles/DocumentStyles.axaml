@@ -243,6 +243,102 @@
     <Style Selector="Border.statuschip.pending TextBlock"><Setter Property="Foreground" Value="{DynamicResource OrangeBrush}" /></Style>
     <Style Selector="Border.statuschip.bad Ellipse"><Setter Property="Fill" Value="{DynamicResource BadBrush}" /></Style>
     <Style Selector="Border.statuschip.bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource BadBrush}" /></Style>
+    <!-- AB-2: "Unsaved" chip (same chip, orange dot, dark orange text) and "provisional" inside the number box -->
+    <Style Selector="Border.statuschip.unsaved Ellipse"><Setter Property="Fill" Value="#E8890C" /></Style>
+    <Style Selector="Border.statuschip.unsaved TextBlock"><Setter Property="Foreground" Value="#B54708" /></Style>
+    <Style Selector="TextBlock.ticketnumber.provisional">
+      <Setter Property="FontSize" Value="8.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Opacity" Value="0.75" />
+      <Setter Property="Margin" Value="1,-3,0,0" />
+      <Setter Property="LineHeight" Value="10" />
+    </Style>
+    <!-- AB-2: the buttons under the quotation in two white pills sitting straight on the page (no wide card) -->
+    <Style Selector="Border.barpill">
+      <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="BoxShadow" Value="0 4 14 0 #18000000" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=".tally Border.barpill">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.barpill Button.bar.primary, Border.barpill Button.bar.save, Border.barpill Button.bar.cancelpill">
+      <Setter Property="Height" Value="34" />
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="CornerRadius" Value="17" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- 34 × 34 rounded icon buttons: Seal, Copy, Open PDF (grey fill), WhatsApp (light green) -->
+    <Style Selector="Button.sq">
+      <Setter Property="Width" Value="34" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="MinWidth" Value="34" />
+      <Setter Property="MinHeight" Value="34" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.sq /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.sq.wa /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#E7F8EE" />
+    </Style>
+    <Style Selector="Button.sq.sealon /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.sq:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Opacity" Value="0.85" />
+    </Style>
+    <Style Selector="Button.sq Path">
+      <Setter Property="Width" Value="17" />
+      <Setter Property="Height" Value="17" />
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.7" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.sq.wa Path"><Setter Property="Stroke" Value="#1FA855" /></Style>
+    <Style Selector="Button.sq.sealon Path"><Setter Property="Stroke" Value="White" /></Style>
+    <Style Selector="Border.barline">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Background" Value="{DynamicResource HairlineBrush}" />
+      <Setter Property="Margin" Value="4,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- CF-1: the folded customer / remarks lines: no card, no shadow, just a thin line (the eye stays where it was) -->
+    <Style Selector="Border.foldline">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="Margin" Value="0,2,0,4" />
+    </Style>
+    <Style Selector="Border.personcircle">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#1F000000" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BoxShadow" Value="0 2 6 0 #22000000" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.dock.flat">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+      <Setter Property="Padding" Value="0,4" />
+    </Style>
     <Style Selector="Path.dateicon">
       <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
     </Style>

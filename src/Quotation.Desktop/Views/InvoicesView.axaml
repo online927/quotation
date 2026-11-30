@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Quotation.Desktop.Controls"
+             xmlns:vm="using:Quotation.Desktop.ViewModels"
+             x:Class="Quotation.Desktop.Views.InvoicesView"
+             x:DataType="vm:InvoicesViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.hit">
+      <Setter Property="Background" Value="#FFF3B0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="3,0" />
+    </Style>
+    <Style Selector="Border.hit TextBlock">
+      <Setter Property="Foreground" Value="#1F2937" />
+    </Style>
+    <Style Selector="Grid.irow > TextBlock, Grid.irow > Border"><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <DockPanel Margin="24,12,24,20">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+      <ctl:PageTitle Text="Invoices" Icon="invoices" />
+      <Button Grid.Column="1" Name="ExportExcelButton" Classes="excel" Command="{Binding ExportExcelCommand}" ToolTip.Tip="Export to Excel">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <Path Data="M5,3 H15 L19,7 V21 H5 Z M15,3 V7 H19 M8,11 L12,17 M12,11 L8,17 M14,12 H16 M14,15 H16" Stroke="#1D7044" StrokeThickness="1.7"
+                StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
+          <TextBlock Text="Export to Excel" />
+        </StackPanel>
+      </Button>
+    </Grid>
+    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+      <Grid ColumnDefinitions="*,8,Auto,8,Auto">
+        <TextBox Name="InvoiceSearchBox" Text="{Binding Query}" Watermark="PO / buyer's order no., reference, invoice no., party, item, amount…">
+          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" /></TextBox.KeyBindings>
+        </TextBox>
+        <Border Grid.Column="2" Classes="pillbar" Name="MonthPills">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <RadioButton Classes="seg" GroupName="InvMonths" Content="1 month" IsChecked="{Binding Months1}" />
+            <RadioButton Classes="seg" GroupName="InvMonths" Content="3 months" IsChecked="{Binding Months3}" />
+            <RadioButton Classes="seg" GroupName="InvMonths" Content="6 months" IsChecked="{Binding Months6}" />
+            <RadioButton Classes="seg" GroupName="InvMonths" Content="12 months" IsChecked="{Binding Months12}" />
+          </StackPanel>
+        </Border>
+        <Button Grid.Column="4" Name="InvoiceSearchButton" Classes="primary" ctl:ButtonIcon.Kind="search" Content="Search" Command="{Binding SearchCommand}" />
+      </Grid>
+      <TextBlock Classes="muted" FontSize="{DynamicResource FontSmall}" Text="{Binding Summary}" />
+      <ctl:ErrorBanner Text="{Binding ErrorMessage}" />
+    </StackPanel>
+    <Border DockPanel.Dock="Top" Classes="tablehead">
+      <Grid ColumnDefinitions="130,100,*,170,100,120,Auto">
+        <TextBlock FontWeight="SemiBold" Text="Invoice No." />
+        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="Date" />
+        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="Party" />
+        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="Buyer's Order No." />
+        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="Order date" />
+        <TextBlock Grid.Column="5" FontWeight="SemiBold" Text="Amount" HorizontalAlignment="Right" />
+        <Panel Grid.Column="6" Width="170" />
+      </Grid>
+    </Border>
+    <ScrollViewer>
+      <ItemsControl Name="InvoiceRows" ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:InvoiceRowViewModel">
+            <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="12,7">
+              <StackPanel Spacing="6">
+                <Grid Classes="irow" ColumnDefinitions="130,100,*,170,100,120,Auto">
+                  <Border Classes.hit="{Binding NumberMatched}" HorizontalAlignment="Left"><TextBlock Text="{Binding Number}" FontWeight="SemiBold" /></Border>
+                  <TextBlock Grid.Column="1" Text="{Binding Date}" />
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <Border Classes.hit="{Binding PartyMatched}" HorizontalAlignment="Left"><TextBlock Text="{Binding Party}" TextTrimming="CharacterEllipsis" /></Border>
+                    <Border Classes.hit="{Binding RefsMatched}" HorizontalAlignment="Left" IsVisible="{Binding HasRefs}">
+                      <TextBlock Text="{Binding Refs}" FontSize="{DynamicResource FontSmall}" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                    </Border>
+                  </StackPanel>
+                  <Border Grid.Column="3" Classes.hit="{Binding OrderMatched}" HorizontalAlignment="Left"><TextBlock Text="{Binding OrderNo}" FontWeight="SemiBold" /></Border>
+                  <TextBlock Grid.Column="4" Text="{Binding OrderDate}" />
+                  <TextBlock Grid.Column="5" Text="{Binding Amount}" HorizontalAlignment="Right" />
+                  <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="6" Width="170" HorizontalAlignment="Right" Margin="12,0,0,0">
+                    <Button Classes="rowbtn" ctl:ButtonIcon.Kind="list" Content="Items"
+                            Command="{Binding $parent[UserControl].((vm:InvoicesViewModel)DataContext).ToggleItemsCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="rowbtn" ctl:ButtonIcon.Kind="file" Content="PDF" ToolTip.Tip="A simple print of this invoice from Tally's data"
+                            Command="{Binding $parent[UserControl].((vm:InvoicesViewModel)DataContext).PdfCommand}" CommandParameter="{Binding}" />
+                  </StackPanel>
+                </Grid>
+                <Border IsVisible="{Binding IsOpen}" Background="{DynamicResource SubtleFillBrush}" CornerRadius="10" Padding="12,8">
+                  <StackPanel Spacing="6">
+                    <ItemsControl ItemsSource="{Binding ItemLines}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontSize="12.5" Margin="0,1" /></DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel ItemSpacing="8" LineSpacing="6">
+                      <Button Classes="link" Content="{Binding QuotationText}" IsVisible="{Binding HasQuotation}"
+                              Command="{Binding $parent[UserControl].((vm:InvoicesViewModel)DataContext).OpenQuotationCommand}" CommandParameter="{Binding}" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding $parent[UserControl].((vm:InvoicesViewModel)DataContext).MakesDocuments}">
+                        <ToggleSwitch IsChecked="{Binding UseTodayRate}" OnContent="Today's rate" OffContent="Invoice rate" />
+                        <Button ctl:ButtonIcon.Kind="copy" Content="Copy items to a new quotation"
+                                Command="{Binding $parent[UserControl].((vm:InvoicesViewModel)DataContext).CopyToNewQuotationCommand}" CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

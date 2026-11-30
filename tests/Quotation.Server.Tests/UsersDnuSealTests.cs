@@ -107,8 +107,12 @@ public class UsersDnuSealTests : QuotationTestBase
         var pinOn = await Api.SettingsAsync();
         pinOn.Quotation.SealPin = true; // Round 35: the PIN is checked only with the Seal PIN switch on
         await Api.SaveSettingsAsync(pinOn);
-        var q = await Api.CreateQuotationAsync(await BevelRequest());
-        await Api.ApproveQuotationAsync(q.Id);
+        // Round 44 (SL-3): a seal goes only on the user's own quotation, so Ravi makes it.
+        var ravi = await Api.CreateUserAsync(new CreateUserRequest("ravi", "Ravi", "ravi-pass", UserRole.User));
+        var user = Server.CreateApi("USER-PC");
+        await user.LoginAsync("ravi", "ravi-pass");
+        var q = await user.CreateQuotationAsync(await BevelRequest());
+        await user.ApproveQuotationAsync(q.Id);
         var plain = await Api.QuotationPdfAsync(q.Id);
 
         // Administrators do not seal and get no seal.
@@ -117,9 +121,6 @@ public class UsersDnuSealTests : QuotationTestBase
         Assert.Equal(HttpStatusCode.BadRequest, (await Assert.ThrowsAsync<ApiException>(() => Api.SetUserSealPinAsync(me.Id, "1111"))).Status);
 
         // A user without a seal cannot seal.
-        var ravi = await Api.CreateUserAsync(new CreateUserRequest("ravi", "Ravi", "ravi-pass", UserRole.User));
-        var user = Server.CreateApi("USER-PC");
-        await user.LoginAsync("ravi", "ravi-pass");
         Assert.False(user.CurrentUser!.CanSeal);
         Assert.Equal(ApiErrorCodes.InvalidState, (await Assert.ThrowsAsync<ApiException>(() => user.SealedPdfAsync(q.Id, "1111"))).Code);
 

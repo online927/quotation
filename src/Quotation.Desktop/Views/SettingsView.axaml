@@ -330,6 +330,9 @@
                     <ToggleSwitch Name="SealPinSwitch" IsChecked="{Binding Settings.Quotation.SealPin}" OnContent="On" OffContent="Off" />
                     <TextBlock Classes="h2" Text="Copy from Tally invoice" Margin="0,8,0,0" />
                     <ToggleSwitch Name="CopyInvoiceSwitch" IsChecked="{Binding Settings.Quotation.CopyFromTallyInvoice}" OnContent="On" OffContent="Off" />
+                    <!-- TI-1: the Invoices page (find Tally invoices by PO / references; off at first) -->
+                    <TextBlock Classes="h2" Text="Invoices" Margin="0,8,0,0" />
+                    <ToggleSwitch Name="InvoicesPageSwitch" IsChecked="{Binding Settings.Quotation.InvoicesPage}" OnContent="On" OffContent="Off" />
                     <TextBlock Classes="h2" Text="Evening summary" Margin="0,8,0,0" />
                     <ToggleSwitch Name="EveningSummarySwitch" IsChecked="{Binding Settings.Quotation.EveningSummary}" OnContent="On" OffContent="Off" />
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Settings.Quotation.EveningSummary}">
@@ -573,13 +576,16 @@
               <!-- New user -->
               <StackPanel Name="AddUserForm" Spacing="12" IsVisible="{Binding IsAddingUser}">
                 <TextBlock Classes="h2" Text="New user" />
-                <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" MaxWidth="560">
+                <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" MaxWidth="560">
                   <StackPanel VerticalAlignment="Center"><TextBlock Text="Login name" /><TextBlock Classes="muted" FontSize="{DynamicResource FontSmall}" Text="printed as 'By:' on PDFs" /></StackPanel>
                   <TextBox Grid.Column="1" Name="NewUsernameBox" Text="{Binding NewUsername}" Watermark="e.g. ravi"><TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding AddUserCommand}" /></TextBox.KeyBindings></TextBox>
                   <StackPanel Grid.Row="1" VerticalAlignment="Center"><TextBlock Text="Display name" /><TextBlock Classes="muted" FontSize="{DynamicResource FontSmall}" Text="'Prepared by'" /></StackPanel>
                   <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding NewDisplayName}" Watermark="e.g. Ravi Kumar"><TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding AddUserCommand}" /></TextBox.KeyBindings></TextBox>
                   <StackPanel Grid.Row="2" VerticalAlignment="Center"><TextBlock Text="First password" /><TextBlock Classes="muted" FontSize="{DynamicResource FontSmall}" Text="at least 4 characters" /></StackPanel>
                   <TextBox Grid.Row="2" Grid.Column="1" Name="NewUserPasswordBox" Text="{Binding NewUserPassword}" PasswordChar="●"><TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding AddUserCommand}" /></TextBox.KeyBindings></TextBox>
+                  <TextBlock Grid.Row="3" Text="Role" VerticalAlignment="Center" />
+                  <ToggleSwitch Grid.Row="3" Grid.Column="1" Name="NewUserViewOnlySwitch" IsChecked="{Binding NewUserViewOnly}"
+                                OnContent="View only (looks and shares PDFs, changes nothing)" OffContent="Standard (makes quotations)" />
                 </Grid>
                 <StackPanel Classes="help" Orientation="Horizontal" Spacing="6" ><TextBlock Text="New users are Standard users: they make quotations and do not change Settings." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /><Border Classes="info" ToolTip.Tip="New users are Standard users: they make quotations and do not change Settings. They choose their own password at their first sign-in."><Path Classes="infoicon" /></Border></StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -608,13 +614,16 @@
                 <TabControl Name="UserTabs" Classes="usertabs pills">
                   <TabItem Header="Account">
                     <StackPanel Spacing="10" Margin="0,12,0,0">
-                      <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" MaxWidth="560">
+                      <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" MaxWidth="560">
                         <StackPanel VerticalAlignment="Center"><TextBlock Text="Login name" /><TextBlock Classes="muted" FontSize="{DynamicResource FontSmall}" Text="printed as 'By:' on PDFs" /></StackPanel>
                         <TextBox Grid.Column="1" Name="EditUsernameBox" Text="{Binding EditUsername}"><TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SaveUserCommand}" /></TextBox.KeyBindings></TextBox>
                         <StackPanel Grid.Row="1" VerticalAlignment="Center"><TextBlock Text="Display name" /><TextBlock Classes="muted" FontSize="{DynamicResource FontSmall}" Text="'Prepared by'" /></StackPanel>
                         <TextBox Grid.Row="1" Grid.Column="1" Name="EditDisplayNameBox" Text="{Binding EditDisplayName}"><TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SaveUserCommand}" /></TextBox.KeyBindings></TextBox>
                         <TextBlock Grid.Row="2" Text="Can sign in" VerticalAlignment="Center" />
                         <ToggleSwitch Grid.Row="2" Grid.Column="1" Name="EditActiveSwitch" IsChecked="{Binding EditIsActive}" OnContent="Active" OffContent="Inactive" />
+                        <TextBlock Grid.Row="3" Text="Role" VerticalAlignment="Center" IsVisible="{Binding !EditIsAdmin}" />
+                        <ToggleSwitch Grid.Row="3" Grid.Column="1" Name="EditViewOnlySwitch" IsChecked="{Binding EditViewOnly}" IsVisible="{Binding !EditIsAdmin}"
+                                      OnContent="View only (looks and shares PDFs, changes nothing)" OffContent="Standard (makes quotations)" />
                       </Grid>
                       <TextBlock Classes="muted" FontSize="{DynamicResource FontSmall}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
                                  Text="Old quotations and the history keep the name used at the time. The administrator cannot be made inactive." />

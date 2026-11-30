@@ -106,7 +106,7 @@ public class Round18UiTests
         Assert.False(view.FindControl<StackPanel>("DocumentContent")!.IsEnabled);
         Assert.False(view.FindControl<Button>("ApproveButton")!.IsVisible);
         Assert.False(view.FindControl<Button>("SaveAsPdfButton")!.IsVisible);
-        Assert.True(view.FindControl<Button>("PreviewButton")!.IsVisible);
+        Assert.Null(view.FindControl<Button>("PreviewButton")); // Round 44 (PV-1): F11 previews
         Assert.True(view.FindControl<Button>("CancelDocButton")!.IsEffectivelyEnabled);
         Assert.True(view.FindControl<Button>("DeleteButton")!.IsVisible);
         Assert.False(await editor.SaveAsync()); // Ctrl+S does nothing

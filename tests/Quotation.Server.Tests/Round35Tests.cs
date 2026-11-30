@@ -87,11 +87,11 @@ public class Round35Tests : QuotationTestBase
     public async Task With_the_seal_pin_switch_off_a_user_seals_with_only_a_picture()
     {
         Assert.False((await Api.SettingsAsync()).Quotation.SealPin); // off by default
-        var q = await Api.CreateQuotationAsync(await BevelRequest());
-        await Api.ApproveQuotationAsync(q.Id);
         var ravi = await Api.CreateUserAsync(new CreateUserRequest("ravi", "Ravi", "ravi-pass", UserRole.User));
         var user = Server.CreateApi("USER-PC");
         await user.LoginAsync("ravi", "ravi-pass");
+        var q = await user.CreateQuotationAsync(await BevelRequest()); // Round 44 (SL-3): only on your own quotation
+        await user.ApproveQuotationAsync(q.Id);
         Assert.Equal(ApiErrorCodes.InvalidState, (await Assert.ThrowsAsync<ApiException>(() => user.SealedPdfAsync(q.Id, ""))).Code); // no picture
 
         await Api.UploadUserSealAsync(ravi.Id, Convert.FromBase64String(UsersDnuSealTests.Png)); // a picture, no PIN

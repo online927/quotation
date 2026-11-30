@@ -155,7 +155,7 @@ public class Round21UiTests
         Assert.False(view.FindControl<Button>("SaveAsPdfButton")!.IsVisible);
         Assert.False(view.FindControl<Button>("CancelDocButton")!.IsVisible);
         Assert.False(view.FindControl<StackPanel>("DocumentContent")!.IsEnabled);
-        Assert.True(view.FindControl<Button>("PreviewButton")!.IsVisible);
+        Assert.Null(view.FindControl<Button>("PreviewButton")); // Round 44 (PV-1): F11 previews
         await Shot(ctx.Window, "r21-not-mine");
 
         ctx.Shell.Navigate("history");

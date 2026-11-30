@@ -242,7 +242,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     public bool TrackOutcomes => _settings.Quotation.TrackOutcomes;
     /// <summary>The outcome row shows on approved quotations when an administrator switched tracking on.</summary>
-    public bool ShowOutcome => TrackOutcomes && IsFinal && !IsProforma && Id is not null;
+    public bool ShowOutcome => TrackOutcomes && IsFinal && !IsProforma && Id is not null && !_session.IsViewOnly;
     public IReadOnlyList<string> OutcomeChoices { get; } = ["Open", "Won", "Lost"];
     [ObservableProperty] private int _outcomeIndex;
     [ObservableProperty] private string _lostReason = "";
@@ -301,7 +301,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     // ---------------------------------------------------------------- WhatsApp (E2)
 
-    public bool ShowWhatsApp => _settings.Quotation.WhatsAppButton && IsFinal && CanAct;
+    /// <summary>RO-1: view-only users may also send an approved PDF on WhatsApp.</summary>
+    public bool ShowWhatsApp => _settings.Quotation.WhatsAppButton && IsFinal && (CanAct || _session.IsViewOnly);
 
     /// <summary>Makes the PDF, copies it, and opens the customer's chat (WhatsApp program or WhatsApp Web) with the message typed.</summary>
     [RelayCommand]
@@ -404,7 +405,13 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [ObservableProperty] private DateTime? _date = DateTime.Today;
     [ObservableProperty] private bool _isDirty;
     [ObservableProperty] private bool _hasPdf;
-    partial void OnHasPdfChanged(bool value) => OnPropertyChanged(nameof(ShowOpenPdf));
+    partial void OnHasPdfChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowOpenPdf));
+        OnPropertyChanged(nameof(ShowCopyPdf));
+        OnPropertyChanged(nameof(ShowLeftPill));
+        OnPropertyChanged(nameof(ShowPillLine));
+    }
     [ObservableProperty] private string? _pdfError;
     [ObservableProperty] private string? _dataWarning;
     [ObservableProperty] private string? _lastPdfPath;
@@ -763,7 +770,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     // ------------------------------------------------------------------ Round 39 (Z8): internal notes
 
     /// <summary>The 📝 Notes card shows (Settings → Features "Notes" on).</summary>
-    public bool NotesOn => _settings.Quotation.InternalNotes;
+    public bool NotesOn => _settings.Quotation.InternalNotes && !_session.IsViewOnly;
     public ObservableCollection<NoteItemViewModel> Notes { get; } = [];
     [ObservableProperty] private string _newNoteText = "";
     /// <summary>The card is open (it is folded while there are no notes, until clicked or Alt+N).</summary>
@@ -1198,8 +1205,27 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     /// (set by an administrator in Settings → Users).
     /// </summary>
     public bool CanSeal => _session.Api.CurrentUser is { Role: not UserRole.Admin, HasSealImage: true } me
-                           && (me.HasSealPin || !SealPinOn) && IsMine;
+                           && (me.HasSealPin || !SealPinOn) && IsMine
+                           // SL-3: only on your own document (a new one is yours), whatever "users change only their own" says.
+                           && (OwnerName is null || string.Equals(OwnerName, me.Username, StringComparison.OrdinalIgnoreCase));
     public bool SealAvailable => CanSeal;
+    /// <summary>DH-1: the Description box grows up to about 4 lines, then scrolls.</summary>
+    public static double DescriptionMaxHeight => 92;
+    /// <summary>AB-2: My Settings → Seal button: Simplified (stamp icon, default) or Normal (the switch).</summary>
+    public bool SealSimple => _session.Api.CurrentUser?.SealSimple != false;
+    public bool ShowSealButton => CanSeal && SealSimple;
+    public bool ShowSealSwitch => CanSeal && !SealSimple;
+    /// <summary>MC-1: a middle click on the page approves (My Settings, on by default).</summary>
+    public bool MiddleClickApproves => _session.Api.CurrentUser?.MiddleClickApproves != false;
+    [RelayCommand]
+    private void ToggleSeal()
+    {
+        if (CanSeal) SealPdf = !SealPdf;
+    }
+    /// <summary>AB-2: the left pill (Approve · Save | Seal · Copy · WhatsApp) and the right one (Clear / Cancel / Delete).</summary>
+    public bool ShowLeftPill => CanAct || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || CanRegeneratePdf || CanSeal;
+    public bool ShowRightPill => ShowClear || ShowCancel || CanDelete;
+    public bool ShowPillLine => CanAct && (CanSeal || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp);
     /// <summary>Settings → Features → Seal PIN (off by default): only then is the 4-digit PIN asked before sealing.</summary>
     private bool SealPinOn => _settings.Quotation.SealPin;
     public string SealHint => SealPinOn ? "Put your seal on the PDF (asks for your 4-digit seal PIN)" : "Put your seal on the PDF";
@@ -1252,12 +1278,19 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         : _provisionalNumber is not null ? "(provisional)"
         : NumberText.StartsWith('(') && NumberText != "(assigned on save)" ? NumberText : "";
     public bool HasHeadingNote => HeadingNote.Length > 0;
+    /// <summary>AB-2: "provisional" is written very small inside the number box; other notes stay beside it.</summary>
+    public bool ShowProvisionalTag => Number is null && _provisionalNumber is not null;
+    public bool ShowHeadingNote => HasHeadingNote && !ShowProvisionalTag;
+    /// <summary>AB-2: no "Draft" chip (Approved, Cancelled, Pending review … stay).</summary>
+    public bool ShowStatusChip => StatusChipText.Length > 0 && Status != QuotationStatus.Draft;
 
     private void NotifyHeading()
     {
         OnPropertyChanged(nameof(Heading));
         OnPropertyChanged(nameof(HeadingNote));
         OnPropertyChanged(nameof(HasHeadingNote));
+        OnPropertyChanged(nameof(ShowProvisionalTag));
+        OnPropertyChanged(nameof(ShowHeadingNote));
     }
 
     partial void OnNumberTextChanged(string value) => NotifyHeading();
@@ -1393,6 +1426,10 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         CustomerId = q.CustomerId;
         CustomerSearchText = q.Buyer.Name;
         BuyerName = q.Buyer.Name;
+        // N12: names from the catalogue are never marked as spelling mistakes.
+        SpellChecker.Shared.ClearIgnored();
+        SpellChecker.Shared.AddKnown(q.Buyer.Name + " " + q.Buyer.ContactPerson + " " + q.Consignee.Name);
+        foreach (var l in q.Lines) SpellChecker.Shared.AddKnown(l.ItemName + " " + l.PartNumber);
         BuyerAddress = q.Buyer.Address;
         BuyerGstin = q.Buyer.Gstin;
         BuyerState = q.Buyer.StateName;
@@ -1490,6 +1527,13 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         OnPropertyChanged(nameof(LockText));
         OnPropertyChanged(nameof(CanDelete));
         OnPropertyChanged(nameof(CanSaveAsPdf));
+        OnPropertyChanged(nameof(ShowSealButton));
+        OnPropertyChanged(nameof(ShowSealSwitch));
+        OnPropertyChanged(nameof(ShowCopyPdf));
+        OnPropertyChanged(nameof(ShowLeftPill));
+        OnPropertyChanged(nameof(ShowRightPill));
+        OnPropertyChanged(nameof(ShowPillLine));
+        OnPropertyChanged(nameof(ShowStatusChip));
     }
 
     partial void OnWithoutGstChanged(bool value)
@@ -1601,6 +1645,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         CustomerId = c.Id;
         CustomerSearchText = c.Name;
         BuyerName = c.MailingName.Length > 0 ? c.MailingName : c.Name;
+        SpellChecker.Shared.AddKnown(c.Name + " " + c.MailingName + " " + c.ContactPerson);
         BuyerAddress = string.Join(Environment.NewLine, c.AddressLines.Concat(string.IsNullOrEmpty(c.Pincode) ? [] : [$"PIN: {c.Pincode}"]));
         BuyerGstin = c.Gstin;
         BuyerState = c.StateName;
@@ -1671,6 +1716,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     public void SelectProduct(ProductSummaryDto p)
     {
+        SpellChecker.Shared.AddKnown(p.Name + " " + p.Brand + " " + p.PartNumber + " " + p.Description);
         EntryProduct = p;
         EntryRate = p.Rate > 0 ? InQuotationCurrency(p.Rate) : null; // no rate in Tally: an empty box to type into, not 0.00
         if (EditingLine is null || EditingLine.ProductId != p.Id)
@@ -1907,21 +1953,44 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         OnPropertyChanged(nameof(InvoiceAddText));
     }
 
-    /// <summary>Opens the window and reads the customer's sales invoices of the last 12 months from Tally (read only).</summary>
+    /// <summary>CI-1: the period of the invoice window: 1, 3 (default), 6 or 12 months.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InvoiceMonths1), nameof(InvoiceMonths3), nameof(InvoiceMonths6), nameof(InvoiceMonths12), nameof(InvoicePeriodText))]
+    private int _invoiceMonths = 3;
+    public bool InvoiceMonths1 { get => InvoiceMonths == 1; set { if (value) PickInvoiceMonths(1); } }
+    public bool InvoiceMonths3 { get => InvoiceMonths == 3; set { if (value) PickInvoiceMonths(3); } }
+    public bool InvoiceMonths6 { get => InvoiceMonths == 6; set { if (value) PickInvoiceMonths(6); } }
+    public bool InvoiceMonths12 { get => InvoiceMonths == 12; set { if (value) PickInvoiceMonths(12); } }
+    public string InvoicePeriodText => InvoiceMonths == 1 ? "last month" : $"last {InvoiceMonths} months";
+
+    private void PickInvoiceMonths(int months)
+    {
+        if (InvoiceMonths == months) return;
+        InvoiceMonths = months;
+        if (IsInvoiceOpen) _ = LoadInvoicesAsync();
+    }
+
+    /// <summary>Opens the window and reads the customer's sales invoices of the chosen period (3 months at first) from Tally (read only).</summary>
     [RelayCommand]
     public async Task OpenInvoicesAsync()
     {
-        if (!ShowCopyInvoice || CustomerId is not { } customer) return;
+        if (!ShowCopyInvoice || CustomerId is null) return;
+        InvoiceUseTodayRate = true;
+        IsInvoiceOpen = true;
+        await LoadInvoicesAsync();
+    }
+
+    private async Task LoadInvoicesAsync()
+    {
+        if (CustomerId is not { } customer) return;
         Invoices.Clear();
         SelectedInvoice = null;
-        InvoiceUseTodayRate = true;
         InvoiceMessage = null;
-        IsInvoiceOpen = true;
         InvoiceLoading = true;
         try
         {
-            foreach (var i in await _session.Api.TallyInvoicesAsync(customer)) Invoices.Add(i);
-            if (Invoices.Count == 0) InvoiceMessage = "No sales invoices for this customer in Tally in the last 12 months.";
+            foreach (var i in await _session.Api.TallyInvoicesAsync(customer, InvoiceMonths)) Invoices.Add(i);
+            if (Invoices.Count == 0) InvoiceMessage = $"No sales invoices for this customer in Tally in the {InvoicePeriodText}.";
         }
         catch (ApiException ex)
         {
@@ -1944,6 +2013,17 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         IsInvoiceOpen = false;
         SelectedInvoice = null;
         Invoices.Clear();
+    }
+
+    /// <summary>TI-1 (Invoices page → "Copy items to a new quotation"): this new quotation gets the invoice's customer and items.</summary>
+    public async Task StartFromInvoiceAsync(int customerId, TallyInvoiceDto invoice, bool todayRate)
+    {
+        await SelectCustomerAsync(customerId);
+        Invoices.Clear();
+        Invoices.Add(invoice);
+        SelectedInvoice = invoice;
+        InvoiceUseTodayRate = todayRate;
+        AddInvoiceItems();
     }
 
     /// <summary>Adds the ticked items (those still in Tally) at today's or the invoice's rate; the discount is not copied.</summary>
@@ -2600,17 +2680,46 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         await SavePdfFileAsync();
     }
 
+    /// <summary>The seal PIN to use: null = no seal, "" = sealed without a PIN; false when the person closed the PIN question.</summary>
+    private async Task<(bool Go, string? Pin)> SealPinAsync(string ok)
+    {
+        if (SealPdf && CanSeal && SealAvailable && !SealPinOn) return (true, ""); // Seal PIN switch off: sealed without asking
+        if (SealPdf && CanSeal && SealAvailable)
+        {
+            var pin = await _navigator.AskAsync("Your seal", $"Enter your 4-digit seal PIN to seal {Number}.", "Seal PIN", secret: true, ok: ok,
+                stamp: true);
+            return pin is null ? (false, null) : (true, pin);
+        }
+        return (true, null);
+    }
+
+    // ---------------------------------------------------------------- Copy PDF (CP-1)
+
+    /// <summary>CP-1: everyone who can see an approved quotation's PDF can copy it (not only administrators).</summary>
+    public bool ShowCopyPdf => HasPdf;
+
+    /// <summary>Makes the PDF like Save (layout, seal when on), puts the FILE on the clipboard and says "PDF copied".</summary>
+    [RelayCommand]
+    private async Task CopyPdfAsync()
+    {
+        if (Id is null || !HasPdf) return;
+        var (go, pin) = await SealPinAsync("Seal & Copy");
+        if (!go) return;
+        await RunAsync(async () =>
+        {
+            var bytes = pin is null ? await _session.Api.QuotationPdfAsync(Id.Value) : await _session.Api.SealedPdfAsync(Id.Value, pin.Trim());
+            var path = _session.Documents.Save(bytes, PdfFileName(), _session.Documents.FolderFor(IsProforma));
+            LastPdfPath = path;
+            if (_session.Documents.CopyPdfToClipboard(path)) InfoMessage = "PDF copied";
+            else ErrorMessage = "The PDF could not be copied. It is saved in " + path;
+        });
+    }
+
     private async Task SavePdfFileAsync()
     {
         if (Id is null) return;
-        string? pin = null;
-        if (SealPdf && CanSeal && SealAvailable && !SealPinOn) pin = ""; // Seal PIN switch off: sealed without asking
-        else if (SealPdf && CanSeal && SealAvailable)
-        {
-            pin = await _navigator.AskAsync("Your seal", $"Enter your 4-digit seal PIN to seal {Number}.", "Seal PIN", secret: true, ok: "Seal & Save",
-                stamp: true);
-            if (pin is null) return;
-        }
+        var (go, pin) = await SealPinAsync("Seal & Save");
+        if (!go) return;
         await RunAsync(async () =>
         {
             // In the user's own layout (My Settings → PDF layout: Tally or Zoho).

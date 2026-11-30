@@ -65,7 +65,7 @@
   </Style>
 
   <!-- N5: folded sections open and close with a short slide -->
-  <Style Selector="Border.fold[IsVisible=True], Grid.fold[IsVisible=True]">
+  <Style Selector="Border.fold[IsVisible=True], Grid.fold[IsVisible=True], Border.foldline[IsVisible=True]">
     <Style.Animations>
       <Animation Duration="0:0:0.2" Easing="CubicEaseOut" FillMode="Forward">
         <KeyFrame Cue="0%">

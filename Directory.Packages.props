@@ -22,6 +22,9 @@
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="11.3.22" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="PDFsharp" Version="6.2.4" />
+    <!-- Round 44 (PI-1): the server shrinks product pictures to a small JPEG (same SkiaSharp as the app's Avalonia) -->
+    <PackageVersion Include="SkiaSharp" Version="2.88.9" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="2.88.9" />
     <PackageVersion Include="QRCoder" Version="1.6.0" />
     <!-- PDFium (Apache-2.0): prints a quotation's PDF straight to the Windows printer (Ctrl+P) -->
     <PackageVersion Include="bblanchon.PDFium.Win32" Version="156.0.8076" />

@@ -16,6 +16,13 @@
   </UserControl.KeyBindings>
   <Grid Margin="24,12,24,20" ColumnDefinitions="3*,12,2*" RowDefinitions="Auto,Auto,*">
     <ctl:PageTitle Text="Products" Icon="products" Grid.ColumnSpan="3" Margin="0,0,0,10" />
+    <Button Name="ExportExcelButton" Classes="excel" Command="{Binding ExportExcelCommand}" ToolTip.Tip="Export to Excel" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.ColumnSpan="3" Margin="0,0,0,10">
+      <StackPanel Orientation="Horizontal" Spacing="7">
+        <Path Data="M5,3 H15 L19,7 V21 H5 Z M15,3 V7 H19 M8,11 L12,17 M12,11 L8,17 M14,12 H16 M14,15 H16" Stroke="#1D7044" StrokeThickness="1.7"
+              StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
+        <TextBlock Text="Export to Excel" />
+      </StackPanel>
+    </Button>
     <StackPanel Grid.Row="1" Spacing="4" Margin="0,0,0,8">
       <Grid ColumnDefinitions="*,12,Auto">
         <TextBox Name="SearchBox" Text="{Binding Query}" Watermark="Search name, part no., alias, brand, HSN… (e.g. 'universal bevel', '10mm', '187-901')" />
@@ -29,6 +36,8 @@
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="c:ProductSearchHitDto">
           <Grid ColumnDefinitions="*,70,90" Margin="0,1">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+            <ctl:ProductThumb ProductId="{Binding Product.Id}" HasPicture="{Binding Product.HasPicture}" Size="36" />
             <StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Border Classes="pill" Background="{DynamicResource WarnSoftBrush}" Padding="6,0" IsVisible="{Binding Product.Hidden}">
@@ -47,6 +56,7 @@
                 <Run Text="  GST " />
                 <Run Text="{Binding Product.GstRate, StringFormat='{}{0:0.##}%', Mode=OneWay}" />
               </TextBlock>
+            </StackPanel>
             </StackPanel>
             <TextBlock Grid.Column="1" Text="{Binding Product.Unit}" VerticalAlignment="Center" HorizontalAlignment="Right" />
             <TextBlock Grid.Column="2" Text="{Binding Product.Rate, StringFormat='{}{0:N2}', TargetNullValue='no rate'}" VerticalAlignment="Center" HorizontalAlignment="Right" />
@@ -71,6 +81,15 @@
           <TextBlock Grid.Row="5" Grid.Column="1" FontWeight="SemiBold" Text="{Binding Detail.Hsn, FallbackValue=''}" />
           <TextBlock Grid.Row="6" Classes="label" Text="GST" />
           <TextBlock Grid.Row="6" Grid.Column="1" FontWeight="SemiBold" Text="{Binding GstText}" />
+          <!-- PI-1: the item's picture (only when it has one); the administrator adds, changes or removes it -->
+          <TextBlock Grid.Row="7" Classes="label" Text="Picture" VerticalAlignment="Top" IsVisible="{Binding ShowPictureRow}" />
+          <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Spacing="10" IsVisible="{Binding ShowPictureRow}">
+            <ctl:ProductThumb Name="DetailPicture" ProductId="{Binding PictureId}" Size="96" />
+            <StackPanel Spacing="6" VerticalAlignment="Center" IsVisible="{Binding IsAdmin}">
+              <Button Name="AddPictureButton" ctl:ButtonIcon.Kind="image" Content="{Binding PictureButtonText}" Click="OnChoosePicture" />
+              <Button Name="RemovePictureButton" ctl:ButtonIcon.Kind="trash" Content="Remove picture" Command="{Binding RemovePictureCommand}" IsVisible="{Binding HasPictureNow}" />
+            </StackPanel>
+          </StackPanel>
           <TextBlock Grid.Row="8" Classes="label" Text="Rate" />
           <Panel Grid.Row="8" Grid.Column="1">
             <TextBlock FontWeight="Bold" Text="{Binding RateText}" IsVisible="{Binding HasRate}" />

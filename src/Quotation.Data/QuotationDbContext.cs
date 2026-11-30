@@ -22,6 +22,8 @@ public class QuotationDbContext(DbContextOptions<QuotationDbContext> options) : 
     public DbSet<FormaterMatch> FormaterMatches => Set<FormaterMatch>();
     public DbSet<ProductDatasheet> Datasheets => Set<ProductDatasheet>();
     public DbSet<QuotationNote> QuotationNotes => Set<QuotationNote>();
+    public DbSet<FollowUpEntry> FollowUps => Set<FollowUpEntry>();
+    public DbSet<ProductPicture> ProductPictures => Set<ProductPicture>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -74,6 +76,8 @@ public class QuotationDbContext(DbContextOptions<QuotationDbContext> options) : 
         });
 
         b.Entity<QuotationNote>(e => e.HasIndex(x => x.QuotationId)); // Round 39 (Z8)
+        b.Entity<FollowUpEntry>(e => e.HasIndex(x => x.QuotationId)); // Round 44 (FU-1)
+        b.Entity<ProductPicture>(e => e.HasIndex(x => x.ProductId).IsUnique()); // Round 44 (PI-1)
 
         b.Entity<QuotationLine>(e =>
         {

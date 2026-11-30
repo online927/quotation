@@ -59,6 +59,22 @@ internal sealed class RecordingLauncher(ClientConfig config) : DocumentLauncher(
     public List<string> WebPages { get; } = [];
     public override void OpenWebPage(string url) => WebPages.Add(url);
 
+    /// <summary>Round 44 (CP-1): PDFs put on the clipboard.</summary>
+    public List<string> Copied { get; } = [];
+    public override bool CopyPdfToClipboard(string pdfPath)
+    {
+        Copied.Add(pdfPath);
+        return true;
+    }
+
+    /// <summary>Round 44 (FU-1): chats opened with a message.</summary>
+    public List<(string? Phone, string Message)> Chats { get; } = [];
+    public override bool OpenWhatsAppChat(string? phone, string message)
+    {
+        Chats.Add((phone, message));
+        return true;
+    }
+
     public List<string> Installers { get; } = [];
     public override bool RunInstaller(string setupPath, string serverUrl)
     {

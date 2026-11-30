@@ -34,10 +34,16 @@ Source: "..\publish\simulator\TallySimulator.exe"; DestDir: "{app}\tools"; Flags
 Source: "..\docs\SETUP.md"; DestDir: "{app}"; Flags: ignoreversion isreadme
 ; The client installer of the same version: client PCs download it from the server and update themselves.
 Source: "..\publish\installers\Quotation-Setup-{#AppVersion}.exe"; DestDir: "{app}\client"; DestName: "Quotation-Setup.exe"; Flags: ignoreversion
+; Round 44 (MU-1): the Mac app of the same version (only when it was built with the Mac app): Macs update themselves too.
+Source: "..\mac-update\Quotations-mac-arm64.zip"; DestDir: "{app}\client"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\mac-update\Quotations-mac-x64.zip"; DestDir: "{app}\client"; Flags: ignoreversion skipifsourcedoesntexist
 
 [InstallDelete]
 ; The client installer had the old name before; only the new "Quotation-Setup.exe" is handed out now.
 Type: files; Name: "{app}\client\TSQuotation-Setup.exe"
+; MU-1: an older Mac app is never handed out with a newer version number (a build without the Mac app carries none).
+Type: files; Name: "{app}\client\Quotations-mac-arm64.zip"
+Type: files; Name: "{app}\client\Quotations-mac-x64.zip"
 
 [Dirs]
 ; Database, PDFs, logs and backups. Never removed on uninstall.
@@ -61,6 +67,7 @@ Filename: "{sys}\sc.exe"; Parameters: "start {#ServiceName}"; Flags: runhidden w
 
 [UninstallDelete]
 Type: files; Name: "{app}\client\version.txt"
+Type: files; Name: "{app}\client\Quotations-mac-*.zip"
 
 [UninstallRun]
 Filename: "{sys}\sc.exe"; Parameters: "stop {#ServiceName}"; Flags: runhidden waituntilterminated; RunOnceId: "StopService"

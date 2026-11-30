@@ -18,7 +18,8 @@ public sealed record PartyMaster(string Name, string Alias, IReadOnlyList<string
 }
 
 /// <summary>Maps a saved quotation to the print model and renders the Tally-style PDF.</summary>
-public sealed class PdfQuotationRenderer(ILogger<PdfQuotationRenderer> log, ProductLinkService? links = null) : IQuotationDocumentRenderer
+public sealed class PdfQuotationRenderer(ILogger<PdfQuotationRenderer> log, ProductLinkService? links = null, ProductPictureService? pictures = null)
+    : IQuotationDocumentRenderer
 {
     private readonly QuotationPdfRenderer _renderer = new();
 
@@ -86,6 +87,8 @@ public sealed class PdfQuotationRenderer(ILogger<PdfQuotationRenderer> log, Prod
         {
             // Round 38 (PL-1) / Round 39 (GR-2): a clickable "View product" line when the maker of the PDF has the links on.
             Link = q.PrintLinks && links is not null ? links.For(l.ProductId) : "",
+            // Round 44 (PI-1): the product's picture, when it has one (none: nothing drawn, no space kept).
+            Picture = pictures?.For(l.ProductId),
         }).ToList();
 
         var ordered = q.Lines.OrderBy(l => l.LineNo).ToList();

@@ -317,6 +317,15 @@ public sealed partial class TallySimulatorEngine(SampleDataset data)
         Tag(sb, "ISCANCELLED", v.Cancelled ? "Yes" : "No", "Logical");
         Tag(sb, "ISDELETED", "No", "Logical");
         Tag(sb, "ALTERID", " " + v.AlterId, "Number");
+        if (v.Reference.Length > 0) Tag(sb, "REFERENCE", v.Reference);
+        if (v.OtherRef.Length > 0) Tag(sb, "BASICORDERREF", v.OtherRef);
+        if (v.OrderNo.Length > 0)
+        {
+            sb.Append("     <INVOICEORDERLIST.LIST>\r\n");
+            if (v.OrderDate is { } od) Tag(sb, "BASICORDERDATE", D(od), "Date");
+            Tag(sb, "BASICPURCHASEORDERNO", v.OrderNo);
+            sb.Append("     </INVOICEORDERLIST.LIST>\r\n");
+        }
         var listName = v.AccountingMode ? "INVENTORYALLOCATIONS.LIST" : "ALLINVENTORYENTRIES.LIST";
         if (v.AccountingMode) sb.Append("     <LEDGERENTRIES.LIST>\r\n      <LEDGERNAME>Sales Account</LEDGERNAME>\r\n");
         foreach (var l in v.Lines)

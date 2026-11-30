@@ -10,7 +10,13 @@ public sealed partial class LoginViewModel : ViewModelBase
     private readonly Action _onLoggedIn;
 
     [ObservableProperty] private string _serverUrl;
-    [ObservableProperty] private string _username;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPreview), nameof(ShowPassword), nameof(SignInText))]
+    private string _username;
+    /// <summary>PM-1: "test" as the username opens the preview with sample data (no password, no server).</summary>
+    public bool IsPreview => Services.PreviewMode.IsPreviewName(Username);
+    public bool ShowPassword => !IsPreview;
+    public string SignInText => IsPreview ? "Open preview" : "Sign in";
     [ObservableProperty] private string _password = "";
     [ObservableProperty] private string? _serverStatus;
     /// <summary>The server address is hidden behind "Server settings"; it opens by itself when the server cannot be reached.</summary>
@@ -60,6 +66,14 @@ public sealed partial class LoginViewModel : ViewModelBase
     [RelayCommand]
     private async Task LoginAsync()
     {
+        if (IsPreview)
+        {
+            // PM-1: never contacts the server (works with no server address or the server off).
+            _session.StartPreview();
+            if (await RunAsync(() => _session.Api.LoginAsync(Services.PreviewMode.UserName, "preview"))) _onLoggedIn();
+            return;
+        }
+        if (_session.IsPreview) _session.EndPreview();
         if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrEmpty(Password))
         {
             ErrorMessage = "Enter username and password.";

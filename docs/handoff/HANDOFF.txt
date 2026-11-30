@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 43 shipped on "Do only for windows" as version 0.9.108 (run 108 = workflow_dispatch; commit 97e0b04; all 751 tests passed; Windows built, Mac and Android not built). Built: SG-1 (Zoho authorised signatory). Nothing left on the list. After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 44 shipped on "Do for mac and Android too" as version 0.9.111 (run 111 = workflow_dispatch; commit eb53c2c; all tests passed; Windows, Mac and Android built). Built: the 26 items DB-2 … PI-1 (section 8). Still on the list: SR-2. After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT

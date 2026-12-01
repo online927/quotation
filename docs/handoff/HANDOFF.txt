@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 44 shipped on "Do for mac and Android too" as version 0.9.111 (run 111 = workflow_dispatch; commit eb53c2c; all tests passed; Windows, Mac and Android built). Built: the 26 items DB-2 … PI-1 (section 8). SR-2 discarded after Round 44; on the list now: GS-2, CR-1, SB-1, SS-1, TN-1, DE-1, RR-1, GO-1, CN-1, LN-1, EK-1, TH-1, HK-1, PT-5, CC-1, NW-1. After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 45 shipped on "Do for mac and Android too" as version 0.9.115 (run 115 = workflow_dispatch; commit a563342; all tests passed on Linux and Windows; Windows, Mac and Android built — run 114 / 0.9.114 failed on Windows tests and must not be used). Built: the 16 items GS-2 … NW-1 (section 8). Nothing left on the list (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT

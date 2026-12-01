@@ -40,7 +40,8 @@ public static class ServerReachability
         var host = server.Host;
         var port = server.Port;
         var address = await ResolveAsync(host, ct).ConfigureAwait(false);
-        var answer = address is null ? PortAnswer.NoAnswer : await PortAsync(address, port, TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+        // 4 s: Windows tries a refused connection again for about 2 s before it says "refused"
+        var answer = address is null ? PortAnswer.NoAnswer : await PortAsync(address, port, TimeSpan.FromSeconds(4), ct).ConfigureAwait(false);
         if (answer == PortAnswer.Accepted) return new(ReachCase.AnswersNow, host);
         if (answer == PortAnswer.Refused) return new(ReachCase.NotStarted, host);
 

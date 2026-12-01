@@ -54,7 +54,7 @@ public class Round31UiTests
             var ticket = view.FindControl<Border>("NumberTicket")!;
             Assert.Equal(theme == AppTheme.Tally ? new CornerRadius(0) : new CornerRadius(10), ticket.CornerRadius);
             Assert.Equal(18.7, view.FindControl<TextBlock>("HeadingText")!.FontSize, 1); // Round 45 (TN-1): 10 % bigger
-            Assert.InRange(ticket.Bounds.Height, 24, 44); // the number, and "provisional" very small under it
+            Assert.InRange(ticket.Bounds.Height, 24, 48); // the number, and "Provisional" very small under it
             Assert.Equal("Draft", editor.StatusChipText);
             Assert.False(view.FindControl<Border>("StatusChip")!.IsVisible); // Round 44 (AB-2): no "Draft" chip
             Assert.True(view.FindControl<CalendarDatePicker>("DateBox")!.IsVisible);
@@ -73,7 +73,7 @@ public class Round31UiTests
             Assert.Equal(editor.Number, view.FindControl<TextBlock>("HeadingText")!.Text);
             Assert.False(view.FindControl<TextBlock>("HeadingNote")!.IsVisible);
             Assert.False(view.FindControl<TextBlock>("ProvisionalTag")!.IsVisible);
-            Assert.InRange(ticket.Bounds.Height, 24, 34); // back to one line
+            Assert.InRange(ticket.Bounds.Height, 24, 38); // back to one line (Round 45, TN-1: the number is 10 % bigger)
         }
         finally
         {

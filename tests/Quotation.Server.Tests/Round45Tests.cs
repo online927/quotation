@@ -109,7 +109,7 @@ public class Round45Tests : QuotationTestBase
         free.Start();
         var port = ((System.Net.IPEndPoint)free.LocalEndpoint).Port;
         free.Stop();
-        Assert.Equal(PortAnswer.Refused, await ServerReachability.PortAsync(System.Net.IPAddress.Loopback, port, TimeSpan.FromSeconds(2), default));
+        Assert.Equal(PortAnswer.Refused, await ServerReachability.PortAsync(System.Net.IPAddress.Loopback, port, TimeSpan.FromSeconds(5), default));
         var result = await ServerReachability.CheckAsync(new Uri($"http://127.0.0.1:{port}"));
         Assert.Equal(ReachCase.NotStarted, result.Case);
     }

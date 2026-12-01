@@ -31,8 +31,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     {
         _session = session;
         _startedNew = id is null;
-        _stepMode = CleanStepMode(session.Config.LineStepMode);
-        foreach (var o in StepModes) o.IsSelected = StepKeys(_stepMode).Contains(o.Key);
+        // GO-1: the gear switches start Off on every quotation (no longer remembered on this PC)
         _hideGst = session.Config.HideGst;
         _hideHsn = session.Config.HideHsn;
         _hidePer = session.Config.HidePer;
@@ -576,6 +575,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [ObservableProperty] private string _consigneeGstin = "";
     [ObservableProperty] private string _consigneeState = "";
     [ObservableProperty] private string _consigneeStateCode = "";
+    /// <summary>CN-1: the consignee's contact number (when the consignee is another party).</summary>
+    [ObservableProperty] private string _consigneePhone = "";
 
     // ---------------------------------------------------------------- references
     [ObservableProperty] private string _buyersReference = "";
@@ -656,7 +657,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [ObservableProperty] private ProductSummaryDto? _entryProduct;
     [ObservableProperty] private decimal? _entryQuantity = 1;
     [ObservableProperty] private decimal? _entryRate;
-    [ObservableProperty] private decimal? _entryDiscount = 0;
+    [ObservableProperty] private decimal? _entryDiscount; // DE-1: empty = no discount
     [ObservableProperty] private string _entryDescription = "";
     [ObservableProperty] private string _entryDueOn = "";
     [ObservableProperty] private QuotationLineViewModel? _editingLine;
@@ -719,7 +720,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     // ---------------------------------------------------------------- gear next to Items: line by line / column by column
 
-    /// <summary>The choices of the gear next to Items (Off at first; remembered on this PC).</summary>
+    /// <summary>The choices of the gear next to Items (Off on every quotation, GO-1).</summary>
     public IReadOnlyList<LineStepOption> StepModes { get; } =
     [
         new("Line", "Next line"), new("Name", "Item name"), new("Description", "Description"),
@@ -964,34 +965,66 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         }, 12);
     }
 
-    /// <summary>Gear (Round 36): the % typed for "Raise all rates by" (a minus number lowers them).</summary>
+    /// <summary>Gear (Round 36): what is typed for "Raise all rates by": "50" (rupees) or "5%" (percent); a minus lowers.</summary>
     [ObservableProperty] private string _raiseRatesText = "";
 
     /// <summary>
-    /// Gear (Round 36): every line's rate goes up by the typed % (a minus number lowers it), rounded to paise, with Undo.
+    /// RR-1: reads the "Raise all rates by" box: a number with % is a percentage, a plain number is an amount in the
+    /// quotation's currency ("50", "₹50", "50 rs", "$5"). Null when it cannot be read.
+    /// </summary>
+    public static (decimal Value, bool Percent)? ParseRaise(string? typed)
+    {
+        var text = (typed ?? "").Trim().Replace(" ", "");
+        if (text.Length == 0) return null;
+        var percent = text.EndsWith('%');
+        if (percent) text = text.TrimEnd('%');
+        var lower = text.ToLowerInvariant();
+        foreach (var unit in new[] { "rupees", "rupee", "rs.", "rs", "inr", "usd" })
+            if (lower.EndsWith(unit, StringComparison.Ordinal)) { text = text[..^unit.Length]; break; }
+        var negative = text.StartsWith('-');
+        text = text.TrimStart('-', '+').TrimStart('₹', '$').TrimStart('-', '+');
+        if (text.StartsWith("rs", StringComparison.OrdinalIgnoreCase)) text = text[2..].TrimStart('.');
+        if (!decimal.TryParse(text.Replace(",", ""), System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out var value)) return null;
+        return (negative ? -value : value, percent);
+    }
+
+    /// <summary>
+    /// Gear: every line's rate goes up by the typed amount ("50" = 50 more) or percentage ("5%"); a minus lowers it. A rate
+    /// never goes to 0 or below (that line is left as it is). Rounded to paise, with Undo.
     /// </summary>
     [RelayCommand]
     private void RaiseAllRates()
     {
         if (!CanEditContent || Lines.Count == 0) return;
-        var text = (RaiseRatesText ?? "").Trim().TrimEnd('%').Trim();
-        if (!decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var percent)
-            || percent == 0 || percent <= -100 || percent > 1000)
+        if (ParseRaise(RaiseRatesText) is not { } raise || raise.Value == 0 || (raise.Percent && (raise.Value <= -100 || raise.Value > 1000)))
         {
-            _navigator.Toast("Type a % to raise the rates by (e.g. 5, or -5 to lower them).");
+            _navigator.Toast("Type 50 to add ₹50 to every rate, or 5% to raise them by 5 % (a minus lowers them).");
             return;
         }
         var changed = new List<(QuotationLineViewModel Line, decimal Old)>();
+        var skipped = 0;
         foreach (var line in Lines)
         {
             if (line.Rate <= 0) continue;
+            var next = raise.Percent ? line.Rate * (100 + raise.Value) / 100 : line.Rate + raise.Value;
+            next = Math.Round(next, 2, MidpointRounding.AwayFromZero);
+            if (next <= 0) { skipped++; continue; }
             changed.Add((line, line.Rate));
-            line.Rate = Math.Round(line.Rate * (100 + percent) / 100, 2, MidpointRounding.AwayFromZero);
+            line.Rate = next;
         }
-        if (changed.Count == 0) return;
+        if (changed.Count == 0)
+        {
+            if (skipped > 0) _navigator.Toast("No rate changed: that would take the rates to ₹0 or below.");
+            return;
+        }
         AfterPricesChanged();
         var what = changed.Count == 1 ? "1 rate" : $"{changed.Count} rates";
-        _navigator.Toast(percent > 0 ? $"{what} raised by {percent:0.##} %." : $"{what} lowered by {-percent:0.##} %.", "Undo", () =>
+        var symbol = IsUsd ? "$" : "₹";
+        var by = raise.Percent ? $"{Math.Abs(raise.Value):0.##} %" : $"{symbol}{Math.Abs(raise.Value):#,0.##}";
+        var text = raise.Value > 0 ? $"{what} raised by {by}." : $"{what} lowered by {by}.";
+        if (skipped > 0) text += $" {skipped} left as {(skipped == 1 ? "it was" : "they were")} (would go to ₹0 or below).";
+        _navigator.Toast(text, "Undo", () =>
         {
             foreach (var (line, old) in changed) line.Rate = old;
             AfterPricesChanged();
@@ -1041,9 +1074,6 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         OnPropertyChanged(nameof(FirstStepBox));
         OnPropertyChanged(nameof(StepInfo));
         OnPropertyChanged(nameof(HasStepInfo));
-        if (_session.Config.LineStepMode == value) return;
-        _session.Config.LineStepMode = value;
-        SaveConfig();
     }
 
     partial void OnEditingLineChanged(QuotationLineViewModel? value)
@@ -1211,10 +1241,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     public bool SealAvailable => CanSeal;
     /// <summary>DH-1: the Description box grows up to about 4 lines, then scrolls.</summary>
     public static double DescriptionMaxHeight => 92;
-    /// <summary>AB-2: My Settings → Seal button: Simplified (stamp icon, default) or Normal (the switch).</summary>
-    public bool SealSimple => _session.Api.CurrentUser?.SealSimple != false;
-    public bool ShowSealButton => CanSeal && SealSimple;
-    public bool ShowSealSwitch => CanSeal && !SealSimple;
+    /// <summary>SS-1: the seal is always the stamp button (the My Settings choice of a switch is gone).</summary>
+    public bool ShowSealButton => CanSeal;
     /// <summary>MC-1: a middle click on the page approves (My Settings, on by default).</summary>
     public bool MiddleClickApproves => _session.Api.CurrentUser?.MiddleClickApproves != false;
     [RelayCommand]
@@ -1443,6 +1471,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         ConsigneeGstin = q.Consignee.Gstin;
         ConsigneeState = q.Consignee.StateName;
         ConsigneeStateCode = q.Consignee.StateCode;
+        ConsigneePhone = q.ConsigneeSameAsBuyer ? "" : q.Consignee.Phone;
         BuyersReference = q.BuyersReference;
         BuyersReferenceDate = q.BuyersReferenceDate?.ToDateTime(TimeOnly.MinValue);
         DispatchedThrough = q.DispatchedThrough;
@@ -1528,7 +1557,6 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         OnPropertyChanged(nameof(CanDelete));
         OnPropertyChanged(nameof(CanSaveAsPdf));
         OnPropertyChanged(nameof(ShowSealButton));
-        OnPropertyChanged(nameof(ShowSealSwitch));
         OnPropertyChanged(nameof(ShowCopyPdf));
         OnPropertyChanged(nameof(ShowLeftPill));
         OnPropertyChanged(nameof(ShowRightPill));
@@ -1599,7 +1627,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         switch (e.PropertyName)
         {
             case nameof(BuyerName) or nameof(BuyerAddress) or nameof(BuyerContact) or nameof(BuyerPhone) or nameof(BuyerEmail)
-                or nameof(ConsigneeName) or nameof(ConsigneeAddress) or nameof(ConsigneeGstin) or nameof(ConsigneeState)
+                or nameof(ConsigneeName) or nameof(ConsigneeAddress) or nameof(ConsigneeGstin) or nameof(ConsigneeState) or nameof(ConsigneePhone)
                 or nameof(BuyersReference) or nameof(BuyersReferenceDate) or nameof(DispatchedThrough) or nameof(PaymentTerms)
                 or nameof(OtherReferences) or nameof(Destination) or nameof(TermsOfDelivery) or nameof(Remarks)
                 or nameof(DeliveryNote) or nameof(DispatchDocNo) or nameof(DeliveryNoteDate)
@@ -1692,6 +1720,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             ConsigneeState = a.StateName;
             ConsigneeStateCode = a.StateCode;
             ConsigneeGstin = "";
+            ConsigneePhone = "";
         }
         RecalculateTotals();
     }
@@ -1793,7 +1822,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         SetProductTextSilently(line.ItemName);
         EntryQuantity = line.Quantity;
         EntryRate = line.Rate > 0 ? line.Rate : null;
-        EntryDiscount = line.DiscountPercent;
+        EntryDiscount = line.DiscountPercent == 0 ? null : line.DiscountPercent; // DE-1: no discount shows empty
         EntryDescription = line.Description;
         EntryDueOn = line.DueOn;
     }
@@ -1908,7 +1937,12 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     /// <summary>"⎘ Copy from Tally invoice" beside Items: the administrator's switch is on, a Tally customer is chosen, and the page can be changed.</summary>
     public bool ShowCopyInvoice => _settings.Quotation.CopyFromTallyInvoice && CustomerId is not null && CanEditContent;
 
-    partial void OnCustomerIdChanged(int? value) => OnPropertyChanged(nameof(ShowCopyInvoice));
+    partial void OnCustomerIdChanged(int? value)
+    {
+        OnPropertyChanged(nameof(ShowCopyInvoice));
+        OnPropertyChanged(nameof(ShowHistoryIcon));
+        IsHistoryOpen = false;
+    }
 
     [ObservableProperty] private bool _isInvoiceOpen;
     [ObservableProperty] private bool _invoiceLoading;
@@ -2390,11 +2424,112 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         {
             EntryRate = editing.Rate;
             EntryQuantity = editing.Quantity;
-            EntryDiscount = editing.DiscountPercent;
+            EntryDiscount = editing.DiscountPercent == 0 ? null : editing.DiscountPercent;
         }
         RecalculateTotals();
         MarkDirty();
     }
+
+    // ------------------------------------------------------------------ CC-1: the customer's history card (ⓘ)
+
+    /// <summary>The ⓘ after the customer's name: only for a customer from Tally (not a typed new buyer).</summary>
+    public bool ShowHistoryIcon => CustomerId is not null && !_session.IsPreview;
+    [ObservableProperty] private bool _isHistoryOpen;
+    [ObservableProperty] private bool _historyLoading;
+    [ObservableProperty] private string? _historyError;
+    [ObservableProperty] private CustomerHistoryDto? _history;
+    public bool HasHistory => History is not null;
+    public IReadOnlyList<HistoryRow> HistoryRows => History?.Recent.Select(r => new HistoryRow(r)).ToList() ?? [];
+    public bool HistoryHasRows => History?.Recent.Count > 0;
+    public string HistoryYearCaption => History is null ? "" : $"quotations ({History.YearLabel})";
+    public string HistoryQuotedText => History is null ? "" : "₹ " + IndianFormat.Amount(Math.Round(History.QuotedValue), 0);
+    public string HistoryWonText => History is null ? "" : History.Won == 0 ? "0" : $"{History.Won} · ₹ {IndianFormat.Amount(Math.Round(History.WonValue), 0)}";
+    public string HistoryWinRateText => History?.WinRate is { } rate ? $"{rate} %" : "—";
+    public string HistoryOften => History is null ? "" : string.Join("   ·   ", History.Often.Select(o => $"{o.Name} ×{o.Count}"));
+    public string HistoryPlaceText
+    {
+        get
+        {
+            if (History is not { } h) return "";
+            var parts = new List<string>();
+            var place = string.Join(", ", new[] { h.City, h.StateName }.Where(p => p.Length > 0));
+            if (place.Length > 0) parts.Add(place);
+            if (h.Gstin.Length > 0) parts.Add("GSTIN " + h.Gstin);
+            if (h.LastContactUtc is { } at)
+            {
+                var days = (DateTime.Today - at.ToLocalTime().Date).Days;
+                var when = days <= 0 ? "today" : days == 1 ? "yesterday" : $"{days} days ago";
+                var how = h.LastContactKind switch { "Email" => "e-mail", "Done" => "follow-up", { } k => k, _ => "" };
+                parts.Add($"Last contacted {when} ({how}{(string.IsNullOrEmpty(h.LastContactBy) ? "" : ", " + h.LastContactBy)})");
+            }
+            return string.Join(" · ", parts);
+        }
+    }
+
+    partial void OnHistoryChanged(CustomerHistoryDto? value)
+    {
+        foreach (var name in new[] { nameof(HasHistory), nameof(HistoryRows), nameof(HistoryHasRows), nameof(HistoryYearCaption),
+                     nameof(HistoryQuotedText), nameof(HistoryWonText), nameof(HistoryWinRateText), nameof(HistoryOften), nameof(HistoryPlaceText) })
+            OnPropertyChanged(name);
+    }
+
+    [RelayCommand]
+    private async Task OpenHistoryAsync()
+    {
+        if (CustomerId is not { } customer) return;
+        IsHistoryOpen = true;
+        HistoryError = null;
+        if (History?.CustomerId != customer) History = null;
+        HistoryLoading = History is null;
+        try
+        {
+            History = await _session.Api.CustomerHistoryAsync(customer);
+        }
+        catch (Exception ex) when (ex is Quotation.ApiClient.ApiException or HttpRequestException or TaskCanceledException)
+        {
+            HistoryError = "The history could not be read: " + ex.Message;
+        }
+        finally
+        {
+            HistoryLoading = false;
+        }
+    }
+
+    [RelayCommand]
+    private void CloseHistory() => IsHistoryOpen = false;
+
+    [RelayCommand]
+    private void OpenFromHistory(Guid id)
+    {
+        IsHistoryOpen = false;
+        if (id == Id) return;
+        _navigator.OpenQuotation(id);
+    }
+
+    [RelayCommand]
+    private void OpenHistoryList()
+    {
+        IsHistoryOpen = false;
+        _navigator.OpenHistory(History?.Name is { Length: > 0 } name ? name : BuyerName);
+    }
+
+    /// <summary>HK-1: the line open for change closes when nothing was changed in it (true); false when something was.</summary>
+    public bool LeaveUnchangedLine()
+    {
+        if (EditingLine is not { } line) return true;
+        var changed = EntryProduct?.Id != line.ProductId
+                      || EntryQuantity != line.Quantity
+                      || (EntryRate ?? 0) != line.Rate
+                      || (EntryDiscount ?? 0) != line.DiscountPercent
+                      || EntryDescription.Trim() != line.Description.Trim()
+                      || (EntryDueOn.Trim() == NoDelivery ? "" : EntryDueOn.Trim()) != line.DueOn.Trim();
+        if (changed) return false;
+        ClearEntry();
+        return true;
+    }
+
+    /// <summary>A corner message from the page (HK-1).</summary>
+    public void ShowNotice(string text) => _navigator.Toast(text);
 
     [RelayCommand]
     private void CancelEntry()
@@ -2415,7 +2550,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         SetProductTextSilently("");
         EntryQuantity = 1;
         EntryRate = null;
-        EntryDiscount = 0;
+        EntryDiscount = null;
         EntryDescription = "";
         EntryDueOn = "";
     }
@@ -2468,6 +2603,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         Consignee = new PartyDto
         {
             Name = ConsigneeName, Address = ConsigneeAddress, Gstin = ConsigneeGstin, StateName = ConsigneeState, StateCode = ConsigneeStateCode,
+            Phone = ConsigneeSameAsBuyer ? "" : ConsigneePhone.Trim(),
         },
         ConsigneeSameAsBuyer = ConsigneeSameAsBuyer,
         BuyersReference = BuyersReference,
@@ -2957,3 +3093,17 @@ public sealed partial class InvoiceItemViewModel : ObservableObject
 
 /// <summary>Round 37: the box a column from Excel is pasted into.</summary>
 public enum PasteColumnKind { Rate, Quantity, Discount }
+
+/// <summary>CC-1: one row of the customer's history card.</summary>
+public sealed class HistoryRow(CustomerHistoryRowDto r)
+{
+    public Guid Id { get; } = r.Id;
+    public string Number { get; } = r.Number;
+    public string DateText { get; } = r.Date.ToString("dd-MMM-yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    public string Items { get; } = r.Items;
+    public string ValueText { get; } = (r.Currency == "USD" ? "$ " : "₹ ") + Quotation.Core.Calculation.IndianFormat.Amount(r.GrandTotal);
+    public string Result { get; } = r.Result;
+    public bool IsWon => Result == "Won";
+    public bool IsLost => Result is "Lost" or "Cancelled";
+    public bool IsOpen => Result == "Open";
+}

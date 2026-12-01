@@ -39,11 +39,11 @@
         <Border Name="NumberTicket" Classes="ticket" VerticalAlignment="Center" ToolTip.Tip="{Binding NumberLabel}">
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="11,5,14,5">
             <Path Classes="ticketicon" Data="M14,2 L6,2 C4.9,2 4,2.9 4,4 L4,20 C4,21.1 4.9,22 6,22 L18,22 C19.1,22 20,21.1 20,20 L20,8 Z M14,2 L14,8 L20,8 M16,13 L8,13 M16,17 L8,17"
-                  StrokeThickness="1.9" StrokeLineCap="Round" StrokeJoin="Round" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                  StrokeThickness="1.9" StrokeLineCap="Round" StrokeJoin="Round" Width="16.5" Height="16.5" Stretch="Uniform" VerticalAlignment="Center" />
             <!-- AB-2: "provisional" very small inside the box, under the number, in the number's colour -->
             <StackPanel VerticalAlignment="Center">
               <TextBlock Name="HeadingText" Classes="ticketnumber" Text="{Binding Heading}" VerticalAlignment="Center" />
-              <TextBlock Name="ProvisionalTag" Classes="ticketnumber provisional" Text="provisional" IsVisible="{Binding ShowProvisionalTag}" />
+              <TextBlock Name="ProvisionalTag" Classes="ticketnumber provisional" Text="Provisional" IsVisible="{Binding ShowProvisionalTag}" />
             </StackPanel>
           </StackPanel>
         </Border>
@@ -211,13 +211,11 @@
                 <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="bi" Data="M12,3 L12,15 M7,10 L12,15 L17,10 M4,17 L4,20 L20,20 L20,17" Stroke="White" /><TextBlock Classes="lbl" Text="Save" /></StackPanel>
               </Button>
               <Border Classes="barline" IsVisible="{Binding ShowPillLine}" />
-              <!-- Seal: a stamp button (My Settings → Seal button: Simplified) or the old switch (Normal); only on your own quotation -->
+              <!-- Seal: a stamp button (Alt+S), only on your own quotation -->
               <Button Name="SealButton" Classes="sq" Classes.sealon="{Binding SealPdf}" Command="{Binding ToggleSealCommand}" IsVisible="{Binding ShowSealButton}"
                       ToolTip.Tip="Seal (Alt+S)">
                 <Path Data="M9,3 H15 V8 C15,10 13,10 13,12 H19 V16 H5 V12 H11 C11,10 9,10 9,8 Z M5,19 H19" />
               </Button>
-              <ToggleSwitch Name="SealSwitch" IsChecked="{Binding SealPdf}" IsVisible="{Binding ShowSealSwitch}" OnContent="Seal on" OffContent="Seal"
-                            VerticalAlignment="Center" ToolTip.Tip="{Binding SealHint}" />
               <Button Name="OpenPdfButton" Classes="sq" Command="{Binding OpenPdfCommand}" IsVisible="{Binding ShowOpenPdf}" ToolTip.Tip="Open the PDF (Ctrl+O)">
                 <Path Data="M14,4 L20,4 L20,10 M20,4 L11,13 M18,14 L18,19 C18,19.6 17.6,20 17,20 L5,20 C4.4,20 4,19.6 4,19 L4,7 C4,6.4 4.4,6 5,6 L10,6" />
               </Button>
@@ -277,14 +275,24 @@
         </Border>
         <!-- CF-1: folded = a thin line straight on the page (no card); a white circle with a person icon instead of "Customer" -->
         <Border Name="FoldedCustomerLine" Classes="foldline" IsVisible="{Binding HeaderCollapsed}">
-          <Grid ColumnDefinitions="Auto,*,Auto,2*,Auto">
+          <!-- LN-1: the customer's name has the room first and goes onto a second line when long (never "…") -->
+          <Grid ColumnDefinitions="Auto,3*,Auto,*,Auto">
             <Border Name="FoldedPersonIcon" Classes="personcircle" Margin="0,0,10,0" ToolTip.Tip="Customer">
               <Path Data="M12,12 A4,4 0 1 0 11.99,12 Z M4.5,21 C4.5,16.8 7.9,14.5 12,14.5 C16.1,14.5 19.5,16.8 19.5,21"
                     Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8" StrokeLineCap="Round" Width="14" Height="14" Stretch="Uniform"
                     HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
-            <TextBlock Name="FoldedCustomerName" Grid.Column="1" Text="{Binding BuyerName}" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextBrush}"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Name="FoldedCustomerName" Grid.Column="1" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource TextBrush}"
+                       VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding BuyerName}">
+              <Run Text="{Binding BuyerName, Mode=OneWay}" />
+              <!-- CC-1: a small ⓘ right after the name opens the customer's history card -->
+              <InlineUIContainer BaselineAlignment="Center">
+                <Button Name="FoldedHistoryButton" Classes="infoicon" Command="{Binding OpenHistoryCommand}" IsVisible="{Binding ShowHistoryIcon}"
+                        Margin="8,0,0,-3" ToolTip.Tip="This customer's quotations">
+                  <TextBlock Text="i" />
+                </Button>
+              </InlineUIContainer>
+            </TextBlock>
             <TextBlock Grid.Column="2" Classes="fl" Text="Other ref." VerticalAlignment="Center" Margin="18,0,10,0" />
             <DockPanel Grid.Column="3">
               <!-- The buyer box is folded: a mistyped GSTIN still shows on this line (on the right, so the name keeps its room) -->
@@ -307,7 +315,13 @@
               <Border Classes="headbar blue">
                 <TextBlock Classes="h2" Text="Buyer (Bill to)" VerticalAlignment="Center" />
               </Border>
-              <TextBlock Classes="fl" Text="Customer" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="fl" Text="Customer" />
+                <Button Name="HistoryButton" Classes="infoicon small" Command="{Binding OpenHistoryCommand}" IsVisible="{Binding ShowHistoryIcon}"
+                        VerticalAlignment="Bottom" Margin="0,0,0,3" ToolTip.Tip="This customer's quotations">
+                  <TextBlock Text="i" />
+                </Button>
+              </StackPanel>
               <ctl:SearchPicker Name="CustomerBox" Text="{Binding CustomerSearchText}" Search="{Binding CustomerPopulator}"
                                 Star="{Binding StarToggle}" MaxDropDownHeight="360" MinDropDownWidth="380"
                                 NoMatchText="No matching customer in the Tally ledgers">
@@ -400,6 +414,9 @@
                     <TextBox Text="{Binding ConsigneeStateCode}" />
                   </StackPanel>
                 </Grid>
+                <!-- CN-1: the consignee's contact number (printed in the Consignee block of the PDF when filled) -->
+                <TextBlock Classes="fl" Text="Phone" />
+                <TextBox Name="ConsigneePhoneBox" Text="{Binding ConsigneePhone}" />
                 <!-- Buyer and ship-to in states that give a different GST: which one the quotation follows. The two choices are
                      grouped by their panel (no GroupName): a window-wide group would tie them to the page that is leaving. -->
                 <StackPanel Name="GstByChoice" Spacing="3" Margin="0,10,0,0" IsVisible="{Binding ShowGstByChoice}">
@@ -584,13 +601,13 @@
                       <StackPanel Margin="10,6,10,4" Spacing="6">
                         <TextBlock Text="Raise all rates by" FontWeight="SemiBold" />
                         <Grid ColumnDefinitions="90,Auto,*">
-                          <TextBox Name="RaiseRatesBox" Text="{Binding RaiseRatesText}" HorizontalContentAlignment="Right" Watermark="5"
-                                   IsEnabled="{Binding CanEditContent}" ToolTip.Tip="A minus number lowers the rates (-5).">
+                          <!-- RR-1: "50" = ₹50 more on every rate, "5%" = 5 % more; a minus lowers -->
+                          <TextBox Name="RaiseRatesBox" Text="{Binding RaiseRatesText}" HorizontalContentAlignment="Right" Watermark="50 or 5%"
+                                   IsEnabled="{Binding CanEditContent}" ToolTip.Tip="50 = ₹50 more on every rate, 5% = 5 % more; a minus lowers them (-50, -5%).">
                             <TextBox.KeyBindings>
                               <KeyBinding Gesture="Enter" Command="{Binding RaiseAllRatesCommand}" />
                             </TextBox.KeyBindings>
                           </TextBox>
-                          <TextBlock Grid.Column="1" Text="%" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0" />
                           <Button Name="RaiseRatesButton" Grid.Column="2" Classes="primary" HorizontalAlignment="Right"
                                   ctl:ButtonIcon.Kind="check" Content="Apply" Command="{Binding RaiseAllRatesCommand}"
                                   IsEnabled="{Binding CanEditContent}" />
@@ -602,7 +619,8 @@
               </Button>
             </Grid>
             <Border Background="{DynamicResource SubtleFillBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,1" Padding="12,9">
-              <Grid ColumnDefinitions="50,*,Auto,Auto,0,70,90,Auto,54,100,110">
+              <!-- TH-1: wider Quantity / Rate / Disc. % / Amount columns with room between them (rows use the same widths) -->
+              <Grid ColumnDefinitions="50,*,Auto,Auto,0,84,112,Auto,78,120,110">
                 <TextBlock Classes="th" Text="Sl" Margin="20,0,0,0" />
                 <TextBlock Classes="th" Grid.Column="1" Text="Description of Goods" />
                 <TextBlock Classes="th" Grid.Column="2" Text="HSN/SAC" Width="80" IsVisible="{Binding ShowHsn}" />
@@ -619,7 +637,7 @@
                 <DataTemplate x:DataType="vm:QuotationLineViewModel">
                   <Border Classes="row" Classes.alt="{Binding IsEven}" Classes.editing="{Binding IsEditing}" Classes.highlight="{Binding IsHighlighted}" Classes.dragging="{Binding IsDragging}" BorderBrush="{DynamicResource RowLineBrush}" BorderThickness="0,0,0,1" Padding="{DynamicResource RowPadding}">
                     <Panel>
-                    <Grid ColumnDefinitions="50,*,Auto,Auto,0,70,90,Auto,54,100,110" IsVisible="{Binding !IsInline}">
+                    <Grid ColumnDefinitions="50,*,Auto,Auto,0,84,112,Auto,78,120,110" IsVisible="{Binding !IsInline}">
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
                         <Border Classes="grip" Width="16" Height="20" Margin="0,0,4,0" PointerPressed="OnGripPressed"
                                 ToolTip.Tip="Drag up or down to move this item">
@@ -673,7 +691,7 @@
                       </StackPanel>
                     </Grid>
                     <!-- Round 39 (IE-1): the line changed in the list itself (My Settings → Editing a line → In the list) -->
-                    <Grid Classes="inlineedit" ColumnDefinitions="50,*,Auto,Auto,0,70,90,Auto,54,130,Auto" IsVisible="{Binding IsInline}"
+                    <Grid Classes="inlineedit" ColumnDefinitions="50,*,Auto,Auto,0,84,112,Auto,78,130,Auto" IsVisible="{Binding IsInline}"
                           KeyboardNavigation.TabNavigation="Local">
                       <TextBlock Classes="td" Text="{Binding LineNo}" Margin="20,0,0,0" VerticalAlignment="Top" />
                       <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
@@ -1008,15 +1026,80 @@
     </ScrollViewer>
   </DockPanel>
 
+  <!-- CC-1: the customer's history card under the ⓘ (a click outside, ✕ or Esc closes it) -->
+  <Border Name="HistoryBackdrop" Background="Transparent" IsVisible="{Binding IsHistoryOpen}" PointerPressed="OnHistoryBackdrop">
+    <Border Name="HistoryCard" Classes="historycard" Width="640" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="40,96,0,0"
+            PointerPressed="OnHistoryCardPressed">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding History.Name, FallbackValue=''}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+          <Button Grid.Column="1" Name="HistoryCloseButton" Content="✕" Classes="link" Padding="6,0" FontSize="14" Command="{Binding CloseHistoryCommand}"
+                  ToolTip.Tip="Close (Esc)" />
+        </Grid>
+        <TextBlock Name="HistoryPlaceLine" Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding HistoryPlaceText}" />
+        <TextBlock Classes="muted" Margin="0,10,0,0" Text="Reading this customer's quotations…" IsVisible="{Binding HistoryLoading}" />
+        <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Text="{Binding HistoryError}"
+                   IsVisible="{Binding HistoryError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel IsVisible="{Binding HasHistory}">
+          <UniformGrid Name="HistoryFigures" Columns="5" Margin="0,12,0,10">
+            <StackPanel><TextBlock Classes="hfig" Text="{Binding History.Quotations, FallbackValue=0}" /><TextBlock Classes="hcap" Text="{Binding HistoryYearCaption}" /></StackPanel>
+            <StackPanel><TextBlock Classes="hfig" Text="{Binding HistoryQuotedText}" /><TextBlock Classes="hcap" Text="quoted" /></StackPanel>
+            <StackPanel><TextBlock Classes="hfig" Foreground="{DynamicResource GreenBrush}" Text="{Binding HistoryWonText}" /><TextBlock Classes="hcap" Text="won" /></StackPanel>
+            <StackPanel><TextBlock Classes="hfig" Foreground="{DynamicResource BadBrush}" Text="{Binding History.Lost, FallbackValue=0}" /><TextBlock Classes="hcap" Text="lost" /></StackPanel>
+            <StackPanel><TextBlock Classes="hfig" Text="{Binding HistoryWinRateText}" /><TextBlock Classes="hcap" Text="win rate" /></StackPanel>
+          </UniformGrid>
+          <Grid ColumnDefinitions="118,96,*,110,82" Margin="0,0,0,4" IsVisible="{Binding HistoryHasRows}">
+            <TextBlock Classes="hcap" Text="Number" />
+            <TextBlock Classes="hcap" Grid.Column="1" Text="Date" />
+            <TextBlock Classes="hcap" Grid.Column="2" Text="Items" />
+            <TextBlock Classes="hcap" Grid.Column="3" Text="Value" HorizontalAlignment="Right" />
+            <TextBlock Classes="hcap" Grid.Column="4" Text="Result" Margin="12,0,0,0" />
+          </Grid>
+          <ItemsControl Name="HistoryRows" ItemsSource="{Binding HistoryRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryRow">
+                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0">
+                  <Grid ColumnDefinitions="118,96,*,110,82" Height="30">
+                    <Button Classes="link" Padding="0" VerticalAlignment="Center" FontWeight="SemiBold" Content="{Binding Number}"
+                            Command="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).OpenFromHistoryCommand}" CommandParameter="{Binding Id}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding DateText}" />
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Items}" Foreground="{DynamicResource MutedBrush}"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Items}" />
+                    <TextBlock Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding ValueText}" />
+                    <Border Grid.Column="4" Classes="chip" Classes.ok="{Binding IsWon}" Classes.bad="{Binding IsLost}" Classes.warn="{Binding IsOpen}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
+                      <StackPanel Orientation="Horizontal"><Ellipse /><TextBlock Text="{Binding Result}" /></StackPanel>
+                    </Border>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted" Margin="0,4,0,0" Text="No quotations for this customer yet." IsVisible="{Binding !HistoryHasRows}" />
+          <WrapPanel Margin="0,10,0,0" IsVisible="{Binding HistoryOften, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="hcap" FontWeight="SemiBold" Text="Often quoted:  " VerticalAlignment="Center" />
+            <TextBlock Name="HistoryOftenText" FontSize="12" Text="{Binding HistoryOften}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </WrapPanel>
+          <Button Name="HistoryAllButton" Classes="link" Padding="0" Margin="0,12,0,0" HorizontalAlignment="Left" FontWeight="SemiBold"
+                  Content="Open all in Quotation History →" Command="{Binding OpenHistoryListCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Border>
+
   <!-- Round 36: copy items from a Tally sales invoice of this customer (Tally is only read) -->
   <Border Name="InvoiceOverlay" Background="#4D000000" IsVisible="{Binding IsInvoiceOpen}">
     <Border Classes="card" Name="InvoiceCard" MaxWidth="900" Margin="24" Padding="20,18" HorizontalAlignment="Stretch" VerticalAlignment="Center"
             Background="{DynamicResource PopupBrush}" BoxShadow="0 18 50 0 #40000000">
       <DockPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,10">
-          <TextBlock Text="Copy items from a Tally invoice" FontSize="18" FontWeight="SemiBold" />
+          <!-- LN-1: the customer's name on its own line under the title (a long name no longer pushes the title, the month
+               choices and ✕ out of the window) -->
+          <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+            <TextBlock Text="Copy items from a Tally invoice" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Name="InvoiceCustomerName" Classes="muted" Text="{Binding BuyerName}" TextWrapping="Wrap" Margin="0,2,0,0" />
+          </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,0,10,0" VerticalAlignment="Center">
-            <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding BuyerName}" />
             <!-- CI-1: 1 / 3 / 6 / 12 months (3 at first) -->
             <Border Name="InvoicePeriodPills" Classes="pillbar">
               <StackPanel Orientation="Horizontal" Spacing="2">

@@ -205,9 +205,24 @@ public partial class QuotationEditorView : UserControl
         vm.ApproveCommand.Execute(null);
     }
 
+    /// <summary>CC-1: a click outside the history card closes it.</summary>
+    private void OnHistoryBackdrop(object? sender, PointerPressedEventArgs e)
+    {
+        if (Vm is { IsHistoryOpen: true } vm) vm.IsHistoryOpen = false;
+    }
+
+    /// <summary>A click on the card itself keeps it open.</summary>
+    private void OnHistoryCardPressed(object? sender, PointerPressedEventArgs e) => e.Handled = true;
+
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Source is not Control source) return;
+        if (e.Key == Key.Escape && Vm is { IsHistoryOpen: true } history)
+        {
+            history.IsHistoryOpen = false;
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.P && AltKey.IsAlt(e.KeyModifiers))
         {
             // Alt+P (either Alt key): straight to Packing & Forwarding, its amount selected to type over.
@@ -249,11 +264,21 @@ public partial class QuotationEditorView : UserControl
             e.Handled = true;
             return;
         }
-        // Round 40 (ED-1): Home (outside a typing box) goes to the Product box to add an item.
-        if (e.Key == Key.Home && e.KeyModifiers == KeyModifiers.None && source is not TextBox && source.FindAncestorOfType<TextBox>() is null
-            && source.FindAncestorOfType<SearchPicker>(includeSelf: true) is null && Vm is { IsPasteOpen: false, IsInvoiceOpen: false, EditingLine: null })
+        // EK-1: Ctrl+End (⌘End on a Mac) in any box of the line being typed = the Add line / Update button.
+        if (e.Key == Key.End && e.KeyModifiers == MacSupport.Command && Vm is { CanEditContent: true } ending && InLineEntry(source)
+            && source.FindAncestorOfType<SearchPicker>(includeSelf: true) is not { IsDropDownOpen: true })
         {
-            FocusPicker(ProductBox);
+            if (source.FindAncestorOfType<NumericUpDown>(includeSelf: true) is { Text: { } typed } number && decimal.TryParse(typed, out var typedValue))
+                number.Value = typedValue;
+            ending.SaveLineCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+        // Round 40 (ED-1) + HK-1: Home goes to the Product box to add an item — from outside a typing box, from a number box
+        // at once, from a text box when the cursor is already at the start (the first Home goes to the start as usual).
+        if (e.Key == Key.Home && e.KeyModifiers == KeyModifiers.None && HomeGoesToProduct(source))
+        {
+            HomeToProduct();
             e.Handled = true;
             return;
         }
@@ -513,6 +538,39 @@ public partial class QuotationEditorView : UserControl
     }
 
     /// <summary>The line entry boxes (Quantity, Rate, Disc. %, Description), for Esc (Round 39).</summary>
+    /// <summary>EK-1: a box of the line being typed (below the list, or a line changed in the list itself).</summary>
+    private bool InLineEntry(Control source)
+    {
+        if (source.GetSelfAndVisualAncestors().OfType<Grid>().Any(g => g.Classes.Contains("inlineedit"))) return true;
+        var box = source.FindAncestorOfType<TextBox>(includeSelf: true);
+        return box is not null && (box == ProductBox.InputBox || box == DeliveryBox || EntryBoxes().Contains(box));
+    }
+
+    /// <summary>HK-1: whether Home from here goes to the Product box (instead of the start of the text).</summary>
+    private bool HomeGoesToProduct(Control source)
+    {
+        if (Vm is not { IsPasteOpen: false, IsInvoiceOpen: false, CanEditContent: true }) return false;
+        if (source.FindAncestorOfType<SearchPicker>(includeSelf: true) is { } picker && (picker == ProductBox || picker.IsDropDownOpen)) return false;
+        if (source.FindAncestorOfType<NumericUpDown>(includeSelf: true) is not null) return true; // Quantity, Rate, Disc. %, P&F
+        if (source.FindAncestorOfType<TextBox>(includeSelf: true) is not { } box) return true;   // the lines, a button, the page
+        return box.SelectionStart == box.SelectionEnd && box.CaretIndex == 0;                     // a second Home at the start
+    }
+
+    /// <summary>
+    /// HK-1: Home → the Product box. A line open for change closes when nothing was changed in it; with a change it stays
+    /// open and a corner message says how to keep or leave it. Also used by the window when the keyboard is on nothing.
+    /// </summary>
+    public void HomeToProduct()
+    {
+        if (Vm is not { } vm || !vm.CanEditContent) return;
+        if (vm.EditingLine is not null && !vm.LeaveUnchangedLine())
+        {
+            vm.ShowNotice("Update the line first (Enter or Ctrl+End), or Esc to leave it.");
+            return;
+        }
+        FocusPicker(ProductBox);
+    }
+
     private IEnumerable<TextBox?> EntryBoxes() =>
         new Control[] { QtyBox, RateBox, DiscountBox, DescriptionBox }.Select(c => c as TextBox ?? c.GetVisualDescendants().OfType<TextBox>().FirstOrDefault());
 

@@ -43,8 +43,51 @@
           <KeyBinding Gesture="Enter" Command="{Binding LoginCommand}" />
         </TextBox.KeyBindings>
       </TextBox>
-      <TextBlock Classes="error" Text="{Binding ErrorMessage}"
-                 IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <!-- NW-1: when the server cannot be reached, a short line and a red ⓘ that explains why and how to fix it -->
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" TextWrapping="Wrap" MaxWidth="340" VerticalAlignment="Center" />
+        <Button Name="NetworkInfoButton" Classes="netinfo" Command="{Binding ToggleNetworkCardCommand}" IsVisible="{Binding ShowNetworkInfo}"
+                VerticalAlignment="Center" ToolTip.Tip="Why? How to fix it">
+          <TextBlock Text="i" />
+        </Button>
+      </StackPanel>
+      <Popup Name="NetworkCardPopup" PlacementTarget="{Binding #NetworkInfoButton}" Placement="RightEdgeAlignedTop" HorizontalOffset="14"
+             IsOpen="{Binding IsNetworkCardOpen, Mode=TwoWay}" IsLightDismissEnabled="True">
+        <Border Name="NetworkCard" Width="470" CornerRadius="14" Padding="18,14" Background="{DynamicResource PopupBrush}" BoxShadow="0 14 40 0 #33000000">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Can't reach the server" FontSize="16" FontWeight="Bold" />
+              <Button Grid.Column="1" Content="✕" Classes="link" Padding="6,0" FontSize="14" Command="{Binding CloseNetworkCardCommand}" ToolTip.Tip="Close (Esc)" />
+            </Grid>
+            <Border CornerRadius="10" Padding="12,10" Margin="0,10" Background="{DynamicResource PillBadBrush}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="What this PC found" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BadBrush}" />
+                <TextBlock Name="NetworkFoundText" Text="{Binding NetworkFound}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding NetworkWhy}" FontSize="12.5" TextWrapping="Wrap"
+                           IsVisible="{Binding NetworkWhy, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+            <StackPanel Spacing="3" IsVisible="{Binding !NetworkChecking}">
+              <TextBlock Text="{Binding NetworkFixTitle}" FontSize="12.5" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding NetworkSteps}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontSize="12.5" TextWrapping="Wrap" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Name="UseNewAddressButton" Classes="primary" Margin="0,6,0,0" HorizontalAlignment="Left" Content="Use the new address"
+                      Command="{Binding UseNewAddressCommand}" IsVisible="{Binding HasNetworkNewUrl}" />
+            </StackPanel>
+            <StackPanel Spacing="3" Margin="0,12,0,0">
+              <TextBlock Text="Other cases this PC tells apart" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" />
+              <ItemsControl ItemsSource="{x:Static vm:LoginViewModel.OtherCases}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Popup>
       <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="18,13" Margin="0,10,0,0" CornerRadius="12" FontSize="15"
               Name="SignInButton" Content="{Binding SignInText}" Command="{Binding LoginCommand}" IsDefault="True" IsEnabled="{Binding !IsBusy}" />
     </StackPanel>

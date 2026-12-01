@@ -1167,3 +1167,33 @@ Server update needed (both are done by the server). PC app update.
 
 Server update needed: YES (new database tables are added by themselves; Tally data is not changed). Mac app: install
 by hand once, then it updates from the server. Phone: uninstall the old app first.
+
+### Round 45 (Windows, Mac and phone)
+
+1. Top search box (GS-2): a sharp search icon drawn at its real size, with space on its right.
+2. Typing line (CR-1): a thin line in the theme colour, put in the space between letters (never on a letter), in every
+   typing box.
+3. Seal button (SB-1): the stamp icon is centred; the bottom pills have more room at their round ends.
+4. My Settings (SS-1): the "Seal button" choice is gone; everyone has the stamp button (Alt+S stays).
+5. Quotation heading (TN-1): the number 10 % bigger; "Provisional" with a capital P.
+6. Disc % box (DE-1): empty instead of "0" (empty = no discount).
+7. Gear → Raise all rates by (RR-1): "50" adds ₹50 to every rate, "5%" raises them by 5 %, a minus lowers; a rate never
+   goes to ₹0 or below; Undo as before.
+8. Gear switches (GO-1): every quotation starts with them all off.
+9. Consignee (CN-1): a Phone box when the consignee is another party; printed in the Consignee block, copied, searchable.
+10. Long customer names (LN-1): shown in full (second line when long) on the quotation page, in "Copy items from a Tally
+    invoice" (the name now sits under the title) and on the Tally Invoices page.
+11. Ctrl+End (EK-1): Add line / Update from any box of the line.
+12. Items table (TH-1): wider Quantity, Rate, Disc. % and Amount columns, headings straight over the numbers.
+13. Home (HK-1): reaches the Product box from number boxes, with a second Home from a text box, from the page background,
+    and from a line opened for change (when nothing in it was changed; otherwise a message says to update it first).
+14. New theme Skyscraper (PT-5): black menu with magenta, a sunset sky, a yellow sun and towers with lit windows.
+15. Customer history (CC-1): a small ⓘ after the customer's name opens a card: last contact, this year's quotations,
+    value, won, lost, win rate, the last 5 quotations, items quoted most, and a link to all of them.
+16. Can't reach the server (NW-1): the sign-in screen says "Can't reach the server." with a red ⓘ; it shows what this PC
+    found (network set to Public / server not started / new address with a "Use the new address" button / nothing
+    answers) and how to fix it. The server checks its own network every 10 minutes and warns on the Health page when
+    Windows has set it to Public.
+
+Server update needed: YES (customer history, the network check, the new theme name). Tally is not touched. Mac: updates
+from the server. Phone: uninstall the old app first.

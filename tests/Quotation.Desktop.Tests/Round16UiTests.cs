@@ -97,7 +97,7 @@ public class Round16UiTests
             var editor = await ApprovedAsync(admin);
             Assert.False(editor.CanSeal);
             Dispatcher.UIThread.RunJobs();
-            Assert.False(admin.Window.FindDescendantOfType<QuotationEditorView>()!.FindControl<ToggleSwitch>("SealSwitch")!.IsVisible);
+            Assert.False(admin.Window.FindDescendantOfType<QuotationEditorView>()!.FindControl<Button>("SealButton")!.IsVisible);
         }
         using (var noSeal = await SetupAsync(asUser: true))
         {
@@ -114,10 +114,10 @@ public class Round16UiTests
         var mine = await ApprovedAsync(ctx);
         Assert.True(mine.CanSeal);
         Dispatcher.UIThread.RunJobs();
-        // Round 44 (AB-2): the Seal button is a stamp icon by default (My Settings → Seal button: Simplified)
+        // Round 44 (AB-2) / Round 45 (SS-1): the Seal button is always a stamp icon
         var sealView = ctx.Window.FindDescendantOfType<QuotationEditorView>()!;
         Assert.True(sealView.FindControl<Button>("SealButton")!.IsVisible);
-        Assert.False(sealView.FindControl<ToggleSwitch>("SealSwitch")!.IsVisible);
+        Assert.Null(sealView.FindControl<ToggleSwitch>("SealSwitch")); // SS-1: no switch any more
         mine.SealPdf = true;
         var saving = mine.SaveAsPdfCommand.ExecuteAsync(null);
         await UiHelpers.WaitUntil(() => ctx.Shell.PendingDialog is { HasInput: true });

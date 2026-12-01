@@ -78,6 +78,19 @@ public static class ColourThemes
                 ["RaysBrush"] = "#14FFFFFF", ["CityFarBrush"] = "#1F1D3A8A", ["CityNearBrush"] = "#381D3A8A",
                 ["SidebarCityBrush"] = "#1FFFFFFF", ["PageBrush"] = "#F4F7FC→#DCE5F3→#B9C9E6",
             }),
+        // PT-5 Skyscraper: a sunset sky, a black menu and magenta highlights; tall towers with lit windows and a yellow sun.
+        [AppTheme.Skyscraper] = new("#FFEEDD→#F6CDBE→#CBB9E6", "#D6247A", "#FCE0EE", "#F8C3DD", false,
+            new()
+            {
+                ["SidebarBrush"] = "#050505→#1A1A22", ["SidebarBorderBrush"] = "#050505", ["SidebarTextBrush"] = "#FFFFFF",
+                ["SidebarMutedBrush"] = "#B5B5C3", ["SidebarHoverBrush"] = "#1FFFFFFF", ["SidebarSelectedBrush"] = "#D6247A",
+                ["SidebarSelectedTextBrush"] = "#FFFFFF", ["TopBarBrush"] = "#FFFFFF", ["CardBrush"] = "#FFFFFF", ["PopupBrush"] = "#FFFFFF",
+                ["HairlineBrush"] = "#E5DDE6", ["SubtleFillBrush"] = "#FAF6F8", ["FillBrush"] = "#F0E8EE", ["MutedBrush"] = "#4B4B57",
+                ["TextBrush"] = "#111111", ["ActionBrush"] = "#111111", ["PrimaryHoverBrush"] = "#2A2A33", ["PrimaryPressedBrush"] = "#000000",
+                ["PrimaryDisabledBrush"] = "#C8C4CC", ["SaveBrush"] = "#D6247A", ["SaveHoverBrush"] = "#E43B8C",
+                ["SkyArtBrush"] = "#CCFFFFFF", ["SunArtBrush"] = "#CCFFC21A", ["FarArtBrush"] = "#661A1A33", ["NearArtBrush"] = "#B3111122",
+                ["SideArtBrush"] = "#4DFFFFFF", ["PictureScrimBrush"] = "#B3FFEEDD",
+            }),
         // Forest & Gold: dark forest-green boxes, gold accents and warm light text.
         [AppTheme.ForestGold] = new("#0E1A12→#16261A→#1F3322", "#D4AF37", "#2E3A22", "#3A4A2A", true,
             new()

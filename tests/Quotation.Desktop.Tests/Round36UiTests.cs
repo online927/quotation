@@ -30,7 +30,7 @@ public class Round36UiTests
             var total = editor.GrandTotalText;
             Assert.NotNull(view.FindControl<TextBox>("RaiseRatesBox"));
 
-            editor.RaiseRatesText = "4";
+            editor.RaiseRatesText = "4%"; // RR-1: with % it is a percentage
             editor.RaiseAllRatesCommand.Execute(null);
             Assert.Equal([15600m, 2079.99m], editor.Lines.Select(l => l.Rate));
             var notice = ctx.Shell.Toasts.Last();
@@ -48,6 +48,16 @@ public class Round36UiTests
             editor.RaiseRatesText = "abc";
             editor.RaiseAllRatesCommand.Execute(null);
             Assert.Equal([13500m, 1799.99m], editor.Lines.Select(l => l.Rate));
+
+            // RR-1: a plain number adds rupees; a minus lowers; a rate never goes to 0 or below
+            editor.RaiseRatesText = "₹500";
+            editor.RaiseAllRatesCommand.Execute(null);
+            Assert.Equal([14000m, 2299.99m], editor.Lines.Select(l => l.Rate));
+            Assert.Equal("2 rates raised by ₹500.", ctx.Shell.Toasts.Last().Text);
+            editor.RaiseRatesText = "-2300";
+            editor.RaiseAllRatesCommand.Execute(null);
+            Assert.Equal([11700m, 2299.99m], editor.Lines.Select(l => l.Rate));
+            Assert.StartsWith("1 rate lowered by ₹2,300. 1 left as it was", ctx.Shell.Toasts.Last().Text);
         }
         finally
         {

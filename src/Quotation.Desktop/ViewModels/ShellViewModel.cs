@@ -1103,6 +1103,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         _ = OpenAsync("history", () => new QuotationListViewModel(_session, this, QuotationListPreset.History, query));
     }
 
+    /// <summary>CC-1: Quotation History searched for a customer's name.</summary>
+    public void OpenHistory(string search) =>
+        _ = OpenAsync("history", () => new QuotationListViewModel(_session, this, QuotationListPreset.History, search));
+
     private void ClearSearch()
     {
         _numberCts?.Cancel();

@@ -121,7 +121,6 @@ public class Round28UiTests
 
         // Rate: line 1's rate changed, Enter → line 2 opens with the cursor in Rate, and so on to the last line.
         editor.ChooseStepModeCommand.Execute("Rate");
-        Assert.Equal("Rate", ctx.Session.Config.LineStepMode); // remembered on this PC
         editor.EditLineCommand.Execute(editor.Lines[0]);
         editor.EntryRate = 14900;
         editor.SaveLineCommand.Execute(null);
@@ -152,7 +151,7 @@ public class Round28UiTests
             return view.FindControl<NumericUpDown>("QtyBox")!.GetVisualDescendants().OfType<TextBox>().First().IsFocused;
         });
         editor.ChooseStepModeCommand.Execute("Off");
-        Assert.Equal("Off", ctx.Session.Config.LineStepMode);
+        Assert.Equal("Off", editor.StepMode);
     }
 
     [AvaloniaFact]
@@ -190,16 +189,11 @@ public class Round28UiTests
         Assert.Equal("Rate, Discount · line 3 of 3", editor.StepInfo);
         editor.SaveLineCommand.Execute(null);
         Assert.Null(editor.EditingLine);
-        // The choice made on this PC comes back on the next quotation; an older single choice still reads.
-        Assert.Equal("Rate,Discount", ctx.Session.Config.LineStepMode);
+        // GO-1: the next quotation starts with every switch off (an old saved choice on this PC is ignored).
+        ctx.Session.Config.LineStepMode = "Rate,Discount";
         var next = new QuotationEditorViewModel(ctx.Session, ctx.Shell);
-        Assert.Equal("Rate,Discount", next.StepMode);
-        ctx.Session.Config.LineStepMode = "Quantity";
-        Assert.Equal("Quantity", new QuotationEditorViewModel(ctx.Session, ctx.Shell).StepMode);
-        ctx.Session.Config.LineStepMode = "Rate,Line,Nonsense";
-        Assert.Equal("Line", new QuotationEditorViewModel(ctx.Session, ctx.Shell).StepMode);
-        ctx.Session.Config.LineStepMode = "Nonsense";
-        Assert.Equal("Off", new QuotationEditorViewModel(ctx.Session, ctx.Shell).StepMode);
+        Assert.Equal("Off", next.StepMode);
+        Assert.DoesNotContain(next.StepModes, m => m.IsSelected);
         editor.ChooseStepModeCommand.Execute("Off");
         Assert.DoesNotContain(editor.StepModes, m => m.IsSelected);
     }
@@ -289,7 +283,6 @@ public class Round28UiTests
         ClickSwitch("Discount");
         Assert.True(MenuOpen());
         Assert.Equal("Rate,Discount", editor.StepMode); // both on together
-        Assert.Equal("Rate,Discount", ctx.Session.Config.LineStepMode); // remembered on this PC
         Assert.True(editor.StepModes.Single(m => m.Key == "Rate").IsSelected);
         Assert.True(editor.StepModes.Single(m => m.Key == "Discount").IsSelected);
         await Shot(ctx.Window, "r28-gear-two-on");

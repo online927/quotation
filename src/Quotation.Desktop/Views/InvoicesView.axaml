@@ -65,7 +65,7 @@
                   <Border Classes.hit="{Binding NumberMatched}" HorizontalAlignment="Left"><TextBlock Text="{Binding Number}" FontWeight="SemiBold" /></Border>
                   <TextBlock Grid.Column="1" Text="{Binding Date}" />
                   <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                    <Border Classes.hit="{Binding PartyMatched}" HorizontalAlignment="Left"><TextBlock Text="{Binding Party}" TextTrimming="CharacterEllipsis" /></Border>
+                    <Border Classes.hit="{Binding PartyMatched}" HorizontalAlignment="Left"><TextBlock Text="{Binding Party}" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding Party}" /></Border>
                     <Border Classes.hit="{Binding RefsMatched}" HorizontalAlignment="Left" IsVisible="{Binding HasRefs}">
                       <TextBlock Text="{Binding Refs}" FontSize="{DynamicResource FontSmall}" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
                     </Border>

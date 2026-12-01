@@ -29,6 +29,8 @@ public interface INavigator
     void NewQuotationFromInvoice(int customerId, Quotation.Contracts.TallyInvoiceDto invoice, bool todayRate) { }
     /// <summary>A corner message with a bold green first line.</summary>
     void Toast(string title, string message) { }
+    /// <summary>CC-1: Quotation History searched for this text (a customer's name).</summary>
+    void OpenHistory(string search) { }
 }
 
 /// <summary>A question shown over the app window (Yes/No, or with an input box).</summary>

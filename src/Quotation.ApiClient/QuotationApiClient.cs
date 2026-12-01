@@ -553,6 +553,10 @@ public partial class QuotationApiClient
     public Task<List<TallyInvoiceDto>> TallyInvoicesAsync(int customerId, CancellationToken ct = default) =>
         GetAsync<List<TallyInvoiceDto>>($"api/customers/{customerId}/tally-invoices", ct);
 
+    /// <summary>CC-1: the customer's history card (this app's own quotations and follow-ups).</summary>
+    public Task<CustomerHistoryDto> CustomerHistoryAsync(int customerId, CancellationToken ct = default) =>
+        GetAsync<CustomerHistoryDto>($"api/customers/{customerId}/history", ct);
+
     /// <summary>CI-1: the customer's invoices of the last 1, 3, 6 or 12 months.</summary>
     public Task<List<TallyInvoiceDto>> TallyInvoicesAsync(int customerId, int months, CancellationToken ct = default) =>
         GetAsync<List<TallyInvoiceDto>>($"api/customers/{customerId}/tally-invoices?months={months}", ct);

@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 44 shipped on "Do for mac and Android too" as version 0.9.111 (run 111 = workflow_dispatch; commit eb53c2c; all tests passed; Windows, Mac and Android built). Built: the 26 items DB-2 … PI-1 (section 8). Still on the list: SR-2. After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 44 shipped on "Do for mac and Android too" as version 0.9.111 (run 111 = workflow_dispatch; commit eb53c2c; all tests passed; Windows, Mac and Android built). Built: the 26 items DB-2 … PI-1 (section 8). SR-2 discarded after Round 44; on the list now: GS-2, CR-1, SB-1, SS-1, TN-1, DE-1, RR-1, GO-1, CN-1, LN-1, EK-1, TH-1, HK-1, PT-5, CC-1, NW-1. After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT
@@ -146,6 +146,23 @@ Where things usually are:
 
 7. STATE AT THE END OF ROUND 34
 --------------------------------
+Round 45 notes (where things are):
+  * CR-1 typing line: Controls/CaretOverlay.cs (installed in App.OnFrameworkInitializationCompleted): a class handler on
+    every TextBox's focus puts a 1.2 px accent Border in the AdornerLayer of its TextPresenter (as a layer child, so it does
+    not take the place of the spell-check adorner), CaretBrush transparent while focused; GapX from glyph metrics.
+  * CC-1: server Endpoints/CustomerHistoryEndpoints.cs (GET /api/customers/{id}/history), DTOs CustomerHistoryDto /
+    CustomerHistoryRowDto / CustomerOftenItemDto in CatalogDtos.cs; editor OpenHistory / HistoryRow, card "HistoryCard".
+  * CN-1: no database change — PartySnapshot (consignee) already had Phone, and the PDF / search already used it; only the
+    editor's ConsigneePhone box was missing.
+  * NW-1: ApiClient/ServerReachability.cs (port → finder for any server → ping / arp), LoginViewModel.Check (tests replace
+    it) and Describe(); server Services/NetworkProfileWatcher.cs (powershell Get-NetConnectionProfile every 10 min, Windows
+    only) → Health page card "network".
+  * EK-1 / HK-1: QuotationEditorView.axaml.cs InLineEntry / HomeGoesToProduct / HomeToProduct (also called by ShellView's
+    window-wide key handler when the keyboard is on nothing); VM LeaveUnchangedLine.
+  * RR-1: QuotationEditorViewModel.ParseRaise ("50" = rupees, "5%" = percent).
+  * PT-5: AppTheme.Skyscraper (server validation needs the new server), ColourThemes + ThemeScenery (made with
+    docs/handoff/previews/PT1-scenes-gen.py).
+
 Round 44 notes (where things are):
   * View only role = UserRole.ViewOnly (2); server Infrastructure/ViewOnlyGuard.cs refuses non-GET requests (except
     auth, preferences, presence, export). "test" is a reserved user name (PC preview, Services/PreviewMode.cs with a fake
@@ -210,7 +227,7 @@ Hero Light, Ocean, Midnight Stars, Tally. (+ Eid / Diwali festival looks, by the
 
 DISCARDED by the user (never propose again unless asked): Taj Mahal theme; Maroon Mahal theme; discount by brand;
 "copy as WhatsApp text"; full quotation page redesign (A paper sheet / B total on the right / C spreadsheet); fixed
-phone signing key (no uninstall); Tailscale firewall rule; "See-through" selected-text option.
+phone signing key (no uninstall); Tailscale firewall rule; "See-through" selected-text option; SR-2 (HDT-LP200 product search, the "later list"); after Round 44 ("Discard all contrast and pictures themes, whatever I left"): the contrast themes Emerald & Orange, Black & Gold, Royal Purple, Steel & Orange (idea-CT1) and the picture themes Water, Waterfall, Earth, Winter (idea-PT1) — only Skyscraper (PT-5) was kept.
 
 
 8. ON THE LIST — NOT BUILT YET
@@ -219,7 +236,9 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
  SR-1 and DB-1 below were BUILT in Round 42 ("Do only for windows").
  SG-1 was BUILT in Round 43 ("Do only for windows").
  ALL 26 ITEMS BELOW (DB-2 … PI-1) were BUILT in Round 44 ("Do for mac and Android too") — kept as the record.
- Still on the list (not built): SR-2 (further below).
+ SR-2 (HDT-LP200 search, the later list) was DISCARDED by the user after Round 44 ("That later list discard").
+ ALL 16 ITEMS BELOW (GS-2, CR-1, SB-1, SS-1, TN-1, DE-1, RR-1, GO-1, CN-1, LN-1, EK-1, TH-1, HK-1, PT-5, CC-1, NW-1) were BUILT in
+ Round 45 ("Do for mac and Android too") — kept as the record. Not built (only suggested, never asked): EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1.
  (Was: TO BUILD ON THE NEXT "Do"):
  DB-2 (user after Round 43: "remove best day from dashboard"): Dashboard hero summary line drops ". Best day: {day}"
    (DashboardViewModel summary text, line "if (Period != \"today\" && s.BestDay.Length > 0) text += ..."). The "Busiest:
@@ -465,13 +484,160 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      list, suggested products, quotation lines, Products card, PDF). A quotation with no pictured items prints exactly
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
- SR-2 (user after Round 43: "I was not able to find HDT-LP200 when searched, it appears in the list upto HDT or HDT-"
-   → "Will show later, add to later list"): product search loses the item once "HDT-L…" is typed. NOT reproduced: the
-   engine (SearchIndex) finds a test item "HDT-LP200 …" for HDT / HDT- / HDT-L / HDT-LP / HDT-LP200 / HDTLP200 / LP200,
-   with spaces, en/em dash, U+2010/2011/2212/FE63/FF0D, soft hyphen, zero-width / no-break space; the client
-   (SearchPicker → ApiClient Q()) and server (/api/products/search) pass the text unchanged. Suspect the Tally data
-   (letter O for zero "LP2OO", extra character). Waiting for the user's Tally Name / Alias / Part No. or a screenshot of
-   the list after "HDT-". Then: fix in Tally + F9, or a search fix (server update).
+ GS-2 (user after Round 44: "Search icon 🔍 is messed up and low quality"): the Round 44 (GS-1) search icon in the top
+   search box (ShellView GlobalSearchIcon) is one Path "M10.5,4 A6.5,6.5 0 1 1 10.49,4 Z M15.5,15.5 L20,20" squeezed by
+   Stretch="Uniform" into 15x15 with a 1.8 stroke at 60 % opacity: the almost-closed arc + Z leaves a nick in the ring,
+   the scaling makes the stroke fuzzy / uneven and the handle does not meet the ring. Fix: draw it at its real size
+   (no Stretch): a 16x16 Canvas with an Ellipse (ring, 11 px, stroke 1.6) and a round-capped Line handle starting on the
+   ring's edge at 45°, whole-pixel positions, full colour (TopBarTextBrush, a little lighter, darker on hover); same
+   size as the ✕ on toasts. User then: "Space should be there to the right of the icon" → 10 px space between the
+   icon and the right end of the search box (button Margin 0,0,10,0; preview idea-GS2-search-icon-space.png).
+   PC/Mac app change only; no server update.
+ SB-1 (user after Round 44: "Seal icon is not centre of the button and also seal button is about touch that pill border"
+   → preview idea-SB1-seal-button.png → "Add seal button"; ADDED — build as previewed): (1) the stamp icon in SealButton
+   (QuotationEditorView, Button.sq) sits left of centre because the Path is squeezed by Width=17 + Stretch=Uniform (the
+   drawing is taller than wide, Avalonia puts it at the left): give the sq icons their own width (Width auto, Height 17,
+   centred), so Seal / Open PDF / Copy / WhatsApp icons are all centred; (2) Border.barpill Padding 6 → 10,6 (DocumentStyles)
+   so the last button (Seal, Copy, WhatsApp) no longer nearly touches the pill's round end (gap ~6 → ~10 px; .tally keeps
+   its square pill with the same padding). PC/Mac app only; no server update.
+ SS-1 (user after Round 44: "Remove seal settings in my settings"): My Settings → "Seal button" (Simplified (stamp
+   icon) / Normal (Seal switch), SK-1 Round 44: MySettingsView SealLookBox, MySettingsViewModel ShowSealLook /
+   SealLookIndex / SealLookChoices / OnSealLookIndexChanged) is REMOVED. Everyone gets the stamp button (SealButton) on
+   the quotation page, also users who had chosen "Normal": QuotationEditorViewModel ShowSealButton = CanSeal; the old
+   SealSwitch goes from the page. Alt+S stays. The stored SealSimple value (server / database) is left as it is and no
+   longer read (no server change). Tests: Round44 / Round16 seal-look checks updated. PC/Mac app only; no server update.
+ TN-1 (user after Round 44: "Make quotation title number 10% bigger with provisional P capp letter - preview" →
+   preview idea-TN1-title-number.png → "Tn 1 is ok"; ADDED — build as previewed): the number in the heading ticket
+   (QuotationEditorView HeadingText, DocumentStyles TextBlock.ticketnumber) FontSize 17 → 18.7; the ticket's document
+   icon (Path.ticketicon) 15 → 16.5; the small tag under the number reads "Provisional" (capital P, ProvisionalTag; size
+   8.5 unchanged). The ticket grows (provisional ~38 → 40 px high, approved ~31 → 33): check the Round31 ticket-height
+   test. PC/Mac app only; no server update.
+ DE-1 (user after Round 44: "Discount default be empty"): the Disc % box of the line being typed (QuotationEditorViewModel
+   EntryDiscount, boxes InlineDiscountBox / DiscountBox) starts EMPTY instead of "0" — on a new quotation, after each line
+   is added (the reset after CommitEntry, "EntryDiscount = 0" → null) and when a line without discount is opened for
+   change (0 → empty; lines with a discount keep showing it). Empty means no discount (already read as 0: "EntryDiscount ??
+   0"), so amounts and the PDF do not change. Same in the pasted-list window's Disc % column (PasteRow Discount 0 →
+   empty). The lines table already shows nothing for 0 %. Phone app as it is (not asked). PC/Mac app only; no server update.
+ RR-1 (user after Round 44: "Raise all rates by discount and price, in the same box" → asked → "Numbers means price,
+   number with % discount"): the gear's "Raise all rates by" box (QuotationEditorView RaiseRatesBox, RaiseAllRates in
+   QuotationEditorViewModel) takes BOTH in the one box: a plain number = rupees ("50", "₹50", "50 rs" → every rate + ₹50),
+   a number with % = percent ("5%" → every rate + 5 %, as now). A minus lowers ("-50", "-5%"); a rate never goes below
+   ₹0 (a line whose rate would go to 0 or less is left as it is and counted in the message). The fixed "%" label after
+   the box goes; watermark "50 or 5%"; hint: "50 = ₹50 more on every rate, 5% = 5 % more; minus lowers". Toast: "N rates
+   raised by ₹50." / "… by 5 %." with Undo (as now). Rates are rounded to paise; USD quotations: the number is in the
+   quotation's currency ("$" accepted). The "Same discount on all lines" box stays. Tests: Round36 raise test + new
+   ₹ test. PC/Mac app only; no server update.
+ GO-1 (user after Round 44: "Gear icon switches like piece, description, discount, all switches turns off after each
+   quotation" → asked → "Turn off after each"): the gear switches next to Items (Next line, Item name, Description,
+   Quantity, Rate, Discount; QuotationEditorViewModel StepModes / StepMode) are NO LONGER remembered on this PC: every
+   quotation page (New quotation, after Clear, a draft or quotation opened, Duplicate, proforma) starts with all of them
+   Off. While one quotation is open they stay as chosen. Remove the ClientConfig.LineStepMode read in the constructor and
+   the save in OnStepModeChanged (the old saved value is ignored). Other gear items (Same discount / delivery, Raise rates,
+   Hide HSN/GST columns, Go up) unchanged. Tests that expect the remembered choice updated. PC/Mac app only; no server
+   update.
+ CN-1 (user after Round 44: "Need a contact number box in consignee if buyer is other"): when the consignee is NOT the
+   buyer (Ship to = another party; the Consignee (Ship to) card shows Name / Address / GSTIN / State), add a "Phone" box
+   (contact number) under GSTIN / State, like the buyer's Phone box. Saved with the quotation (new column
+   ConsigneePhone on the quotation: database migration, contracts, server save / load, Duplicate and proforma copy it,
+   Formater untouched). PDF (Tally and Zoho layouts): printed in the Consignee block the same way the buyer's phone is
+   ("Contact: …" line; PdfParty.Phone already exists) — only when filled; hidden when the consignee is the same as the
+   buyer. Also found by the History search (SR-1 field list). Phone app: shown read-only where the consignee shows (no
+   new box asked). Needs a SERVER UPDATE (new database column, added by itself) + PC/Mac app.
+ LN-1 (user after Round 44: "Long customer name changes to ... in quotation page and in copy from tally invoice"):
+   show the WHOLE customer name, never "…":
+   (1) quotation page, folded customer line (CF-1, QuotationEditorView FoldedCustomerName, Grid "Auto,*,Auto,2*,Auto"):
+   the name gets the room first (columns → name "3*", Other ref. "*"), and a name still too long goes onto a second line
+   (TextWrapping Wrap, at most 2 lines, no trimming); the full name also as the hover hint.
+   (2) "Copy items from a Tally invoice" window (InvoiceOverlay header: BuyerName squeezed between the title and the
+   1/3/6/12 month pills): the customer name moves to its own line under the title "Copy items from a Tally invoice",
+   wrapping when long; the month pills stay on the right of the title.
+   (Same check on the Tally Invoices page (TI-1, InvoicesView Party column): long party names wrap to 2 lines instead
+   of "…".) Preview idea-LN1-long-names.png (also shows that today a long name pushes the title, the 12-months pill and
+   the ✕ out of the invoice window). PC/Mac app only; no server update.
+ EK-1 (user after Round 44: "End button does update line button" → then "Then end to ctrl plus end"): Ctrl+End does
+   what the "Add line" / "Update" button of the line being typed does (QuotationEditorViewModel CommitEntryCommand;
+   EntryButtonText "Add line" for a new line, "Update" for a line opened for change), from any box of that line: Product,
+   Quantity, Rate, Disc. %, Description, Delivery, and the boxes of a line changed in the list itself (IE-1). Same checks
+   as the button (nothing happens with no product / on an approved quotation). Then the cursor goes where it goes after
+   the button (Product, or the next line in the gear step modes). Plain End keeps jumping to the end of the text (not
+   changed). Not on other pages / boxes. F1 key card: new row "Ctrl+End — Add line / Update". Tests: Ctrl+End adds a line
+   and updates an opened line. PC/Mac app only (Mac: Cmd+End as well); no server update.
+ HK-1 (user after Round 44: "Also home button to product box not works properly in some case"): Home → Product box
+   (Round 40 ED-1, QuotationEditorView.axaml.cs OnPreviewKeyDown) only works when the keyboard is NOT in a typing box, no
+   line is open for change and the keyboard is on the quotation page. Cases where it does nothing today (from the code):
+   (a) the cursor is in any box — also the Quantity / Rate / Disc. % number boxes, P&F, Other ref., Remarks, the
+   Description box (after Add line the cursor is often in one of them); (b) a line is open for change (EditingLine set);
+   (c) the keyboard is on nothing / outside the page (after a click on the empty background, the top bar or the side
+   menu, the page never sees the key); (d) the customer box. Fix: Home goes to the Product box
+   - from a number box (Quantity, Rate, Disc. %, P&F) at once;
+   - from a text box when the cursor is already at the start of the text (or the box is empty) — so the first Home still
+     goes to the start of the text, the second goes to the Product box; Shift+Home keeps selecting;
+   - when the keyboard is on nothing / the page background (ShellView window-wide key handler, only while the quotation
+     page is shown and no window / pop-up is open);
+   - a line open for change: when nothing was changed in it, it closes and Home goes to the Product box; when something
+     was changed, a corner message "Update the line first (Enter or Ctrl+End) or Esc to leave it" and the cursor stays.
+   Not from the customer box drop-down while it is open, not on an approved quotation (Product box hidden). Tests for each
+   case. If the user's case is still not covered, ask which box the cursor was in. PC/Mac app only; no server update.
+ PT-5 (user after Round 44: "Need design, like water, falls, earth, winter, skyscraper etc themes" → previews
+   idea-PT1-picture-themes.png (contrast version, after "Where is contrast color") → "Add 5"; ADDED — build as previewed):
+   new light theme "Skyscraper" (AppTheme.Skyscraper, ThemeNames, My Settings theme list, top-bar theme button cycle):
+   sunset sky page "#FFEEDD→#F6CDBE→#CBB9E6" (also PageBrush), black menu "#050505→#1A1A22" (muted text #B5B5C3), MAGENTA
+   contrast #D6247A for the selected menu item, accent (number ticket, icons, links; soft #FCE0EE, selected #F8C3DD) and
+   the Save button (#D6247A / hover #E43B8C); black main buttons (Approve, Add line: #111111 / hover #2A2A33 / pressed
+   #000000); white top bar, cards and pop-ups; text #111111, muted #4B4B57, lines #E5DDE6, fills #FAF6F8 / #F0E8EE.
+   Drawn scenery (ThemeScenery, no pictures): a big yellow sunset sun (#CCFFC21A), a few white clouds (#CCFFFFFF), far
+   skyline of tall towers with spires (#661A1A33) and a near row of towers with lit windows (holes, F0 even-odd;
+   #B3111122), small towers with windows at the foot of the side menu (#4DFFFFFF). The geometry generator used for the
+   preview is docs/handoff/previews/PT1-scenes-gen.py (scene "Skyscraper"; paths must start with F1 / F0). Water,
+   Waterfall, Earth, Winter: previewed, then DISCARDED. PC/Mac app (phone app theme list too if it shares ThemeNames); no
+   server update.
+ CC-1 (user after Round 44: suggestion list → "Preview cc1, new but in a i icon only" → preview
+   idea-CC1-customer-card.png → "Add to list"; ADDED — build as previewed): customer history behind a small round ⓘ
+   (accent ring, italic "i", 20 px) right after the customer's name on the quotation page (folded customer line
+   FoldedCustomerName, and after the Customer box when the header is open). Nothing else is added to the page. A click
+   on the ⓘ opens a card under the name (PopupBrush, round corners, shadow; ✕ or a click outside closes it; Esc too):
+   - title = customer name; line under it: city, state, GSTIN, "Last contacted N days ago (WhatsApp / Call / E-mail,
+     user)" from the follow-ups log (FU-1);
+   - five figures for this financial year: quotations, value quoted, won (count · value, green), lost (red), win rate
+     (won ÷ (won + lost));
+   - the last 5 quotations / proformas of this customer: number (a click opens it), date, first items (trimmed), value,
+     result chip Won / Lost / Open (and Cancelled);
+   - "Often quoted:" the 3 items quoted most to this customer (with counts);
+   - "Open all in Quotation History →" (History filtered by this customer).
+   Server: new GET /api/customers/{id}/history (read from the app's own database only, Tally not used); respects
+   "users see only their own" when that switch is on, view-only users see it. Only for a customer from Tally (not a
+   typed new buyer: no ⓘ). Needs a SERVER UPDATE + PC/Mac app. (Customers page / Follow-ups cards: offered, not asked.)
+ NW-1 (user after Round 44: server PC closed by accident, after restart clients said "server host didn't respond" →
+   suggestion list → "Preview nw1 but it should be appear as I icon only when login fails" → preview
+   idea-NW1-cant-connect.png → "Add to list"; ADDED — build as previewed): PC/Mac sign-in screen (LoginView /
+   LoginViewModel): ONLY when sign-in fails because the server cannot be reached (ApiException.IsConnectionFailure), the
+   long red text becomes "Can't reach the server." followed by a small red ⓘ (20 px ring, italic "i"); nothing new on a
+   normal sign-in screen, other errors (wrong password …) unchanged. A click on the ⓘ opens a card "Can't reach the server"
+   (✕ / click outside / Esc closes): a red box "What this PC found" with the ONE case the PC detected, "How to fix it" as
+   numbered steps for that case, and in grey "Other cases this PC tells apart". The check runs after the failure (a few
+   seconds at most, in the background, nothing sent outside the office network):
+   (a) server PC answers (it replied on the network: ARP / ping / its finder) but port 5080 does not → "blocked —
+       most likely Windows set the server PC's network to Public after a restart" → fix: Settings → Network & Internet →
+       your network → Properties → Network profile type: Private, then Sign in again;
+   (b) port 5080 refused (PC on, nothing listening) → "server not started" → restart the server PC / start the server;
+   (c) not found at the saved address, but the finder / the PC's name finds the server at another address → "the server PC
+       has a new address" + button "Use the new address" (fills Server settings and signs in) + tip: give the server PC a
+       fixed address in the router;
+   (d) nothing answers → "server PC is off or not on this network".
+   Server part: on start (and every 10 min) the server checks its own Windows network profile; when it is Public it writes
+   a warning to the Health page (N11) and the server window/log: "Other PCs cannot connect: this PC's network is Public —
+   set it to Private". The firewall rules stay Private/Domain only (not opened on Public networks). Tests for the four
+   cases with fake network answers. Needs a SERVER UPDATE + PC/Mac app (phone app: same short text + ⓘ if simple).
+ CR-1 (user after Round 44: "For some letters like k, in customer box, blinking line falls in the line" … "Falls on the
+   letters itself"): the typing line (caret) is drawn by Avalonia exactly on the letter boundary, so it cuts through
+   letters whose ink reaches the edge (k, K, o, y, j), at the end of the text AND between letters (K|i, s|k, K|y), seen in
+   a headless test. Fix (whole PC/Mac app, every TextBox): hide Avalonia's caret (CaretBrush transparent) and draw our
+   own ~1.2 px line in the theme accent colour (AccentBrush) in the AdornerLayer (like Controls/SpellCheck.cs):
+   x = middle of the empty space between the two letters' ink (glyph metrics: GlyphTypeface.TryGetGlyphMetrics XBearing /
+   Width, advance + LetterSpacing), or 1.5 px after the last letter's ink at the end (1.5 px before the first letter at
+   the start); where two letters touch (gap < 1 px) it stays on the boundary and the colour keeps it apart. Height and y
+   from TextPresenter.TextLayout.HitTestTextPosition(CaretIndex); blinks like the normal caret; hidden when the box has no
+   focus or text is selected. Preview idea-CR1-caret.png. No server update.
  SG-1 (user after Round 41: "Zoho pdf needs authorised signatory thing like tally format also, move bank details to
    centre, preview"; picture previews/idea-SG1-zoho-signatory.png; ADDED — build as previewed): Zoho PDF last page,
    bottom right: "for {CompanyName}" (bold 8) level with the first bank line and "Authorised Signatory" (8) on the last

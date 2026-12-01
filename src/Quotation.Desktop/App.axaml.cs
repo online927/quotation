@@ -14,6 +14,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        Controls.CaretOverlay.Install(); // CR-1: the app's own typing line in every text box
         Services.ThemeService.MotionFactory = () => new Styles.MotionStyles();
         Services.ThemeService.Initialise();
         SharpTextLook.Hook(); // before the first window opens

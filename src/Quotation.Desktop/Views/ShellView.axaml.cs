@@ -367,6 +367,13 @@ public partial class ShellView : UserControl
             case (Key.Escape, KeyModifiers.None):
                 vm.GoBack();
                 break;
+            // HK-1: Home with the keyboard on nothing (after a click on the background, the top bar …) on the quotation
+            // page: the Product box.
+            case (Key.Home, KeyModifiers.None) when vm.CurrentPage is QuotationEditorViewModel
+                                                   && (e.Source as Control)?.FindAncestorOfType<TextBox>(includeSelf: true) is null
+                                                   && this.FindDescendantOfType<QuotationEditorView>() is { } editorView:
+                editorView.HomeToProduct();
+                break;
             default:
                 return;
         }

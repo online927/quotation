@@ -79,6 +79,9 @@ public sealed partial class LoginViewModel : ViewModelBase
             ErrorMessage = "Enter username and password.";
             return;
         }
+        ShowNetworkInfo = false;
+        IsNetworkCardOpen = false;
+        var unreachable = false;
         var ok = await RunAsync(async () =>
         {
             ApplyServerUrl();
@@ -89,6 +92,7 @@ public sealed partial class LoginViewModel : ViewModelBase
             catch (Quotation.ApiClient.ApiException ex) when (ex.IsConnectionFailure)
             {
                 ShowServer = true; // the server could not be reached: show where the app looks for it
+                unreachable = true;
                 throw;
             }
             if (_session.Api.CurrentUser?.Role != Core.Domain.UserRole.Admin)
@@ -99,7 +103,150 @@ public sealed partial class LoginViewModel : ViewModelBase
             }
         });
         Password = "";
-        if (ok) _onLoggedIn();
+        if (ok)
+        {
+            _onLoggedIn();
+            return;
+        }
+        if (unreachable) StartNetworkCheck();
+    }
+
+    // ------------------------------------------------------------------ NW-1: why the server cannot be reached (ⓘ)
+
+    /// <summary>Only after a sign-in that could not reach the server: the short line and the red ⓘ.</summary>
+    [ObservableProperty] private bool _showNetworkInfo;
+    [ObservableProperty] private bool _isNetworkCardOpen;
+    [ObservableProperty] private bool _networkChecking;
+    /// <summary>What this PC found (bold first line of the red box).</summary>
+    [ObservableProperty] private string _networkFound = "";
+    /// <summary>A second, plain line in the red box (the most likely reason).</summary>
+    [ObservableProperty] private string _networkWhy = "";
+    [ObservableProperty] private string _networkFixTitle = "";
+    [ObservableProperty] private IReadOnlyList<string> _networkSteps = [];
+    /// <summary>The working address when the server PC got a new one ("Use the new address").</summary>
+    [ObservableProperty] private string? _networkNewUrl;
+    public bool HasNetworkNewUrl => NetworkNewUrl is not null;
+    partial void OnNetworkNewUrlChanged(string? value) => OnPropertyChanged(nameof(HasNetworkNewUrl));
+
+    /// <summary>The check itself (tests replace it).</summary>
+    public static Func<Uri, CancellationToken, Task<Quotation.ApiClient.ReachResult>> Check { get; set; } =
+        (uri, ct) => Quotation.ApiClient.ServerReachability.CheckAsync(uri, ct);
+
+    private CancellationTokenSource? _networkCts;
+
+    private void StartNetworkCheck()
+    {
+        ErrorMessage = "Can't reach the server.";
+        ShowNetworkInfo = true;
+        NetworkChecking = true;
+        NetworkFound = "Checking the network…";
+        NetworkWhy = "";
+        NetworkFixTitle = "";
+        NetworkSteps = [];
+        NetworkNewUrl = null;
+        _networkCts?.Cancel();
+        _networkCts = new CancellationTokenSource();
+        var token = _networkCts.Token;
+        if (!Uri.TryCreate(ServerUrl, UriKind.Absolute, out var uri))
+        {
+            NetworkChecking = false;
+            NetworkFound = "The server address is not valid.";
+            return;
+        }
+        _ = RunCheckAsync(uri, token);
+    }
+
+    private async Task RunCheckAsync(Uri uri, CancellationToken token)
+    {
+        Quotation.ApiClient.ReachResult result;
+        try
+        {
+            result = await Check(uri, token);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or System.Net.Sockets.SocketException or InvalidOperationException)
+        {
+            return;
+        }
+        if (token.IsCancellationRequested) return;
+        Describe(result);
+        NetworkChecking = false;
+    }
+
+    /// <summary>The card's words for each case.</summary>
+    public void Describe(Quotation.ApiClient.ReachResult r)
+    {
+        var pc = string.IsNullOrEmpty(r.PcName) ? "The server PC" : $"The server PC \"{r.PcName}\"";
+        NetworkNewUrl = null;
+        switch (r.Case)
+        {
+            case Quotation.ApiClient.ReachCase.Blocked:
+                NetworkFound = $"{pc} answers on the network, but the Quotation Server on it does not (port {PortOf(r)} is blocked).";
+                NetworkWhy = "Most likely: after a restart, Windows set the server PC's network to Public, which blocks other PCs.";
+                NetworkFixTitle = "How to fix it (on the server PC)";
+                NetworkSteps = ["1. Settings → Network & Internet → your network → Properties", "2. Network profile type: Private",
+                    "3. Come back here and press Sign in"];
+                break;
+            case Quotation.ApiClient.ReachCase.NotStarted:
+                NetworkFound = $"{pc} answers, but the Quotation Server on it is not running.";
+                NetworkWhy = "It may still be starting after a restart, or it stopped.";
+                NetworkFixTitle = "How to fix it (on the server PC)";
+                NetworkSteps = ["1. Wait a minute and press Sign in again", "2. Still not: restart the server PC",
+                    "3. On the server PC, http://localhost:5080 should open in a browser"];
+                break;
+            case Quotation.ApiClient.ReachCase.NewAddress:
+                NetworkFound = $"The server is not at {r.Host} any more, but this PC found it at {AddressOf(r.NewServerUrl)}" +
+                               (string.IsNullOrEmpty(r.PcName) ? "." : $" (\"{r.PcName}\").");
+                NetworkWhy = "The server PC got a new address from the router after the restart.";
+                NetworkFixTitle = "How to fix it";
+                NetworkSteps = ["1. Press \"Use the new address\" below", "2. To stop it happening again, give the server PC a fixed address in the router"];
+                NetworkNewUrl = r.NewServerUrl;
+                break;
+            case Quotation.ApiClient.ReachCase.AnswersNow:
+                NetworkFound = "The server answers now.";
+                NetworkWhy = "It was a moment's trouble (the server may have been starting).";
+                NetworkFixTitle = "What to do";
+                NetworkSteps = ["Press Sign in again"];
+                break;
+            default:
+                NetworkFound = $"Nothing answers at {r.Host}.";
+                NetworkWhy = "The server PC is switched off, or this PC is not on the office network.";
+                NetworkFixTitle = "How to fix it";
+                NetworkSteps = ["1. Switch the server PC on and wait until Windows has started", "2. Check that this PC is on the office Wi-Fi / network",
+                    "3. Press Sign in again"];
+                break;
+        }
+    }
+
+    private int PortOf(Quotation.ApiClient.ReachResult r) => Uri.TryCreate(ServerUrl, UriKind.Absolute, out var u) ? u.Port : 5080;
+    private static string AddressOf(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : url ?? "";
+
+    /// <summary>The other cases, in grey under the one found.</summary>
+    public static IReadOnlyList<string> OtherCases { get; } =
+    [
+        "• Server PC found but blocked → set its network to Private",
+        "• Server PC at a new address → \"Use the new address\"",
+        "• Server PC found, server not started → restart the server PC",
+        "• Nothing answers → the server PC is off, or not on this network",
+    ];
+
+    [RelayCommand]
+    private void ToggleNetworkCard() => IsNetworkCardOpen = !IsNetworkCardOpen;
+
+    [RelayCommand]
+    private void CloseNetworkCard() => IsNetworkCardOpen = false;
+
+    [RelayCommand]
+    private async Task UseNewAddressAsync()
+    {
+        if (NetworkNewUrl is not { } url) return;
+        ServerUrl = url;
+        IsNetworkCardOpen = false;
+        if (!string.IsNullOrEmpty(Password)) await LoginAsync();
+        else
+        {
+            ShowNetworkInfo = false;
+            ErrorMessage = "New server address set: type the password and press Sign in.";
+        }
     }
 
     private void ApplyServerUrl()

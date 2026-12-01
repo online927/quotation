@@ -49,7 +49,7 @@ public static class AppTheme
     //  Round 35 removed Graphite (→ Glass (Blue)).)
     public const string GlassBlue = "GlassBlue", GlassGreen = "GlassGreen", GlassMaroon = "GlassMaroon",
         Parchment = "Parchment", ForestGold = "ForestGold", HeroLight = "HeroLight", Ocean = "Ocean", Midnight = "Midnight",
-        Tally = "Tally";
+        Tally = "Tally", Skyscraper = "Skyscraper";
     /// <summary>Removed themes (still read from older settings).</summary>
     public const string Sunset = "Sunset", Frost = "Frost", GlassBlack = "GlassBlack", NeonNight = "NeonNight", MaroonMahal = "MaroonMahal",
         Graphite = "Graphite";
@@ -57,7 +57,7 @@ public static class AppTheme
     /// <summary>The theme of new users and of the sign-in screen.</summary>
     public const string StartTheme = GlassBlue;
 
-    public static readonly string[] All = [GlassBlue, GlassGreen, GlassMaroon, Parchment, ForestGold, HeroLight, Ocean, Midnight, Tally];
+    public static readonly string[] All = [GlassBlue, GlassGreen, GlassMaroon, Parchment, ForestGold, HeroLight, Ocean, Midnight, Skyscraper, Tally];
     public static bool IsValid(string? theme) => theme is not null && All.Contains(theme);
     /// <summary>
     /// A saved theme that still exists: More Maroon and Maroon Mahal → Glass (Maroon); Default Dark, Neon Night and Glass

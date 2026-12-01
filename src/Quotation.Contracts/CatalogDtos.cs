@@ -1,3 +1,4 @@
+using Quotation.Core.Domain;
 namespace Quotation.Contracts;
 
 public sealed record ProductSummaryDto(
@@ -149,3 +150,17 @@ public sealed record DatasheetDto(int ProductId, string FileName, int Pages, lon
 public sealed record InvoiceFoundDto(string Number, DateOnly Date, string Party, string OrderNo, DateOnly? OrderDate,
     string Reference, string OtherRef, decimal Amount, IReadOnlyList<TallyInvoiceLineDto> Lines,
     Guid? QuotationId = null, string? QuotationNumber = null, int? CustomerId = null);
+
+/// <summary>CC-1: one of the customer's last quotations / proformas on the history card.</summary>
+public sealed record CustomerHistoryRowDto(Guid Id, string Number, DateOnly Date, DocumentType DocType, string Result, decimal GrandTotal,
+    string Currency, string Items);
+
+/// <summary>CC-1: an item quoted often to this customer.</summary>
+public sealed record CustomerOftenItemDto(string Name, int Count);
+
+/// <summary>CC-1: the customer's history card (this app's own quotations and follow-ups; Tally is not read).</summary>
+public sealed record CustomerHistoryDto(
+    int CustomerId, string Name, string StateName, string Gstin, string City, string YearLabel,
+    int Quotations, decimal QuotedValue, int Won, decimal WonValue, int Lost, int? WinRate,
+    IReadOnlyList<CustomerHistoryRowDto> Recent, IReadOnlyList<CustomerOftenItemDto> Often,
+    DateTime? LastContactUtc, string? LastContactKind, string? LastContactBy);

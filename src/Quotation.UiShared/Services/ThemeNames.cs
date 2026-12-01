@@ -10,7 +10,7 @@ public static class ThemeNames
         (AppTheme.GlassBlue, "Frost"), (AppTheme.GlassGreen, "Grass Green"),
         (AppTheme.GlassMaroon, "Hatims Maroon"), (AppTheme.Parchment, "Parchment"), (AppTheme.ForestGold, "Forest & Gold"),
         (AppTheme.HeroLight, "Hero Light"), (AppTheme.Ocean, "Ocean"),
-        (AppTheme.Midnight, "Midnight Stars"), (AppTheme.Tally, "Tally"),
+        (AppTheme.Midnight, "Midnight Stars"), (AppTheme.Skyscraper, "Skyscraper"), (AppTheme.Tally, "Tally"),
     ];
 
     public static string Of(string? theme) => All.FirstOrDefault(t => t.Theme == theme).Name ?? theme ?? "";

@@ -43,6 +43,14 @@ public sealed class HealthCheckService(QuotationDbContext db, BackupService back
                 ? new("tally", "Tally", "Check", syncAge is null ? "Never synchronized." : $"Last sync {Ago(syncAge.Value)} ago.", "Sync", "Sync now")
                 : new("tally", "Tally", "OK", $"{s.TallyCompany} · last sync {Ago(syncAge.Value)} ago" + (s.TallyBusy ? " · busy" : "")));
 
+        // NW-1: a Public network on the server PC keeps every other PC out (the firewall opens only Private / Domain).
+        if (NetworkProfileWatcher.CheckedUtc is not null)
+            cards.Add(NetworkProfileWatcher.PublicNetworks is { Count: > 0 } open
+                ? new("network", "Network (server PC)", "Problem",
+                    $"This PC's network ({string.Join(", ", open)}) is set to Public, so other PCs cannot connect. On this PC: Settings → " +
+                    "Network & Internet → the network → Properties → Network profile type: Private.")
+                : new("network", "Network (server PC)", "OK", "Private network: other PCs can connect."));
+
         var dbFile = db.Database.GetDbConnection().DataSource;
         long dbBytes = 0;
         foreach (var f in new[] { dbFile, dbFile + "-wal" })

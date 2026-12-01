@@ -53,7 +53,7 @@ public class Round31UiTests
                 t => t.Text?.Contains("NO.", StringComparison.Ordinal) == true);
             var ticket = view.FindControl<Border>("NumberTicket")!;
             Assert.Equal(theme == AppTheme.Tally ? new CornerRadius(0) : new CornerRadius(10), ticket.CornerRadius);
-            Assert.Equal(17, view.FindControl<TextBlock>("HeadingText")!.FontSize);
+            Assert.Equal(18.7, view.FindControl<TextBlock>("HeadingText")!.FontSize, 1); // Round 45 (TN-1): 10 % bigger
             Assert.InRange(ticket.Bounds.Height, 24, 44); // the number, and "provisional" very small under it
             Assert.Equal("Draft", editor.StatusChipText);
             Assert.False(view.FindControl<Border>("StatusChip")!.IsVisible); // Round 44 (AB-2): no "Draft" chip

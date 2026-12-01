@@ -83,6 +83,7 @@ builder.Services.AddHostedService<DriveBackupWorker>();
 builder.Services.AddSingleton<EveningSummaryService>();
 builder.Services.AddHostedService<EveningSummaryWorker>();
 builder.Services.AddHostedService<ServerFinderService>();
+builder.Services.AddHostedService<NetworkProfileWatcher>(); // NW-1
 
 builder.Services.AddAuthentication(TokenAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, TokenAuthenticationHandler>(TokenAuthenticationHandler.SchemeName, null);
@@ -154,6 +155,7 @@ app.MapFormaterEndpoints();
 app.MapTallyInvoiceEndpoints();
 app.MapNoteEndpoints();
 app.MapFollowUpEndpoints();
+app.MapCustomerHistoryEndpoints();
 
 app.Logger.LogInformation("Quotations Server starting. Data directory: {DataDir}", dataDir);
 await app.RunAsync();

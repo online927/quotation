@@ -53,9 +53,6 @@
           <TextBlock Classes="fl" Text="After Save as PDF" Margin="0,6,0,0" />
           <ToggleSwitch Name="OpenPdfAfterSaveSwitch" IsChecked="{Binding OpenPdfAfterSave}"
                         OnContent="Open the PDF (to look at it, print it or e-mail it)" OffContent="Only save it in my PDF folder" />
-          <TextBlock Classes="fl" Text="Seal button" Margin="0,6,0,0" IsVisible="{Binding ShowSealLook}" />
-          <ComboBox Name="SealLookBox" ItemsSource="{x:Static vm:MySettingsViewModel.SealLookChoices}" SelectedIndex="{Binding SealLookIndex}" Width="420"
-                    IsVisible="{Binding ShowSealLook}" />
           <TextBlock Classes="fl" Text="Middle click" Margin="0,6,0,0" IsVisible="{Binding MakesDocuments}" />
           <ToggleSwitch Name="MiddleClickSwitch" IsChecked="{Binding MiddleClickApproves}" IsVisible="{Binding MakesDocuments}"
                         OnContent="Middle click approves (quotation page)" OffContent="Middle click does nothing" />

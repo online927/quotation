@@ -837,6 +837,36 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
+    <!-- NW-1: the red ⓘ after "Can't reach the server." on the sign-in screen -->
+    <Style Selector="Button.netinfo">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderThickness" Value="1.6" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BadBrush}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.netinfo /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BadBrush}" />
+    </Style>
+    <Style Selector="Button.netinfo TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- CR-1: the app draws its own typing line (Controls/CaretOverlay); Avalonia's is hidden meanwhile -->
+    <Style Selector="TextBox.owncaret"><Setter Property="CaretBrush" Value="Transparent" /></Style>
+    <Style Selector="Button.searchicon:pointerover Canvas"><Setter Property="Opacity" Value="1" /></Style>
     <Style Selector="Button.toastclose Path">
       <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
     </Style>

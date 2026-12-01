@@ -43,4 +43,16 @@ public static class FinderMessages
         return text.Length >= 3 && text[0] == HereWord && text[1].Trim().Equals(BareName(name), StringComparison.OrdinalIgnoreCase) &&
                int.TryParse(text[2], out port);
     }
+
+    /// <summary>NW-1: any Quotation Server's answer: its PC name and port.</summary>
+    public static bool TryReadAnyHere(byte[] data, out string pcName, out int port)
+    {
+        pcName = "";
+        port = 0;
+        if (data.Length is < 16 or > 200) return false;
+        var text = Encoding.ASCII.GetString(data).Split('\n');
+        if (text.Length < 3 || text[0] != HereWord || !int.TryParse(text[2], out port)) return false;
+        pcName = text[1].Trim();
+        return true;
+    }
 }

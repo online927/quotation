@@ -132,12 +132,13 @@ public class OfficeFeaturesUiTests
             Assert.Equal(AppTheme.GlassGreen, (await ctx.Session.Api.MeAsync()).Theme);
             Assert.Equal(AppTheme.GlassGreen, ctx.Session.Config.Theme); // the login screen on this PC follows it
             // Each click is the next theme in the list, back to Glass (Blue) after the last.
-            Assert.Equal(AppTheme.Tally, ShellViewModel.NextTheme(AppTheme.Midnight)); // Maroon Mahal was removed
+            Assert.Equal(AppTheme.Skyscraper, ShellViewModel.NextTheme(AppTheme.Midnight)); // Round 45: Skyscraper after Midnight Stars
+            Assert.Equal(AppTheme.Tally, ShellViewModel.NextTheme(AppTheme.Skyscraper));
             Assert.DoesNotContain(ThemeNames.All, t => t.Name is "Maroon Mahal" or "Default Light" or "Default Dark" or "Same as Windows" or "Graphite");
             Assert.Equal(AppTheme.GlassBlue, AppTheme.Normalize(AppTheme.Graphite)); // users who had Graphite get Frost
             Assert.Equal(AppTheme.GlassBlue, ShellViewModel.NextTheme(AppTheme.Tally));
             Assert.Equal(AppTheme.GlassGreen, ShellViewModel.NextTheme(AppTheme.Light)); // an old Default Light counts as Glass (Blue)
-            Assert.Equal(AppTheme.Tally, ShellViewModel.NextTheme(AppTheme.Dark)); // an old Default Dark counts as Midnight Stars
+            Assert.Equal(AppTheme.Skyscraper, ShellViewModel.NextTheme(AppTheme.Dark)); // an old Default Dark counts as Midnight Stars
             await ctx.Session.SetThemeAsync(AppTheme.Midnight);
             Assert.True(ThemeService.IsDark);
 

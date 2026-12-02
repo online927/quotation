@@ -253,7 +253,7 @@
           </Panel>
         </Button>
         <ScrollViewer Name="NavScroller" HorizontalScrollBarVisibility="Disabled">
-          <ItemsControl ItemsSource="{Binding NavItems}" Margin="10,10">
+          <ItemsControl Name="NavList" ItemsSource="{Binding NavItems}" Margin="10,10">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:NavItem">
                 <StackPanel>

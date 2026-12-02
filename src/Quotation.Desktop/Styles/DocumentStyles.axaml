@@ -20,6 +20,13 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
+    <!-- CT-2: the selectable texts of an item line look the same; the selection in the theme colour -->
+    <Style Selector="SelectableTextBlock.td">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="Cursor" Value="Ibeam" />
+    </Style>
     <Style Selector="NumericUpDown">
       <Setter Property="ShowButtonSpinner" Value="False" />
     </Style>
@@ -244,9 +251,18 @@
     <Style Selector="Border.statuschip.pending TextBlock"><Setter Property="Foreground" Value="{DynamicResource OrangeBrush}" /></Style>
     <Style Selector="Border.statuschip.bad Ellipse"><Setter Property="Fill" Value="{DynamicResource BadBrush}" /></Style>
     <Style Selector="Border.statuschip.bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource BadBrush}" /></Style>
-    <!-- AB-2: "Unsaved" chip (same chip, orange dot, dark orange text) and "provisional" inside the number box -->
-    <Style Selector="Border.statuschip.unsaved Ellipse"><Setter Property="Fill" Value="#E8890C" /></Style>
-    <Style Selector="Border.statuschip.unsaved TextBlock"><Setter Property="Foreground" Value="#B54708" /></Style>
+    <!-- UC-1: the "Unsaved" chip in red, easy to read (a light red pill; deep red with light text on dark themes) -->
+    <Style Selector="Border.statuschip.unsaved">
+      <Setter Property="Background" Value="{DynamicResource UnsavedFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource UnsavedEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.statuschip.unsaved Ellipse"><Setter Property="Fill" Value="{DynamicResource UnsavedTextBrush}" /></Style>
+    <Style Selector="Border.statuschip.unsaved TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource UnsavedTextBrush}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
     <Style Selector="TextBlock.ticketnumber.provisional">
       <Setter Property="FontSize" Value="8.5" />
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -349,20 +365,6 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.infoicon.small TextBlock"><Setter Property="FontSize" Value="10" /></Style>
-    <Style Selector="Border.historycard">
-      <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
-      <Setter Property="CornerRadius" Value="14" />
-      <Setter Property="Padding" Value="18,14" />
-      <Setter Property="BoxShadow" Value="0 14 40 0 #33000000" />
-    </Style>
-    <Style Selector="Border.historycard TextBlock.hfig">
-      <Setter Property="FontSize" Value="17" />
-      <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-    <Style Selector="Border.historycard TextBlock.hcap">
-      <Setter Property="FontSize" Value="11.5" />
-      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-    </Style>
     <Style Selector="Border.barline">
       <Setter Property="Width" Value="1" />
       <Setter Property="Height" Value="22" />

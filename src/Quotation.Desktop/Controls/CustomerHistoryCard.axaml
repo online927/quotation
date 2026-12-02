@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Quotation.Desktop.ViewModels"
+             xmlns:ctl="using:Quotation.Desktop.Controls"
+             x:Class="Quotation.Desktop.Controls.CustomerHistoryCard"
+             x:DataType="vm:CustomerHistoryPanel">
+  <!-- CC-1 / RM-2: the customer's history card (the quotation page's ⓘ, a list row's "Customer history"); a click outside,
+       ✕ or Esc closes it -->
+  <UserControl.Styles>
+    <Style Selector="Border.historycard">
+      <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="18,14" />
+      <Setter Property="BoxShadow" Value="0 14 40 0 #33000000" />
+    </Style>
+    <Style Selector="Border.historycard TextBlock.hfig">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Border.historycard TextBlock.hcap">
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Border Name="HistoryBackdrop" Background="Transparent" PointerPressed="OnBackdrop">
+    <Border Name="HistoryCard" Classes="historycard" Width="640" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{Binding $parent[ctl:CustomerHistoryCard].CardMargin}"
+            PointerPressed="OnCardPressed">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding History.Name, FallbackValue=''}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+          <Button Grid.Column="1" Name="HistoryCloseButton" Content="✕" Classes="link" Padding="6,0" FontSize="14" Command="{Binding CloseCommand}"
+                  ToolTip.Tip="Close (Esc)" />
+        </Grid>
+        <TextBlock Name="HistoryPlaceLine" Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding PlaceText}" />
+        <TextBlock Classes="muted" Margin="0,10,0,0" Text="Reading this customer's quotations…" IsVisible="{Binding Loading}" />
+        <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap" Text="{Binding Error}"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel IsVisible="{Binding HasHistory}">
+          <UniformGrid Name="HistoryFigures" Columns="5" Margin="0,12,0,10">
+            <StackPanel><TextBlock Classes="hfig" Text="{Binding History.Quotations, FallbackValue=0}" /><TextBlock Classes="hcap" Text="{Binding YearCaption}" /></StackPanel>
+            <StackPanel><TextBlock Classes="hfig" Text="{Binding QuotedText}" /><TextBlock Classes="hcap" Text="quoted" /></StackPanel>
+            <StackPanel><TextBlock Classes="hfig" Foreground="{DynamicResource GreenBrush}" Text="{Binding WonText}" /><TextBlock Classes="hcap" Text="won" /></StackPanel>
+            <StackPanel><TextBlock Classes="hfig" Foreground="{DynamicResource BadBrush}" Text="{Binding History.Lost, FallbackValue=0}" /><TextBlock Classes="hcap" Text="lost" /></StackPanel>
+            <StackPanel><TextBlock Classes="hfig" Text="{Binding WinRateText}" /><TextBlock Classes="hcap" Text="win rate" /></StackPanel>
+          </UniformGrid>
+          <Grid ColumnDefinitions="118,96,*,110,82" Margin="0,0,0,4" IsVisible="{Binding HasRows}">
+            <TextBlock Classes="hcap" Text="Number" />
+            <TextBlock Classes="hcap" Grid.Column="1" Text="Date" />
+            <TextBlock Classes="hcap" Grid.Column="2" Text="Items" />
+            <TextBlock Classes="hcap" Grid.Column="3" Text="Value" HorizontalAlignment="Right" />
+            <TextBlock Classes="hcap" Grid.Column="4" Text="Result" Margin="12,0,0,0" />
+          </Grid>
+          <ItemsControl Name="HistoryRows" ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryRow">
+                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0">
+                  <Grid ColumnDefinitions="118,96,*,110,82" Height="30">
+                    <Button Classes="link" Padding="0" VerticalAlignment="Center" FontWeight="SemiBold" Content="{Binding Number}"
+                            Command="{Binding $parent[UserControl].((vm:CustomerHistoryPanel)DataContext).OpenQuotationCommand}" CommandParameter="{Binding Id}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding DateText}" />
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Items}" Foreground="{DynamicResource MutedBrush}"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Items}" />
+                    <TextBlock Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding ValueText}" />
+                    <Border Grid.Column="4" Classes="chip" Classes.ok="{Binding IsWon}" Classes.bad="{Binding IsLost}" Classes.warn="{Binding IsOpen}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
+                      <StackPanel Orientation="Horizontal"><Ellipse /><TextBlock Text="{Binding Result}" /></StackPanel>
+                    </Border>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted" Margin="0,4,0,0" Text="No quotations for this customer yet." IsVisible="{Binding !HasRows}" />
+          <WrapPanel Margin="0,10,0,0" IsVisible="{Binding Often, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="hcap" FontWeight="SemiBold" Text="Often quoted:  " VerticalAlignment="Center" />
+            <TextBlock Name="HistoryOftenText" FontSize="12" Text="{Binding Often}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </WrapPanel>
+          <Button Name="HistoryAllButton" Classes="link" Padding="0" Margin="0,12,0,0" HorizontalAlignment="Left" FontWeight="SemiBold"
+                  Content="Open all in Quotation History →" Command="{Binding OpenListCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Border>
+</UserControl>

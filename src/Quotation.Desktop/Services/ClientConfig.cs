@@ -74,6 +74,10 @@ public sealed class ClientConfig
 
     /// <summary>Kept only so old settings files read; Round 38 (DM-1) no longer remembers typed delivery times (cleared on load).</summary>
     public List<string> RecentDeliveryTimes { get; set; } = [];
+    /// <summary>RM-1: the user's own phrases for right-click → Insert a saved phrase (this PC).</summary>
+    public List<string> SavedPhrases { get; set; } = ["Brand: Mitutoyo", "Make: Japan", "MOQ: 1", "Warranty: 1 year", "Delivery: Ex-stock"];
+    /// <summary>RM-2 (F): side-menu pages pinned to the top (this PC).</summary>
+    public List<string> PinnedPages { get; set; } = [];
     /// <summary>A picture behind the pages on this PC (a copy kept next to this file); empty = none.</summary>
     public string BackgroundPicture { get; set; } = "";
 

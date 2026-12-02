@@ -1197,3 +1197,22 @@ by hand once, then it updates from the server. Phone: uninstall the old app firs
 
 Server update needed: YES (customer history, the network check, the new theme name). Tally is not touched. Mac: updates
 from the server. Phone: uninstall the old app first.
+
+### Round 46 (Windows, Mac and phone)
+
+1. Ctrl+P (PR-1): prints straight after Approve without a click first; on Today's Quotations and Quotation History it
+   prints the chosen quotation.
+2. Right-click in a typing box (SC-2): the Cut / Copy / Paste menu is gone (Ctrl+X / C / V still work).
+3. Right-click menu in typing boxes (RM-1): spelling suggestions, Symbols (° ± × Ø µm ₹ ≤ ≥), Change case, saved
+   phrases (editable) and today's date. On an item line: Change line, Copy line below, Move up / down, Discount or
+   Delivery for this line, Open product web page, Remove line.
+4. Right-click elsewhere (RM-2): on the customer's name (history, WhatsApp, call, e-mail, copy GSTIN / address, open in
+   Customers); on a quotation in the lists (open, print, copy PDF, WhatsApp, duplicate, proforma, won / lost, customer
+   history); on a page in the side menu (open, open in a new window, pin to the top).
+5. Back from another app (FB-1): the box keeps its cursor and text; the typed number is no longer selected and erased.
+6. Copy line text (CT-2): the item name, description and numbers of an added line can be selected and copied (Ctrl+C).
+7. My Settings (DT-1): "Delivery time on items" removed; the Delivery box is always there.
+8. Unsaved (UC-1): the "Unsaved" chip is red and bold, easy to read (also on dark themes).
+
+Server update needed: NO (only the PC / Mac app changed). Tally is not touched. Mac: updates from the server. Phone:
+uninstall the old app first.

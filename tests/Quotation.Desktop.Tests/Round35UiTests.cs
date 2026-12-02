@@ -374,12 +374,11 @@ public class Round35UiTests
     public async Task A_delivery_time_is_typed_or_picked_shown_as_a_chip_and_remembered()
     {
         using var ctx = await Round33UiTests.StartAsync();
-        Assert.True(new ClientConfig().DeliveryTimeOnItems);     // on at first (user: "Delivery box, default on")
-        ctx.Session.Config.DeliveryTimeOnItems = false;           // switched off: no box
+        ctx.Session.Config.DeliveryTimeOnItems = false;           // Round 46 (DT-1): an old "off" on this PC is ignored
         var (off, offView) = await Round33UiTests.NewQuotationAsync(ctx);
-        Assert.False(off.ShowDeliveryBox);
+        Assert.True(off.ShowDeliveryBox);
         Dispatcher.UIThread.RunJobs();
-        Assert.False(offView.FindControl<TextBox>("DeliveryBox")!.IsEffectivelyVisible);
+        Assert.True(offView.FindControl<TextBox>("DeliveryBox")!.IsEffectivelyVisible);
         off.IsDirty = false;
 
         ctx.Session.Config.DeliveryTimeOnItems = true;

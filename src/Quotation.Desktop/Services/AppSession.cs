@@ -5,7 +5,14 @@ namespace Quotation.Desktop.Services;
 /// <summary>Holds the per-session state shared by view models.</summary>
 public sealed class AppSession(ClientConfig config, Func<string, QuotationApiClient> clientFactory)
 {
-    public ClientConfig Config { get; } = config;
+    public ClientConfig Config { get; } = SetMenuConfig(config);
+
+    /// <summary>RM-1: the right-click menu reads this PC's saved phrases.</summary>
+    private static ClientConfig SetMenuConfig(ClientConfig config)
+    {
+        Controls.TypingMenu.Config = config;
+        return config;
+    }
     public QuotationApiClient Api { get; private set; } = clientFactory(config.ServerUrl);
 
     public void Reconnect(string serverUrl)

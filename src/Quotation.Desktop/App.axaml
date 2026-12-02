@@ -129,6 +129,10 @@
           <SolidColorBrush x:Key="PillOkBrush">#E3F4E8</SolidColorBrush>
           <SolidColorBrush x:Key="PillPendingBrush">#FFF0E0</SolidColorBrush>
           <SolidColorBrush x:Key="PillBadBrush">#FDECEC</SolidColorBrush>
+          <!-- UC-1: the red "Unsaved" chip -->
+          <SolidColorBrush x:Key="UnsavedFillBrush">#FDECEC</SolidColorBrush>
+          <SolidColorBrush x:Key="UnsavedEdgeBrush">#F5C2C2</SolidColorBrush>
+          <SolidColorBrush x:Key="UnsavedTextBrush">#C62828</SolidColorBrush>
           <SolidColorBrush x:Key="BadSoftBrush">#FFF1F1</SolidColorBrush>
           <SolidColorBrush x:Key="ZebraBrush">#0A0F2A4A</SolidColorBrush>
           <SolidColorBrush x:Key="PageArtFarBrush">Transparent</SolidColorBrush>
@@ -267,6 +271,9 @@
           <SolidColorBrush x:Key="PillOkBrush">#1E3A26</SolidColorBrush>
           <SolidColorBrush x:Key="PillPendingBrush">#3D2B16</SolidColorBrush>
           <SolidColorBrush x:Key="PillBadBrush">#3B1F21</SolidColorBrush>
+          <SolidColorBrush x:Key="UnsavedFillBrush">#4A1616</SolidColorBrush>
+          <SolidColorBrush x:Key="UnsavedEdgeBrush">#7A2A2A</SolidColorBrush>
+          <SolidColorBrush x:Key="UnsavedTextBrush">#FF8A80</SolidColorBrush>
           <SolidColorBrush x:Key="BadSoftBrush">#3A1F21</SolidColorBrush>
           <SolidColorBrush x:Key="ZebraBrush">#0DFFFFFF</SolidColorBrush>
           <SolidColorBrush x:Key="PageArtFarBrush">Transparent</SolidColorBrush>
@@ -866,6 +873,9 @@
     </Style>
     <!-- CR-1: the app draws its own typing line (Controls/CaretOverlay); Avalonia's is hidden meanwhile -->
     <Style Selector="TextBox.owncaret"><Setter Property="CaretBrush" Value="Transparent" /></Style>
+    <!-- SC-2: no right-click Cut / Copy / Paste menu in any box (Ctrl+X / C / V still work); RM-1 opens its own menu -->
+    <Style Selector="TextBox"><Setter Property="ContextFlyout" Value="{x:Null}" /><Setter Property="ContextMenu" Value="{x:Null}" /></Style>
+    <Style Selector="Button.symbol"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Padding" Value="0" /></Style>
     <Style Selector="Button.searchicon:pointerover Canvas"><Setter Property="Opacity" Value="1" /></Style>
     <Style Selector="Button.toastclose Path">
       <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />

@@ -356,14 +356,63 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         if (_session.IsAdmin) items.Add(new NavItem("health", "Health", "", () => new HealthViewModel(_session, this))); // N11
         if (_session.IsAdmin) items.Add(new NavItem("diagnostics", "Diagnostics", "", () => new DiagnosticsViewModel(_session, this, () => _onLogout())));
 
+        items = ApplyPins(items);
         NavItem.AssignHotKeys(items);
-        if (items.Select(n => n.Key).SequenceEqual(NavItems.Select(n => n.Key))) return;
+        if (items.Select(n => n.Key).SequenceEqual(NavItems.Select(n => n.Key))
+            && items.Select(n => n.Section).SequenceEqual(NavItems.Select(n => n.Section))) return;
         NavItems.Clear();
         foreach (var n in items)
         {
             n.IsSelected = n.Key == _current?.NavKey;
             NavItems.Add(n);
         }
+    }
+
+    // ------------------------------------------------------------------ RM-2 (F): pinned pages, a page in a new window
+
+    /// <summary>The pages pinned on this PC come first, under "Pinned"; the rest keep their order and headings.</summary>
+    private List<NavItem> ApplyPins(List<NavItem> items)
+    {
+        var pins = _session.Config.PinnedPages.Where(k => items.Any(i => i.Key == k)).Distinct().ToList();
+        if (pins.Count == 0) return items;
+        var rest = new List<NavItem>();
+        string carry = "";
+        foreach (var item in items)
+        {
+            if (pins.Contains(item.Key))
+            {
+                if (item.HasSection && carry.Length == 0) carry = item.Section; // its heading goes to the next page of its group
+                continue;
+            }
+            var section = item.HasSection ? item.Section : carry;
+            carry = "";
+            rest.Add(section == item.Section ? item : new NavItem(item.Key, item.Title, item.Shortcut, item.Factory, section));
+        }
+        if (rest.Count > 0 && !rest[0].HasSection) rest[0] = new NavItem(rest[0].Key, rest[0].Title, rest[0].Shortcut, rest[0].Factory, "All pages");
+        var pinned = pins.Select((k, i) => items.First(n => n.Key == k) is var n
+            ? new NavItem(n.Key, n.Title, n.Shortcut, n.Factory, i == 0 ? "Pinned" : "") : null!).ToList();
+        return [.. pinned, .. rest];
+    }
+
+    public bool IsPinned(string key) => _session.Config.PinnedPages.Contains(key);
+
+    /// <summary>Pin to the top of the menu / Unpin (kept on this PC).</summary>
+    public void TogglePin(string key)
+    {
+        var pins = _session.Config.PinnedPages;
+        if (!pins.Remove(key)) pins.Add(key);
+        try { _session.Config.Save(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        BuildMenu();
+    }
+
+    /// <summary>Open in a new window: a second app window on that page, same sign-in.</summary>
+    public void OpenInNewWindow(string key)
+    {
+        var shell = new ShellViewModel(_session, _onLogout);
+        var window = new Views.MainWindow { DataContext = new MainWindowViewModel(_session) { Content = shell }, Width = 1280, Height = 760 };
+        window.Closed += (_, _) => shell.Dispose();
+        window.Show();
+        shell.Navigate(key);
     }
 
     /// <summary>Reads Settings once after signing in, for the proforma switch.</summary>
@@ -1106,6 +1155,10 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
     /// <summary>CC-1: Quotation History searched for a customer's name.</summary>
     public void OpenHistory(string search) =>
         _ = OpenAsync("history", () => new QuotationListViewModel(_session, this, QuotationListPreset.History, search));
+
+    /// <summary>RM-2 (C): the Customers page with this customer looked up.</summary>
+    public void OpenCustomers(string search) =>
+        _ = OpenAsync("customers", () => new CustomersViewModel(_session) { Navigator = this, Query = search });
 
     private void ClearSearch()
     {

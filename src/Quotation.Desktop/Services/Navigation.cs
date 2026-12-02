@@ -31,6 +31,8 @@ public interface INavigator
     void Toast(string title, string message) { }
     /// <summary>CC-1: Quotation History searched for this text (a customer's name).</summary>
     void OpenHistory(string search) { }
+    /// <summary>RM-2 (C): the Customers page with this customer looked up.</summary>
+    void OpenCustomers(string search) { }
 }
 
 /// <summary>A question shown over the app window (Yes/No, or with an input box).</summary>

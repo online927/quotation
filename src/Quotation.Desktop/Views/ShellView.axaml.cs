@@ -64,6 +64,7 @@ public partial class ShellView : UserControl
         GlobalSearchBox.LostFocus += (_, _) =>
             DispatcherTimer.RunOnce(() => { if (Vm is { } vm && !GlobalSearchBox.IsFocused) vm.IsSearchFocused = false; }, TimeSpan.FromMilliseconds(200));
         GlobalSearchBox.AddHandler(KeyDownEvent, OnSearchKeyDown, RoutingStrategies.Tunnel);
+        NavList.AddHandler(PointerPressedEvent, OnNavRightClick, RoutingStrategies.Tunnel); // RM-2 (F)
         GlobalSearchBox.PropertyChanged += (_, e) =>
         {
             // Typing again after Esc shows the list again.
@@ -361,6 +362,22 @@ public partial class ShellView : UserControl
             e.Handled = true;
             return;
         }
+        // PR-1: Ctrl+P (⌘P) with the keyboard on nothing (just after Approve, after a click on the background, a page just
+        // opened): the quotation prints; on a list the chosen quotation prints.
+        if (e.Key == Key.P && e.KeyModifiers == MacSupport.Command && PendingQuestionOpen() is false)
+        {
+            switch (vm.CurrentPage)
+            {
+                case QuotationEditorViewModel editor:
+                    editor.PrintShortcutCommand.Execute(null);
+                    e.Handled = true;
+                    return;
+                case QuotationListViewModel list:
+                    list.PrintSelectedCommand.Execute(null);
+                    e.Handled = true;
+                    return;
+            }
+        }
         switch (e.Key, e.KeyModifiers)
         {
             // Esc that no field, list or popup used: go back.
@@ -379,6 +396,29 @@ public partial class ShellView : UserControl
         }
         e.Handled = true;
     }
+
+    /// <summary>RM-2 (F): a right-click on a page in the side menu: Open / Open in a new window / Pin to top.</summary>
+    private void OnNavRightClick(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsRightButtonPressed || Vm is not { } vm || e.Source is not Control source) return;
+        if (source.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<NavItem>().FirstOrDefault() is not { } item) return;
+        BuildNavMenu(vm, item).ShowAt(source, showAtPointer: true);
+        e.Handled = true;
+    }
+
+    /// <summary>RM-2 (F): the side-menu page's menu (tests use it too).</summary>
+    public static MenuFlyout BuildNavMenu(ShellViewModel vm, NavItem item)
+    {
+        var menu = new MenuFlyout();
+        MenuItem Item(string text, Action run) => new() { Header = text, Command = new Controls.TypingMenu.Relay(run) };
+        menu.Items.Add(Item("Open", () => vm.Navigate(item.Key)));
+        menu.Items.Add(Item("Open in a new window", () => vm.OpenInNewWindow(item.Key)));
+        menu.Items.Add(Item(vm.IsPinned(item.Key) ? "Unpin" : "Pin to top of the menu", () => vm.TogglePin(item.Key)));
+        return menu;
+    }
+
+    /// <summary>A question (Yes / No …) is open over the window.</summary>
+    private bool PendingQuestionOpen() => Vm?.PendingDialog is not null;
 
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)
     {

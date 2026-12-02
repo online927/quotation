@@ -663,7 +663,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [ObservableProperty] private QuotationLineViewModel? _editingLine;
 
     /// <summary>My Settings → Delivery time on items (this PC, Round 35): the Delivery box next to Description.</summary>
-    public bool ShowDeliveryBox => _session.Config.DeliveryTimeOnItems;
+    /// <summary>DT-1: the Delivery box is always there (the My Settings switch is gone; empty = nothing printed).</summary>
+    public bool ShowDeliveryBox => true;
 
     /// <summary>Round 37: My Settings → Item rows (this PC): Bigger (default) or Normal.</summary>
     public bool BiggerItemRows => _session.Config.BiggerItemRows;
@@ -2434,84 +2435,50 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     /// <summary>The ⓘ after the customer's name: only for a customer from Tally (not a typed new buyer).</summary>
     public bool ShowHistoryIcon => CustomerId is not null && !_session.IsPreview;
-    [ObservableProperty] private bool _isHistoryOpen;
-    [ObservableProperty] private bool _historyLoading;
-    [ObservableProperty] private string? _historyError;
-    [ObservableProperty] private CustomerHistoryDto? _history;
-    public bool HasHistory => History is not null;
-    public IReadOnlyList<HistoryRow> HistoryRows => History?.Recent.Select(r => new HistoryRow(r)).ToList() ?? [];
-    public bool HistoryHasRows => History?.Recent.Count > 0;
-    public string HistoryYearCaption => History is null ? "" : $"quotations ({History.YearLabel})";
-    public string HistoryQuotedText => History is null ? "" : "₹ " + IndianFormat.Amount(Math.Round(History.QuotedValue), 0);
-    public string HistoryWonText => History is null ? "" : History.Won == 0 ? "0" : $"{History.Won} · ₹ {IndianFormat.Amount(Math.Round(History.WonValue), 0)}";
-    public string HistoryWinRateText => History?.WinRate is { } rate ? $"{rate} %" : "—";
-    public string HistoryOften => History is null ? "" : string.Join("   ·   ", History.Often.Select(o => $"{o.Name} ×{o.Count}"));
-    public string HistoryPlaceText
+    /// <summary>The card itself (shared with the lists' "Customer history").</summary>
+    public CustomerHistoryPanel HistoryPanel => _historyPanel ??= NewHistoryPanel();
+    private CustomerHistoryPanel? _historyPanel;
+    private CustomerHistoryPanel NewHistoryPanel()
     {
-        get
+        var panel = new CustomerHistoryPanel(_session, _navigator);
+        panel.PropertyChanged += (_, e) =>
         {
-            if (History is not { } h) return "";
-            var parts = new List<string>();
-            var place = string.Join(", ", new[] { h.City, h.StateName }.Where(p => p.Length > 0));
-            if (place.Length > 0) parts.Add(place);
-            if (h.Gstin.Length > 0) parts.Add("GSTIN " + h.Gstin);
-            if (h.LastContactUtc is { } at)
-            {
-                var days = (DateTime.Today - at.ToLocalTime().Date).Days;
-                var when = days <= 0 ? "today" : days == 1 ? "yesterday" : $"{days} days ago";
-                var how = h.LastContactKind switch { "Email" => "e-mail", "Done" => "follow-up", { } k => k, _ => "" };
-                parts.Add($"Last contacted {when} ({how}{(string.IsNullOrEmpty(h.LastContactBy) ? "" : ", " + h.LastContactBy)})");
-            }
-            return string.Join(" · ", parts);
-        }
+            if (e.PropertyName == nameof(CustomerHistoryPanel.IsOpen)) OnPropertyChanged(nameof(IsHistoryOpen));
+            if (e.PropertyName == nameof(CustomerHistoryPanel.History)) OnPropertyChanged(nameof(History));
+        };
+        return panel;
     }
-
-    partial void OnHistoryChanged(CustomerHistoryDto? value)
+    public bool IsHistoryOpen
     {
-        foreach (var name in new[] { nameof(HasHistory), nameof(HistoryRows), nameof(HistoryHasRows), nameof(HistoryYearCaption),
-                     nameof(HistoryQuotedText), nameof(HistoryWonText), nameof(HistoryWinRateText), nameof(HistoryOften), nameof(HistoryPlaceText) })
-            OnPropertyChanged(name);
+        get => HistoryPanel.IsOpen;
+        set => HistoryPanel.IsOpen = value;
     }
+    public CustomerHistoryDto? History => HistoryPanel.History;
 
     [RelayCommand]
-    private async Task OpenHistoryAsync()
+    private Task OpenHistoryAsync()
     {
-        if (CustomerId is not { } customer) return;
-        IsHistoryOpen = true;
-        HistoryError = null;
-        if (History?.CustomerId != customer) History = null;
-        HistoryLoading = History is null;
-        try
-        {
-            History = await _session.Api.CustomerHistoryAsync(customer);
-        }
-        catch (Exception ex) when (ex is Quotation.ApiClient.ApiException or HttpRequestException or TaskCanceledException)
-        {
-            HistoryError = "The history could not be read: " + ex.Message;
-        }
-        finally
-        {
-            HistoryLoading = false;
-        }
+        if (CustomerId is not { } customer) return Task.CompletedTask;
+        HistoryPanel.CurrentQuotation = Id;
+        return HistoryPanel.OpenAsync(customer);
     }
 
     [RelayCommand]
     private void CloseHistory() => IsHistoryOpen = false;
 
-    [RelayCommand]
-    private void OpenFromHistory(Guid id)
+    // RM-2 (C): the customer's name right-click menu
+    public string CustomerPhone => BuyerPhone.Trim();
+    public bool HasCustomerPhone => CustomerPhone.Length > 0;
+    public bool HasCustomerEmail => BuyerEmail.Trim().Length > 0;
+    public bool HasCustomerGstin => BuyerGstin.Trim().Length > 0;
+    public void CustomerWhatsApp() => _session.Documents.OpenWhatsAppChat(CustomerPhone, "");
+    public void CustomerCall()
     {
-        IsHistoryOpen = false;
-        if (id == Id) return;
-        _navigator.OpenQuotation(id);
+        var digits = new string(CustomerPhone.Where(c => char.IsDigit(c) || c == '+').ToArray());
+        if (digits.Length > 0) _session.Documents.OpenWebPage("tel:" + digits);
     }
-
-    [RelayCommand]
-    private void OpenHistoryList()
-    {
-        IsHistoryOpen = false;
-        _navigator.OpenHistory(History?.Name is { Length: > 0 } name ? name : BuyerName);
-    }
+    public void CustomerEmail() => _session.Documents.OpenEmail(BuyerEmail.Trim(), "", "");
+    public void OpenCustomerPage() => _navigator.OpenCustomers(BuyerName.Trim());
 
     /// <summary>HK-1: the line open for change closes when nothing was changed in it (true); false when something was.</summary>
     public bool LeaveUnchangedLine()

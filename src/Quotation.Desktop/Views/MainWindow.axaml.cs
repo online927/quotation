@@ -38,6 +38,7 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        Services.FocusKeeper.Attach(this); // FB-1: back from another app, the box is as it was (no select-all)
         InitializeComponent();
         Opened += (_, _) => ApplyTitleBarColour();
         ApplyZoom(Services.ThemeService.Zoom);

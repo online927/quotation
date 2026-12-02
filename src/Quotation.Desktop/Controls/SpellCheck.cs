@@ -35,7 +35,6 @@ public static class SpellCheck
     {
         box.TemplateApplied += (_, _) => Dispatcher.UIThread.Post(() => AddAdorner(box), DispatcherPriority.Loaded);
         if (box.IsLoaded) AddAdorner(box);
-        box.AddHandler(InputElement.PointerPressedEvent, (_, e) => OnPressed(box, e), RoutingStrategies.Tunnel);
     }
 
     private static void AddAdorner(TextBox box)
@@ -46,39 +45,8 @@ public static class SpellCheck
         AdornerLayer.SetAdorner(presenter, adorner);
     }
 
-    /// <summary>A right-click on a marked word opens its menu (instead of Cut / Copy / Paste).</summary>
-    private static void OnPressed(TextBox box, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(box).Properties.IsRightButtonPressed || !GetIsEnabled(box)) return;
-        if (box.GetVisualDescendants().OfType<TextPresenter>().FirstOrDefault() is not { } presenter) return;
-        var hit = presenter.TextLayout.HitTestPoint(e.GetPosition(presenter));
-        var index = hit.TextPosition;
-        var mistake = SpellChecker.Shared.Mistakes(box.Text).FirstOrDefault(m => index >= m.Start && index <= m.Start + m.Length);
-        if (mistake.Word is null) return;
-        var menu = new MenuFlyout();
-        var suggestions = SpellChecker.Shared.Suggest(mistake.Word);
-        foreach (var s in suggestions)
-        {
-            var item = new MenuItem { Header = s, FontWeight = FontWeight.SemiBold };
-            item.Click += (_, _) => Replace(box, mistake.Start, mistake.Length, s);
-            menu.Items.Add(item);
-        }
-        if (suggestions.Count == 0) menu.Items.Add(new MenuItem { Header = "(no suggestions)", IsEnabled = false });
-        menu.Items.Add(new Separator());
-        var add = new MenuItem { Header = "Add to dictionary" };
-        add.Click += (_, _) => { SpellChecker.Shared.AddToDictionary(mistake.Word); Refresh(box); };
-        menu.Items.Add(add);
-        var ignore = new MenuItem { Header = "Ignore in this quotation" };
-        ignore.Click += (_, _) => { SpellChecker.Shared.Ignore(mistake.Word); Refresh(box); };
-        menu.Items.Add(ignore);
-        var all = new MenuItem { Header = "Fix all mistakes in this box" };
-        all.Click += (_, _) => FixAll(box);
-        menu.Items.Add(all);
-        menu.ShowAt(box, showAtPointer: true);
-        e.Handled = true;
-    }
-
-    private static void Replace(TextBox box, int start, int length, string with)
+    /// <summary>The word at <paramref name="start"/> becomes <paramref name="with"/> (RM-1 menu).</summary>
+    internal static void Replace(TextBox box, int start, int length, string with)
     {
         var text = box.Text ?? "";
         if (start + length > text.Length) return;
@@ -95,7 +63,7 @@ public static class SpellCheck
         box.Text = text;
     }
 
-    private static void Refresh(TextBox box)
+    internal static void Refresh(TextBox box)
     {
         if (box.GetVisualDescendants().OfType<TextPresenter>().FirstOrDefault() is { } p && AdornerLayer.GetAdorner(p) is { } a)
             a.InvalidateVisual();

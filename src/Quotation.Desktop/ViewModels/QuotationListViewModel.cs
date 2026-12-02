@@ -286,6 +286,68 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
         if (row is not null) _navigator.OpenQuotation(row.Id, Rows.Select(r => r.Id).ToList());
     }
 
+    // ------------------------------------------------------------------ RM-2 (D): a row's right-click menu
+
+    /// <summary>The customer's history card over the list ("Customer history").</summary>
+    public CustomerHistoryPanel HistoryPanel => _historyPanel ??= new CustomerHistoryPanel(_session, _navigator);
+    private CustomerHistoryPanel? _historyPanel;
+    public bool IsViewOnly => _session.IsViewOnly;
+    public bool ProformaOn => _session.ProformaEnabled;
+    /// <summary>The PDF's file name, as on the quotation page ("TSQ2627-5 Sonepar India.pdf").</summary>
+    private string FileName(QuotationRow row) => QuotationEditorViewModel.PdfFileName(row.Number, row.Customer, QuotationEditorViewModel.CustomerFirstInFileNames(_session));
+
+    /// <summary>Copy PDF: the approved PDF on the clipboard (to paste in WhatsApp or e-mail).</summary>
+    public Task CopyPdfAsync(QuotationRow row) => RunAsync(async () =>
+    {
+        if (!row.IsFinal) return;
+        var path = _session.Documents.Save(await _session.Api.QuotationPdfAsync(row.Id), FileName(row), _session.Documents.FolderFor(row.IsProforma));
+        if (_session.Documents.CopyPdfToClipboard(path)) _navigator.Toast("PDF copied");
+        else ErrorMessage = "The PDF could not be copied. It is saved in " + path;
+    });
+
+    /// <summary>WhatsApp: the approved PDF to the customer's chat with the usual message.</summary>
+    public Task WhatsAppAsync(QuotationRow row) => RunAsync(async () =>
+    {
+        if (!row.IsFinal) return;
+        var q = await _session.Api.QuotationAsync(row.Id);
+        var path = _session.Documents.Save(await _session.Api.QuotationPdfAsync(row.Id), FileName(row), _session.Documents.FolderFor(row.IsProforma));
+        var settings = await _session.GetSettingsAsync();
+        var message = (settings.Quotation.WhatsAppMessage ?? "")
+            .Replace("{number}", row.Number, StringComparison.OrdinalIgnoreCase)
+            .Replace("{customer}", q.Buyer.Name, StringComparison.OrdinalIgnoreCase);
+        var phone = DocumentLauncher.WhatsAppNumber(q.Buyer.Phone);
+        if (_session.Documents.ShareOnWhatsApp(path, phone, message)) InfoMessage = _session.Documents.WhatsAppHintNow(phone is not null);
+        else ErrorMessage = _session.Documents.WhatsAppErrorNow(path);
+    });
+
+    /// <summary>Make proforma: a proforma invoice from the approved quotation, opened at once.</summary>
+    public Task MakeProformaAsync(QuotationRow row) => RunAsync(async () =>
+    {
+        var proforma = await _session.Api.ConvertToProformaAsync(row.Id);
+        _navigator.OpenQuotation(proforma.Id);
+    });
+
+    /// <summary>Mark Won / Lost / Open (outcome tracking on).</summary>
+    public Task SetOutcomeAsync(QuotationRow row, QuotationOutcome outcome) => RunAsync(async () =>
+    {
+        await _session.Api.SetOutcomeAsync(row.Id, new SetOutcomeRequest(outcome));
+        _navigator.Toast($"{row.Number} marked {outcome}.");
+        await LoadAsync();
+    });
+
+    /// <summary>Customer history: the card for this row's customer.</summary>
+    public Task ShowCustomerHistoryAsync(QuotationRow row) => RunAsync(async () =>
+    {
+        var q = await _session.Api.QuotationAsync(row.Id);
+        if (q.CustomerId is not { } customer)
+        {
+            InfoMessage = "This customer is not from Tally: no history.";
+            return;
+        }
+        HistoryPanel.CurrentQuotation = null;
+        await HistoryPanel.OpenAsync(customer);
+    });
+
     [RelayCommand]
     private Task DuplicateAsync(QuotationRow? row) => RunAsync(async () =>
     {

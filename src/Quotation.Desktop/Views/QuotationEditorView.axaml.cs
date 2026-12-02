@@ -37,6 +37,17 @@ public partial class QuotationEditorView : UserControl
             if (Vm is not { } vm) return;
             vm.PropertyChanged += (_, e) =>
             {
+                // PR-1: after Approve the keyboard comes back to the page (it was on nothing, so Ctrl+P and the other
+                // page shortcuts did nothing until a click).
+                if (e.PropertyName == nameof(QuotationEditorViewModel.IsFinal) && vm.IsFinal)
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not Control { IsEffectivelyVisible: true })
+                            Focus();
+                    }, DispatcherPriority.Loaded);
+                    return;
+                }
                 if (e.PropertyName == nameof(QuotationEditorViewModel.EditingLine) && vm.InListEditing)
                 {
                     // Round 39 (IE-1): in the list itself: the cursor in the line's Qty (or the gear's first column).
@@ -59,6 +70,9 @@ public partial class QuotationEditorView : UserControl
         DescriptionBox.AddHandler(TextBox.PastingFromClipboardEvent, OnDescriptionPasting, RoutingStrategies.Bubble);
         DeliveryBox.AddHandler(TextBox.PastingFromClipboardEvent, OnDeliveryPasting, RoutingStrategies.Bubble);
         LinesList.PointerMoved += OnLinesPointerMoved;
+        LinesList.AddHandler(PointerPressedEvent, OnLineRightClick, RoutingStrategies.Tunnel); // RM-1 (2)
+        FoldedCustomerName.AddHandler(PointerPressedEvent, OnCustomerRightClick, RoutingStrategies.Tunnel); // RM-2 (C)
+        CustomerLabel.AddHandler(PointerPressedEvent, OnCustomerRightClick, RoutingStrategies.Tunnel);
         // Round 39 (IE-1): the item search inside a row (changing a line in the list) picks another Tally item.
         LinesList.ContainerPrepared += (_, e) =>
         {
@@ -205,18 +219,19 @@ public partial class QuotationEditorView : UserControl
         vm.ApproveCommand.Execute(null);
     }
 
-    /// <summary>CC-1: a click outside the history card closes it.</summary>
-    private void OnHistoryBackdrop(object? sender, PointerPressedEventArgs e)
-    {
-        if (Vm is { IsHistoryOpen: true } vm) vm.IsHistoryOpen = false;
-    }
-
-    /// <summary>A click on the card itself keeps it open.</summary>
-    private void OnHistoryCardPressed(object? sender, PointerPressedEventArgs e) => e.Handled = true;
-
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Source is not Control source) return;
+        // CT-2: Ctrl+C on selected text of an added line copies it, with a corner message.
+        if (e.Key == Key.C && e.KeyModifiers == MacSupport.Command && source is SelectableTextBlock { SelectedText.Length: > 0 } selectable
+            && Vm is { } copying && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            var picked = selectable.SelectedText;
+            _ = clipboard.SetTextAsync(picked);
+            copying.ShowNotice("Copied: " + (picked.Length > 60 ? picked[..57] + "…" : picked).Replace('\n', ' '));
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && Vm is { IsHistoryOpen: true } history)
         {
             history.IsHistoryOpen = false;
@@ -636,6 +651,100 @@ public partial class QuotationEditorView : UserControl
         catch (Exception) { return; }
         if (string.IsNullOrEmpty(text)) return;
         await PasteIntoProductAsync(vm, box, text);
+    }
+
+    /// <summary>RM-1 (2): a right-click on an item line (not in one of its boxes) opens the line's menu.</summary>
+    private void OnLineRightClick(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsRightButtonPressed || Vm is not { } vm || e.Source is not Control source) return;
+        if (source.FindAncestorOfType<TextBox>(includeSelf: true) is not null) return; // the typing menu
+        if (source.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<QuotationLineViewModel>().FirstOrDefault() is not { } line
+            || line.IsInline) return;
+        if (vm.EditingLine is null) vm.SelectedLine = line;
+        var menu = BuildLineMenu(vm, line);
+        if (menu.Items.Count == 0) return;
+        menu.ShowAt(source, showAtPointer: true);
+        e.Handled = true;
+    }
+
+    /// <summary>RM-1 (2): the item line's menu (tests use it too).</summary>
+    public MenuFlyout BuildLineMenu(QuotationEditorViewModel vm, QuotationLineViewModel line)
+    {
+        var menu = new MenuFlyout();
+        MenuItem Item(string text, string? keys, Action run, bool red = false)
+        {
+            var item = new MenuItem { Header = text, Command = new TypingMenu.Relay(run) };
+            if (keys is not null) item.InputGesture = KeyGesture.Parse(MacSupport.IsMac ? keys.Replace("Ctrl", "Cmd") : keys);
+            if (red && this.TryFindResource("BadBrush", ActualThemeVariant, out var bad) && bad is Avalonia.Media.IBrush brush) item.Foreground = brush;
+            return item;
+        }
+        void Pick() { if (vm.EditingLine is null) vm.SelectedLine = line; }
+        if (vm.CanEditContent)
+        {
+            menu.Items.Add(Item("Change line", "Enter", () => vm.EditLineCommand.Execute(line)));
+            menu.Items.Add(Item("Copy line below", "Ctrl+D", () => { Pick(); vm.DuplicateLineCommand.Execute(null); }));
+            menu.Items.Add(Item("Move up", "Ctrl+Up", () => { Pick(); vm.MoveLineStep(-1); }));
+            menu.Items.Add(Item("Move down", "Ctrl+Down", () => { Pick(); vm.MoveLineStep(1); }));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Discount for this line…", null, () => OpenLineAt(vm, line, "Discount")));
+            menu.Items.Add(Item("Delivery for this line…", null, () => OpenLineAt(vm, line, "Delivery")));
+        }
+        if (line.HasLink)
+        {
+            if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Open product web page", null, () => vm.OpenProductLink(line)));
+        }
+        if (vm.CanEditContent)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Remove line", "Alt+D", () => { Pick(); if (vm.RemovePickedLine()) ScrollToHighlight(); }, red: true));
+        }
+        return menu;
+    }
+
+    /// <summary>RM-2 (C): a right-click on the customer's name opens the customer menu.</summary>
+    private void OnCustomerRightClick(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsRightButtonPressed || Vm is not { ShowHistoryIcon: true } vm || sender is not Control target) return;
+        BuildCustomerMenu(vm).ShowAt(target, showAtPointer: true);
+        e.Handled = true;
+    }
+
+    /// <summary>RM-2 (C): the customer menu (tests use it too).</summary>
+    public MenuFlyout BuildCustomerMenu(QuotationEditorViewModel vm)
+    {
+        var menu = new MenuFlyout();
+        MenuItem Item(string text, Action run, bool enabled = true) => new() { Header = text, IsEnabled = enabled, Command = new TypingMenu.Relay(run) };
+        async void Copy(string text, string what)
+        {
+            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard && text.Length > 0)
+            {
+                await clipboard.SetTextAsync(text);
+                vm.ShowNotice($"{what} copied.");
+            }
+        }
+        menu.Items.Add(Item("Customer history", () => vm.OpenHistoryCommand.Execute(null)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("WhatsApp chat", vm.CustomerWhatsApp, vm.HasCustomerPhone));
+        menu.Items.Add(Item(vm.HasCustomerPhone ? $"Call  {vm.CustomerPhone}" : "Call", vm.CustomerCall, vm.HasCustomerPhone));
+        menu.Items.Add(Item("E-mail", vm.CustomerEmail, vm.HasCustomerEmail));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("Copy GSTIN", () => Copy(vm.BuyerGstin.Trim(), "GSTIN"), vm.HasCustomerGstin));
+        menu.Items.Add(Item("Copy address", () => Copy(string.Join(Environment.NewLine, new[] { vm.BuyerName, vm.BuyerAddress }.Where(t => t.Trim().Length > 0)), "Address")));
+        menu.Items.Add(Item("Open in Customers page", vm.OpenCustomerPage));
+        return menu;
+    }
+
+    /// <summary>The line opens for change with the cursor in its Disc. % or Delivery box.</summary>
+    private void OpenLineAt(QuotationEditorViewModel vm, QuotationLineViewModel line, string box)
+    {
+        vm.EditLineCommand.Execute(line);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (vm.InListEditing) FocusInline(box == "Delivery" ? "InlineDeliveryBox" : "InlineDiscountBox");
+            else if (box == "Delivery") { DeliveryBox.Focus(); DeliveryBox.SelectAll(); }
+            else OnFocusEntry("Discount");
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>Round 38 (PL-1): the small 🔗 after an item name.</summary>

@@ -195,6 +195,8 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
+    <!-- RM-2 (D): "Customer history" from a row's right-click menu -->
+    <ctl:CustomerHistoryCard Name="HistoryOverlay" DataContext="{Binding HistoryPanel}" IsVisible="{Binding IsOpen}" CardMargin="40,20,0,0" />
     </Panel>
   </DockPanel>
 </UserControl>

@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 45 shipped on "Do for mac and Android too" as version 0.9.115 (run 115 = workflow_dispatch; commit a563342; all tests passed on Linux and Windows; Windows, Mac and Android built — run 114 / 0.9.114 failed on Windows tests and must not be used). Built: the 16 items GS-2 … NW-1 (section 8). Nothing left on the list (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 46 built on "Do for mac and android too" (PR-1, SC-2, RM-1, RM-2, FB-1, CT-2, DT-1, UC-1; all tests passed on Linux; CI run pending — see the next handoff commit). On the list: nothing. SD-1 only previewed (LATER LIST). (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT
@@ -146,6 +146,21 @@ Where things usually are:
 
 7. STATE AT THE END OF ROUND 34
 --------------------------------
+Round 46 notes (where things are):
+  * SC-2 / RM-1 (1): App.axaml style TextBox ContextFlyout/ContextMenu = null; Controls/TypingMenu.cs (class handler on
+    right-click of every TextBox, installed in App.OnFrameworkInitializationCompleted): spelling suggestions (SpellCheck
+    no longer opens its own menu), Symbols, Change case, saved phrases (ClientConfig.SavedPhrases, "Edit my phrases…"),
+    today's date.
+  * RM-1 (2) / RM-2 (C): QuotationEditorView.axaml.cs BuildLineMenu / BuildCustomerMenu (right-click on a line, on the
+    customer's name). RM-2 (D): QuotationListView.BuildRowMenu. RM-2 (F): ShellView.BuildNavMenu, ShellViewModel
+    ApplyPins / TogglePin / OpenInNewWindow (ClientConfig.PinnedPages).
+  * CC-1 card is now Controls/CustomerHistoryCard.axaml with ViewModels/CustomerHistoryPanel.cs (editor HistoryPanel and
+    the lists' "Customer history").
+  * PR-1: ShellView.OnKeyDownUnhandled Ctrl+P → editor PrintShortcutCommand / list PrintSelectedCommand; after Approve
+    the editor view takes the focus. FB-1: Services/FocusKeeper.cs (attached in MainWindow). CT-2: SelectableTextBlock
+    in the LinesList row (style SelectableTextBlock.td), Ctrl+C toast "Copied: …". DT-1: ShowDeliveryBox always true.
+    UC-1: brushes UnsavedFillBrush / UnsavedEdgeBrush / UnsavedTextBrush (App.axaml theme dictionaries).
+
 Round 45 notes (where things are):
   * CR-1 typing line: Controls/CaretOverlay.cs (installed in App.OnFrameworkInitializationCompleted): a class handler on
     every TextBox's focus puts a 1.2 px accent Border in the AdornerLayer of its TextPresenter (as a layer child, so it does
@@ -484,6 +499,105 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      list, suggested products, quotation lines, Products card, PDF). A quotation with no pictured items prints exactly
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
+ SD-1 (user after Round 45: "Add a option to discount in subtotal in gear icon … appears in zoho and tally pdf, preview it"
+   → previews idea-SD1-subtotal-discount.png, idea-SD1-gear.png): ONLY PREVIEWED, the user has not said "Add" — not built.
+ TO BUILD ON THE NEXT "Do": (nothing yet)
+ (Below: the Round 46 items — BUILT in Round 46.)
+ PR-1 (user after Round 45: "ctrl p should print without clicking save, but approved ones with no unsaved changes"):
+   FOUND (headless test): right after Approve the keyboard is on nothing (no focused control), so the page's Ctrl+P
+   KeyBinding (QuotationEditorView.axaml KeyBinding → PrintShortcutCommand) never fires — the user had to click (Save …)
+   before Ctrl+P worked; after re-opening the quotation it prints the approved PDF straight away. Fix: Ctrl+P (⌘P) works
+   on the quotation page wherever the keyboard is, also on nothing: ShellView's window-wide key handler sends it to the
+   page's PrintShortcutCommand when the quotation page is shown and no pop-up / question is open; and after Approve the
+   keyboard goes back to the page (focus) so every page shortcut works at once. An approved quotation with no unsaved
+   changes prints its approved PDF directly (as designed: QuotationEditorViewModel.PrintShortcutAsync, IsFinal &&
+   !HasUnsavedChanges), no Save click; drafts / unsaved changes keep printing the DRAFT copy as now. Test: approve, then
+   Ctrl+P with nothing focused prints "TSQ… .pdf".
+   User then: "Also with quotation history n today quotations": the same on Today's Quotations and Quotation History (and the
+   other lists using QuotationListView: Drafts, Proformas, To follow up): their Ctrl+P is also only a KeyBinding on the
+   view (QuotationListView.axaml → PrintSelectedCommand), so it does nothing while the keyboard is on nothing (page just
+   opened, after a click on the background). ShellView's window-wide handler sends Ctrl+P to the list's
+   PrintSelectedCommand too: the chosen (highlighted) row prints straight away — approved = its approved PDF, a draft =
+   the DRAFT copy (as now); with no row chosen: "Click a quotation first." (as now). Test: open Today's / History, click
+   a row, focus nothing, Ctrl+P prints. PC/Mac app only; no server update.
+ SC-2 (user after Round 45: "Right clicking overlaps word correct menu and cut copy paste, so cut copy paste menu" → then
+   "Remove cut copy paste menu complete"): a right click on a red-underlined word (N12 spell check, Controls/SpellCheck.cs
+   OnPressed) opened our suggestions menu AND the text box's own Cut / Copy / Paste menu on top of each other. Fix: the
+   right-click Cut / Copy / Paste menu is REMOVED COMPLETELY from every text box in the PC/Mac app (TextBox ContextFlyout /
+   ContextMenu set to null by a global style in App.axaml; also number boxes, search boxes, the login boxes). A right
+   click on a marked word shows only our menu (suggestions, Add to dictionary, Ignore in this quotation, Fix all mistakes
+   in this box); a right click anywhere else in a box does nothing. Ctrl+X / Ctrl+C / Ctrl+V / Ctrl+A keep working (⌘ on a
+   Mac). Test: no ContextFlyout on text boxes; one menu on a marked word. PC/Mac app only; no server update.
+ RM-1 (user after Round 45: "Now suggest a best menu for right click with ur idea" → "Preview 1 and 2" → preview
+   idea-RM1-right-click-menus.png → "Add both"; ADDED — build as previewed; goes with SC-2 (no Cut / Copy / Paste)):
+   (1) RIGHT-CLICK IN A TYPING BOX (every TextBox of the PC/Mac app that is not read-only; the spell-check part only in
+   spell-checked boxes): on a red-underlined word first its suggestions (bold; a click replaces the word), "Add to
+   dictionary", "Ignore in this quotation" (as N12), then for every box:
+     • "Symbols ›" — a small panel "Click to insert": ° ± × Ø µm ₹ ≤ ≥ (inserted at the cursor, replacing a selection);
+     • "Change case ›" — UPPER CASE / Title Case / lower case of the selected text (greyed with nothing selected);
+     • "Insert a saved phrase ›" — the user's own list (start list: Brand: Mitutoyo, Make: Japan, MOQ: 1, Warranty:
+       1 year, Delivery: Ex-stock) + "Edit my phrases…" (a small window: one phrase per line); kept ON THIS PC
+       (ClientConfig, like the personal dictionary) — not shared, so no server change;
+     • "Insert today's date" (shows the date, dd-MMM-yyyy).
+   "Fix all mistakes in this box" stays in the spell-check part when the box has more than one mistake.
+   (2) RIGHT-CLICK ON AN ITEM LINE (quotation page items table, not on an approved quotation — there only "Open product
+   web page"): the line becomes the picked line, then "Change line (Enter)", "Copy line below (Ctrl+D)", "Move up
+   (Ctrl+↑)", "Move down (Ctrl+↓)", line, "Discount for this line…" and "Delivery for this line…" (open the line with
+   the cursor in Disc. % / Delivery), line, "Open product web page" (only when the item has a link), line, "Remove line
+   (Alt+D)" in red (with Undo, as Alt+D). Shortcut texts on the right in grey; ⌘ instead of Ctrl on a Mac.
+   Menus in the app's look (rounded, theme colours, soft shadow). Tests: each item does what it says. PC/Mac app only;
+   no server update.
+ RM-2 (user after Round 45: "Elsewhere right not in any box need different, suggest pls" → suggestions A–F → "Preview all" →
+   preview idea-RM2-right-click-elsewhere.png → "Add c d f"; ADDED — C, D and F only, build as previewed; A, B, E not
+   added): right-click menus outside the typing boxes, same look as RM-1 (rounded, theme colours, shortcut text in grey,
+   ⌘ on a Mac; items that cannot be used now are greyed):
+   C · ON THE CUSTOMER'S NAME (quotation page: the folded customer line's name, and the Customer box's label/name when the
+     header is open; only for a customer from Tally): "Customer history" (opens the CC-1 card), line, "WhatsApp chat"
+     (the customer's mobile / phone from the quotation or Tally, as the WhatsApp button does), "Call  <number>" (tel:
+     link; greyed when no number), "E-mail" (mailto: the buyer's e-mail; greyed when none), line, "Copy GSTIN" (greyed
+     when none), "Copy address", "Open in Customers page" (that customer chosen).
+   D · ON A ROW of Today's Quotations / Quotation History / Drafts / Proformas / To follow up (QuotationListView): the row
+     becomes the chosen one, then "Open (Enter)", "Print (Ctrl+P)", "Copy PDF" (approved only), "WhatsApp" (approved
+     only), line, "Duplicate", "Make proforma" (approved quotations, when proformas are on), "Mark Won / Lost ›" (Won /
+     Lost / Open; only when outcome tracking is on and approved), line, "Customer history" (the CC-1 card for that row's
+     customer, shown over the list). View-only users: Open, Print, Copy PDF, WhatsApp, Customer history only.
+   F · ON A PAGE IN THE SIDE MENU: "Open", "Open in a new window" (a second app window on that page, same sign-in), "Pin
+     to top of the menu" / "Unpin" (pinned pages shown first under a "Pinned" heading; kept on this PC).
+   Tests: each item does what it says. PC/Mac app only; no server update.
+ FB-1 (user after Round 45: "Enter a value in rate box, then switch tab to other app, then switched back, text is selected,
+   erases when a continuous value is entered"): BUG — after Alt+Tab (or a click) to another app and back, the box that had
+   the cursor (Rate, Qty, Disc. %, P&F, any text box) comes back with ALL its text selected, so the next key typed
+   replaces the value instead of continuing it. (Avalonia gives the focus back as a "keyboard" focus and its TextBox
+   selects everything then; the number boxes may also re-format the value when the window loses focus.) Fix (whole
+   PC/Mac app, every TextBox incl. the ones inside NumericUpDown / SearchPicker): when the app window is deactivated,
+   remember the focused box, its caret position and selection (and the text as typed); when the window is activated
+   again and the same box gets the focus back, put back exactly that caret / selection (no select-all) and keep the text
+   as it was typed (no re-format while the cursor is still in it). A Tab / Alt+letter into a box still selects its value
+   as now (only the return from another app changes). Test: type "1500" in Rate, deactivate + activate the window, type
+   "0" → "15000". PC/Mac app only; no server update.
+ CT-2 (user after Round 45: "Text should be copyable when a line is added preview" → preview idea-CT2-copy-line-text.png →
+   "Add ct 2"; ADDED — build as previewed): the text of an added line in the items table (QuotationEditorView LinesList
+   row template: item name, description lines, delivery chip text, quantity, rate, disc. %, amount) becomes selectable
+   (SelectableTextBlock, same font / italics / colours; selection in the theme accent at ~30 %): drag over it or
+   double-click a word, then Ctrl+C (⌘C) copies it and a corner message says "Copied: <text>" (shortened when long).
+   No right-click Cut / Copy menu (SC-2). The row keeps working as now: a single click still picks the line, the ⠿ grip
+   still drags it, Enter / a double-click on empty space in the row still opens it for change, the 🔗 link still opens
+   the web page; a click that starts a text selection does not start dragging the line. Also on approved quotations.
+   Test: select a description line, Ctrl+C → clipboard text + message. PC/Mac app only; no server update.
+ DT-1 (user after Round 45: "Find any unnecessary option or settings" → suggestion 4 → "Add 4"): My Settings → "Delivery time
+   on items (this PC)" On / Off (ClientConfig.DeliveryTimeOnItems, QuotationEditorViewModel.ShowDeliveryBox) is REMOVED:
+   the Delivery box next to Description (and in a line changed in the list, IE-1), the gear's "Same delivery on all
+   lines" and the delivery chip on the lines are ALWAYS there for everyone. Empty Delivery = "(none)" = nothing printed
+   (as now); lines with a delivery keep printing it on the PDF under the item (Round 35, 1A). The old saved value on each
+   PC is ignored. Tests that turn the switch on/off updated. PC/Mac app only; no server update.
+ UC-1 (user after Round 45: "Also unsaved looks non readable, make it red and readable"): the "Unsaved" chip in the
+   quotation heading (QuotationEditorView UnsavedChip, DocumentStyles Border.statuschip.unsaved: orange dot #E8890C,
+   dark-orange text #B54708, 12 px on a white pill) becomes RED and easier to read: light red pill (#FDECEC, a thin
+   #F5C2C2 edge), red dot and text #C62828, text 13 px SemiBold → Bold; on dark themes (Forest & Gold, Midnight Stars,
+   Eid / Diwali) a deeper red pill (#4A1616) with light red text (#FF8A80) so it stays readable; Tally theme square as
+   its other chips. Only the look changes (still shown exactly when there are unsaved changes). PC/Mac app only; no server
+   update.
+ (Below: the Round 45 items — BUILT in Round 45.)
  GS-2 (user after Round 44: "Search icon 🔍 is messed up and low quality"): the Round 44 (GS-1) search icon in the top
    search box (ShellView GlobalSearchIcon) is one Path "M10.5,4 A6.5,6.5 0 1 1 10.49,4 Z M15.5,15.5 L20,20" squeezed by
    Stretch="Uniform" into 15x15 with a 1.8 stroke at 60 % opacity: the almost-closed arc + Z leaves a nick in the ring,

@@ -152,7 +152,7 @@ public class Round45UiTests
         Assert.True(editor.IsHistoryOpen);
         Assert.NotNull(editor.History);
         Assert.Equal(0, editor.History!.Quotations);
-        Assert.True(view.FindControl<Border>("HistoryCard")!.IsEffectivelyVisible);
+        Assert.True(view.FindControl<Quotation.Desktop.Controls.CustomerHistoryCard>("HistoryOverlay")!.IsEffectivelyVisible);
         Press(ctx.Window, Key.Escape);
         await Pump();
         Assert.False(editor.IsHistoryOpen);

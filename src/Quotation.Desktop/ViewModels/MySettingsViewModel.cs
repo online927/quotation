@@ -340,27 +340,6 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
         _ => "Soft blue",
     };
 
-    /// <summary>Delivery time on items (this PC, Round 35): the Delivery box next to Description. Off at first.</summary>
-    public bool DeliveryTimeOnItems
-    {
-        get => _session.Config.DeliveryTimeOnItems;
-        set
-        {
-            if (value == _session.Config.DeliveryTimeOnItems) return;
-            _session.Config.DeliveryTimeOnItems = value;
-            try
-            {
-                _session.Config.Save();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Kept for this session; only this PC's choice.
-            }
-            OnPropertyChanged();
-            InfoMessage = value ? "Delivery box on: new quotation screens show it next to Description." : "Delivery box off.";
-        }
-    }
-
     /// <summary>Round 39 (IE-1): "Editing a line (this PC)": in the list itself, or in the boxes below (the old way).</summary>
     public bool EditLineInList
     {

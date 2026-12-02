@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 47 (SD-1, discount on subtotal) built on "Add sd 1 to the list and do only for windows" (Windows only; all tests passed on Linux; CI run pending — see the next handoff commit). Round 46 shipped as 0.9.119 (Windows, Mac, Android). On the list: nothing. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 47 (SD-1, discount on subtotal) shipped on "Add sd 1 to the list and do only for windows" as version 0.9.121 (run 121 = workflow_dispatch; commit aa89366; all tests passed on Linux and Windows; Windows only — Mac and Android not built, last ones are 0.9.119). On the list: nothing. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT

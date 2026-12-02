@@ -100,6 +100,14 @@ public sealed class PdfQuotationRenderer(ILogger<PdfQuotationRenderer> log, Prod
         // As in Tally: one line per tax ledger (SGST, CGST or IGST), then the round off ("Less :" when negative).
         // A "Without GST" quotation has no tax lines and says so on the packing & forwarding line.
         var summary = new List<PdfSummaryRow>();
+        // SD-1: the discount on the subtotal first ("Less : Discount (5%)"), then the value after it.
+        if (calc.SubtotalDiscount != 0)
+        {
+            var label = q.SubtotalDiscountPercent is { } dp && dp > 0
+                ? $"Discount ({dp.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%)"
+                : "Discount";
+            summary.Add(new PdfSummaryRow(label, "", -calc.SubtotalDiscount, Less: true, ThenSubtotal: calc.Subtotal - calc.SubtotalDiscount));
+        }
         if (calc.PackingForwarding != 0)
             summary.Add(new PdfSummaryRow(q.WithoutGst ? "Packing & Forwarding - Without GST" : "Packing & Forwarding", "", calc.PackingForwarding));
         foreach (var name in new[] { "SGST", "CGST", "IGST" })

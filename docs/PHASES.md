@@ -1216,3 +1216,13 @@ from the server. Phone: uninstall the old app first.
 
 Server update needed: NO (only the PC / Mac app changed). Tally is not touched. Mac: updates from the server. Phone:
 uninstall the old app first.
+
+### Round 47 (Windows only)
+
+1. Discount on subtotal (SD-1): the gear next to the date has a "Discount on subtotal" box: 5% = 5 % off the subtotal,
+   500 = ₹500 off, 0 removes it. The Totals card shows the discount and the value after it; GST is worked out on the
+   value after the discount. Printed on the Tally PDF ("Less : Discount (5%)") and the Zoho PDF ("Discount (5%)").
+   Saved with the quotation; Duplicate and proforma keep it.
+
+Server update needed: YES (the totals and both PDFs are made on the server, and the database gets two new columns —
+added by itself when the server starts). Tally is not touched. Mac and phone were not built this time.

@@ -62,6 +62,10 @@ public sealed class SaveQuotationRequest
     public string TermsAndConditions { get; set; } = "";
     public decimal PackingForwarding { get; set; }
     public decimal? PackingForwardingPercent { get; set; }
+    /// <summary>SD-1: discount on the subtotal in rupees (when no percent is given).</summary>
+    public decimal SubtotalDiscount { get; set; }
+    /// <summary>SD-1: discount on the subtotal in percent.</summary>
+    public decimal? SubtotalDiscountPercent { get; set; }
     public string PreparedBy { get; set; } = "";
     public string VerifiedBy { get; set; } = "";
     /// <summary>"Without GST" (0 % on all lines and P&amp;F, no tax lines). Set on create; the document keeps it.</summary>
@@ -117,6 +121,10 @@ public sealed class QuotationDto
     public string TermsAndConditions { get; set; } = "";
     public decimal PackingForwarding { get; set; }
     public decimal? PackingForwardingPercent { get; set; }
+    /// <summary>SD-1: discount on the subtotal in rupees (when no percent is given).</summary>
+    public decimal SubtotalDiscount { get; set; }
+    /// <summary>SD-1: discount on the subtotal in percent.</summary>
+    public decimal? SubtotalDiscountPercent { get; set; }
     public string PreparedBy { get; set; } = "";
     public string VerifiedBy { get; set; } = "";
     public bool WithoutGst { get; set; }

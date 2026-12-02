@@ -148,6 +148,11 @@ public sealed class ModernPdfRenderer
     private static List<(string Label, string Value, bool Bold)> Totals(QuotationDocument doc)
     {
         var rows = new List<(string, string, bool)> { ("Sub Total", Money(doc.Subtotal), false) };
+        // SD-1: the discount on the subtotal, right under it
+        foreach (var s in doc.SummaryRows.Where(s => s.ThenSubtotal is not null))
+        {
+            rows.Add((s.Label, "(-)" + Money(Math.Abs(s.Amount)), false));
+        }
         foreach (var s in doc.SummaryRows.Where(s => s.Label.StartsWith("Packing", StringComparison.OrdinalIgnoreCase)))
         {
             rows.Add((s.Label, Money(s.Amount), false));

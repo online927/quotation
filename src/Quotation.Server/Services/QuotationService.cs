@@ -719,6 +719,8 @@ public sealed class QuotationService(
         q.VerifiedBy = Trim(r.VerifiedBy, 100);
         q.PackingForwardingPercent = r.PackingForwardingPercent is > 0 ? r.PackingForwardingPercent : null;
         q.PackingForwarding = r.PackingForwarding;
+        q.SubtotalDiscountPercent = r.SubtotalDiscountPercent is > 0 ? Math.Min(r.SubtotalDiscountPercent.Value, 100m) : null;
+        q.SubtotalDiscount = q.SubtotalDiscountPercent is null ? Math.Max(r.SubtotalDiscount, 0) : 0;
         if (r.GstByBuyer is { } byBuyer) q.GstByBuyer = byBuyer;
         // The GST presentation in force when the quotation is saved; reprints use the same, so totals never change.
         q.TaxPresentation = settings.Quotation.TaxPresentation;
@@ -836,7 +838,8 @@ public sealed class QuotationService(
         var interState = PlaceOfSupply.IsInterState(companyStateCode, placeOfSupply);
         return new CalcInput(
             q.Lines.OrderBy(l => l.LineNo).Select(l => new CalcLine(l.Quantity, l.Rate, l.DiscountPercent, l.GstRate ?? 0, l.Unit)).ToList(),
-            q.PackingForwarding, usePercent ? q.PackingForwardingPercent : null, q.TaxPresentation, q.RoundOffTotal, interState, q.WithoutGst);
+            q.PackingForwarding, usePercent ? q.PackingForwardingPercent : null, q.TaxPresentation, q.RoundOffTotal, interState, q.WithoutGst,
+            q.SubtotalDiscount, usePercent ? q.SubtotalDiscountPercent : null);
     }
 
     /// <summary>
@@ -869,6 +872,7 @@ public sealed class QuotationService(
         for (var i = 0; i < ordered.Count; i++) ordered[i].Amount = result.LineAmounts[i];
         q.Subtotal = result.Subtotal;
         q.PackingForwarding = result.PackingForwarding;
+        q.SubtotalDiscount = result.SubtotalDiscount;
         q.TaxTotal = result.TaxTotal;
         q.RoundOff = result.RoundOff;
         q.GrandTotal = result.GrandTotal;
@@ -995,6 +999,8 @@ public sealed class QuotationService(
         TermsAndConditions = q.TermsAndConditions,
         PackingForwarding = q.PackingForwarding,
         PackingForwardingPercent = q.PackingForwardingPercent,
+        SubtotalDiscount = q.SubtotalDiscount,
+        SubtotalDiscountPercent = q.SubtotalDiscountPercent,
         PreparedBy = q.PreparedBy,
         VerifiedBy = q.VerifiedBy,
         WithoutGst = q.WithoutGst,
@@ -1053,6 +1059,8 @@ public sealed class QuotationService(
             TermsAndConditions = q.TermsAndConditions,
             PackingForwarding = q.PackingForwarding,
             PackingForwardingPercent = q.PackingForwardingPercent,
+            SubtotalDiscount = q.SubtotalDiscount,
+            SubtotalDiscountPercent = q.SubtotalDiscountPercent,
             PreparedBy = q.PreparedBy,
             VerifiedBy = q.VerifiedBy,
             WithoutGst = q.WithoutGst,

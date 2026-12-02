@@ -175,6 +175,10 @@ public class QuotationHeader
 
     public decimal PackingForwarding { get; set; }
     public decimal? PackingForwardingPercent { get; set; }
+    /// <summary>SD-1: discount on the subtotal in rupees (worked out from the percent when one is given).</summary>
+    public decimal SubtotalDiscount { get; set; }
+    /// <summary>SD-1: discount on the subtotal in percent; null = an amount (or none).</summary>
+    public decimal? SubtotalDiscountPercent { get; set; }
     public decimal Subtotal { get; set; }
     public decimal TaxTotal { get; set; }
     public decimal RoundOff { get; set; }

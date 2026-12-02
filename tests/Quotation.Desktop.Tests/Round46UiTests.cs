@@ -22,7 +22,7 @@ namespace Quotation.Desktop.Tests;
 /// </summary>
 public class Round46UiTests
 {
-    private sealed class Ctx : IDisposable
+    internal sealed class Ctx : IDisposable
     {
         public required TestServer Server;
         public required AppSession Session;
@@ -37,7 +37,7 @@ public class Round46UiTests
         }
     }
 
-    private static async Task<Ctx> SetupAsync()
+    internal static async Task<Ctx> SetupAsync()
     {
         var server = new TestServer(products: 100, customers: 60, today: DateOnly.FromDateTime(DateTime.Today));
         var config = new ClientConfig { FilePath = Path.Combine(server.DataDirectory, "c.json") };
@@ -53,7 +53,7 @@ public class Round46UiTests
         return new Ctx { Server = server, Session = session, Window = window, Shell = shell };
     }
 
-    private static async Task<(QuotationEditorViewModel Editor, QuotationEditorView View)> NewWithLineAsync(Ctx ctx)
+    internal static async Task<(QuotationEditorViewModel Editor, QuotationEditorView View)> NewWithLineAsync(Ctx ctx)
     {
         ctx.Shell.Navigate("new");
         await UiHelpers.WaitUntil(() => ctx.Shell.CurrentPage is QuotationEditorViewModel e && e.NumberText.Contains("provisional"));

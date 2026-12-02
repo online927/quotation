@@ -40,7 +40,11 @@ public sealed record PdfLine(
 /// Additional ledger-style rows printed after the items (P&amp;F, taxes, round off). <paramref name="Less"/> prints
 /// "Less :" and the amount as "(-)0.08", as Tally does for a negative round off.
 /// </summary>
-public sealed record PdfSummaryRow(string Label, string RateText, decimal Amount, bool Less = false);
+/// <summary>
+/// A line under the items (packing &amp; forwarding, a tax, the round off …). <paramref name="ThenSubtotal"/> (SD-1, the
+/// discount on the subtotal): the Tally layout prints a short rule and this value (the value after the discount) under it.
+/// </summary>
+public sealed record PdfSummaryRow(string Label, string RateText, decimal Amount, bool Less = false, decimal? ThenSubtotal = null);
 
 /// <summary>One tax line by rate, e.g. IGST at 18 % (the "Modern" layout prints "IGST18 (18%)").</summary>
 public sealed record PdfTaxLine(string Name, decimal RatePercent, decimal Amount);

@@ -13,7 +13,11 @@ public sealed record CalcInput(
     /// <summary>True when the buyer's place of supply is in another state (IGST instead of CGST+SGST).</summary>
     bool InterState = false,
     /// <summary>"Without GST" quotation (e.g. for SEZ buyers): 0 % on every line and on P&amp;F, no tax lines.</summary>
-    bool WithoutGst = false);
+    bool WithoutGst = false,
+    /// <summary>SD-1: a discount on the subtotal in rupees (used when no percent is given).</summary>
+    decimal SubtotalDiscountAmount = 0,
+    /// <summary>SD-1: a discount on the subtotal in percent.</summary>
+    decimal? SubtotalDiscountPercent = null);
 
 public sealed record TaxLine(string Name, decimal RatePercent, decimal TaxableValue, decimal Amount);
 
@@ -27,7 +31,11 @@ public sealed record CalcResult(
     decimal RoundOff,
     decimal GrandTotal,
     decimal TotalQuantity,
-    string TotalQuantityUnit);
+    string TotalQuantityUnit)
+{
+    /// <summary>SD-1: the discount on the subtotal in rupees (0 when none); the taxable value is after it.</summary>
+    public decimal SubtotalDiscount { get; init; }
+}
 
 /// <summary>
 /// Deterministic quotation arithmetic (never delegated to AI). Amounts are rounded to paise with
@@ -50,10 +58,17 @@ public static class QuotationCalculator
         var amounts = input.Lines.Select(l => LineAmount(l.Quantity, l.Rate, l.DiscountPercent)).ToList();
         var subtotal = amounts.Sum();
 
+        // SD-1: the discount on the subtotal (never more than the subtotal); GST is on the value after it, as in Tally.
+        var discount = input.SubtotalDiscountPercent is { } dp && dp > 0
+            ? Round2(subtotal * Math.Min(dp, 100m) / 100m)
+            : Round2(Math.Max(input.SubtotalDiscountAmount, 0));
+        discount = Math.Min(discount, Math.Max(subtotal, 0));
+        var afterDiscount = subtotal - discount;
+
         var pf = input.PackingForwardingPercent is { } pct && pct > 0
-            ? Round2(subtotal * pct / 100m)
+            ? Round2(afterDiscount * pct / 100m)
             : Round2(input.PackingForwardingAmount);
-        var taxable = subtotal + pf;
+        var taxable = afterDiscount + pf;
 
         var taxes = new List<TaxLine>();
         if (input.TaxPresentation == TaxPresentation.ComputeTax && !input.WithoutGst && input.Lines.Count > 0)
@@ -65,12 +80,14 @@ public static class QuotationCalculator
                 .Select(g => (Rate: g.Key, Value: g.Sum(x => x.Amount)))
                 .OrderBy(x => x.Rate)
                 .ToList();
+            // The discount on the subtotal is shared out the same way (taken off each rate's value).
+            var adjust = pf - discount;
             var pfAllocated = 0m;
             for (var i = 0; i < byRate.Count; i++)
             {
                 var share = i == byRate.Count - 1
-                    ? pf - pfAllocated
-                    : subtotal == 0 ? 0 : Round2(pf * byRate[i].Value / subtotal);
+                    ? adjust - pfAllocated
+                    : subtotal == 0 ? 0 : Round2(adjust * byRate[i].Value / subtotal);
                 pfAllocated += share;
                 var value = byRate[i].Value + share;
                 var rate = byRate[i].Rate;
@@ -102,6 +119,9 @@ public static class QuotationCalculator
             grand - beforeRound,
             grand,
             input.Lines.Sum(l => l.Quantity),
-            units.Count == 1 ? units[0] : "");
+            units.Count == 1 ? units[0] : "")
+        {
+            SubtotalDiscount = discount,
+        };
     }
 }

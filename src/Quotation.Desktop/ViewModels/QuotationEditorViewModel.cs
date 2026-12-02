@@ -153,6 +153,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             PaymentTerms = r.PaymentTerms, OtherReferences = r.OtherReferences, Destination = r.Destination, TermsOfDelivery = r.TermsOfDelivery,
             DeliveryNote = r.DeliveryNote, DispatchDocNo = r.DispatchDocNo, DeliveryNoteDate = r.DeliveryNoteDate, Remarks = r.Remarks,
             TermsAndConditions = r.TermsAndConditions, PackingForwarding = r.PackingForwarding, PackingForwardingPercent = r.PackingForwardingPercent,
+            SubtotalDiscount = r.SubtotalDiscount, SubtotalDiscountPercent = r.SubtotalDiscountPercent,
             PreparedBy = r.PreparedBy, VerifiedBy = r.VerifiedBy, WithoutGst = r.WithoutGst, GstByBuyer = r.GstByBuyer ?? true, Lines = r.Lines,
             Currency = r.Currency ?? "", ExchangeRate = r.ExchangeRate,
             HasPdf = HasPdf, PdfError = PdfError, DataFreshnessWarning = DataWarning, EditableUntil = EditableUntil ?? default,
@@ -966,6 +967,55 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         }, 12);
     }
 
+    // ------------------------------------------------------------------ SD-1: discount on the subtotal
+
+    /// <summary>SD-1: discount on the subtotal in rupees (when no percent).</summary>
+    [ObservableProperty] private decimal _subtotalDiscount;
+    /// <summary>SD-1: discount on the subtotal in percent.</summary>
+    [ObservableProperty] private decimal? _subtotalDiscountPercent;
+    /// <summary>SD-1: the box in the gear next to the date: "5%" or "500".</summary>
+    [ObservableProperty] private string _subtotalDiscountText = "";
+
+    public bool HasSubtotalDiscount => Totals is { SubtotalDiscount: > 0 };
+    public string SubtotalDiscountAmountText => HasSubtotalDiscount ? "−" + IndianFormat.Amount(Totals!.SubtotalDiscount) : "";
+    /// <summary>"5%" next to the word Discount (empty for an amount).</summary>
+    public string SubtotalDiscountBadge => SubtotalDiscountPercent is { } p && p > 0 ? p.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%" : "";
+    public string TaxableText => IndianFormat.Amount((Totals?.Subtotal ?? 0) - (Totals?.SubtotalDiscount ?? 0));
+
+    private string DiscountBoxText() =>
+        SubtotalDiscountPercent is { } p && p > 0 ? p.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%"
+        : SubtotalDiscount > 0 ? SubtotalDiscount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "";
+
+    /// <summary>
+    /// SD-1: the gear next to the date → "Discount on subtotal": "5%" = 5 % off the subtotal, "500" = ₹500 off, 0 or empty
+    /// removes it. GST is worked out on the value after it; it prints on the PDF (Tally and Zoho layouts).
+    /// </summary>
+    [RelayCommand]
+    private void ApplySubtotalDiscount()
+    {
+        if (!CanEditContent) return;
+        var text = (SubtotalDiscountText ?? "").Trim();
+        (decimal Value, bool Percent) typed = text.Length == 0 ? (0, false) : ParseRaise(text) ?? (-1, false);
+        if (typed.Value < 0 || (typed.Percent && typed.Value > 100))
+        {
+            _navigator.Toast("Type 5% for 5 % off the subtotal, or 500 for ₹500 off (0 removes it).");
+            return;
+        }
+        var subtotal = Totals?.Subtotal ?? 0;
+        if (!typed.Percent && typed.Value > 0 && subtotal > 0 && typed.Value > subtotal)
+        {
+            _navigator.Toast("The discount can't be more than the subtotal.");
+            return;
+        }
+        SubtotalDiscountPercent = typed.Percent && typed.Value > 0 ? typed.Value : null;
+        SubtotalDiscount = typed.Percent ? 0 : Math.Round(typed.Value, 2, MidpointRounding.AwayFromZero);
+        SubtotalDiscountText = DiscountBoxText();
+        RecalculateTotals();
+        _navigator.Toast(HasSubtotalDiscount
+            ? $"Discount on subtotal: {(SubtotalDiscountBadge.Length > 0 ? SubtotalDiscountBadge + " = " : "")}₹{IndianFormat.Amount(Totals!.SubtotalDiscount)}."
+            : "Discount on subtotal removed.");
+    }
+
     /// <summary>Gear (Round 36): what is typed for "Raise all rates by": "50" (rupees) or "5%" (percent); a minus lowers.</summary>
     [ObservableProperty] private string _raiseRatesText = "";
 
@@ -1489,6 +1539,9 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         VerifiedBy = q.VerifiedBy;
         PackingForwarding = q.PackingForwardingPercent is > 0 || q.PackingForwarding == 0 ? null : q.PackingForwarding;
         PackingForwardingPercent = q.PackingForwardingPercent;
+        SubtotalDiscountPercent = q.SubtotalDiscountPercent is > 0 ? q.SubtotalDiscountPercent : null;
+        SubtotalDiscount = SubtotalDiscountPercent is null ? q.SubtotalDiscount : 0;
+        SubtotalDiscountText = DiscountBoxText();
         HasPdf = q.HasPdf;
         PdfError = q.PdfError;
         DataWarning = q.DataFreshnessWarning;
@@ -1635,7 +1688,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
                 or nameof(TermsAndConditions) or nameof(PreparedBy) or nameof(VerifiedBy):
                 MarkDirty();
                 break;
-            case nameof(PackingForwarding) or nameof(PackingForwardingPercent) or nameof(ConsigneeStateCode) or nameof(ConsigneeSameAsBuyer)
+            case nameof(PackingForwarding) or nameof(PackingForwardingPercent) or nameof(SubtotalDiscount) or nameof(SubtotalDiscountPercent)
+                or nameof(ConsigneeStateCode) or nameof(ConsigneeSameAsBuyer)
                 or nameof(GstByBuyer):
                 MarkDirty();
                 RecalculateTotals();
@@ -2540,13 +2594,19 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             _settings.Quotation.TaxPresentation,
             _settings.Quotation.RoundOffTotal,
             company.Length > 0 && pos.Length > 0 && company != pos,
-            WithoutGst));
+            WithoutGst,
+            SubtotalDiscount,
+            SubtotalDiscountPercent));
     }
 
     partial void OnTotalsChanged(CalcResult? value)
     {
         OnPropertyChanged(nameof(SubtotalText));
         OnPropertyChanged(nameof(PackingText));
+        OnPropertyChanged(nameof(HasSubtotalDiscount));
+        OnPropertyChanged(nameof(SubtotalDiscountAmountText));
+        OnPropertyChanged(nameof(SubtotalDiscountBadge));
+        OnPropertyChanged(nameof(TaxableText));
         OnPropertyChanged(nameof(TaxText));
         OnPropertyChanged(nameof(RoundOffText));
         OnPropertyChanged(nameof(GrandTotalText));
@@ -2587,6 +2647,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         TermsAndConditions = TermsAndConditions,
         PackingForwarding = PackingForwarding ?? 0,
         PackingForwardingPercent = PackingForwardingPercent,
+        SubtotalDiscount = SubtotalDiscountPercent is null ? SubtotalDiscount : 0,
+        SubtotalDiscountPercent = SubtotalDiscountPercent,
         PreparedBy = PreparedBy,
         VerifiedBy = VerifiedBy,
         WithoutGst = WithoutGst,

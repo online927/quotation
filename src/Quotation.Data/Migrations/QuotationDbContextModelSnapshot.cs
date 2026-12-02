@@ -908,6 +908,12 @@ namespace Quotation.Data.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("SubtotalDiscount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("SubtotalDiscountPercent")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("TaxPresentation")
                         .HasColumnType("INTEGER");
 

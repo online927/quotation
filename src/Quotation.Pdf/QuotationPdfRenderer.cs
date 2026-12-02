@@ -622,11 +622,13 @@ public sealed class QuotationPdfRenderer
 
     // As in Tally: packing & forwarding, taxes and round off follow the last item after one blank line; the subtotal
     // (with a short rule above it) is printed only when there is more than one item.
-    private static bool ShowsSubtotal(QuotationDocument doc) => doc.Lines.Count > 1;
+    // SD-1: with a discount on the subtotal the subtotal is always printed (the discount is taken off it).
+    private static bool ShowsSubtotal(QuotationDocument doc) => doc.Lines.Count > 1 || doc.SummaryRows.Any(s => s.ThenSubtotal is not null);
 
     private double SummaryHeight(QuotationDocument doc) =>
         doc.SummaryRows.Count == 0 ? 0
-            : LineHeight(_text) + (ShowsSubtotal(doc) ? 2 + LineHeight(_text) : 0) + doc.SummaryRows.Count * (LineHeight(_boldItalic) + 1) + Pad;
+            : LineHeight(_text) + (ShowsSubtotal(doc) ? 2 + LineHeight(_text) : 0) + doc.SummaryRows.Count * (LineHeight(_boldItalic) + 1)
+              + doc.SummaryRows.Count(s => s.ThenSubtotal is not null) * (2 + LineHeight(_text)) + Pad;
 
     private double DrawSummary(XGraphics g, QuotationDocument doc, double top)
     {
@@ -647,6 +649,14 @@ public sealed class QuotationPdfRenderer
             DrawCell(g, s.RateText, _text, ColRate, y);
             DrawFitted(g, s.Less ? "(-)" + IndianFormat.Amount(Math.Abs(s.Amount)) : IndianFormat.Amount(s.Amount), _bold, ColAmount, y);
             y += LineHeight(_boldItalic) + 1;
+            if (s.ThenSubtotal is { } after)
+            {
+                y += 2;
+                var amountX = _colX[ColAmount];
+                g.DrawLine(Pen(0.5), amountX + 8, y, amountX + _colW[ColAmount] - Pad, y);
+                DrawFitted(g, IndianFormat.Amount(after), _text, ColAmount, y + 1);
+                y += LineHeight(_text);
+            }
         }
         return top + SummaryHeight(doc);
     }

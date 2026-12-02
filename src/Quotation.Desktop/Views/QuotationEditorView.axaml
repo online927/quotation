@@ -113,6 +113,24 @@
                   <ToggleSwitch Name="AttachCataloguesSwitch" Grid.Column="1" Classes="bare" IsChecked="{Binding AttachCataloguesMine}" />
                 </Grid>
               </Border>
+              <!-- SD-1: a discount on the subtotal: "5%" or "500"; 0 removes it (GST on the value after it) -->
+              <Border Classes="menusep" />
+              <StackPanel Margin="10,6,10,4" Spacing="6">
+                <TextBlock Text="Discount on subtotal" FontWeight="SemiBold" />
+                <Grid ColumnDefinitions="90,Auto,*">
+                  <TextBox Name="SubtotalDiscountBox" Text="{Binding SubtotalDiscountText}" HorizontalContentAlignment="Right" Watermark="5% or 500"
+                           IsEnabled="{Binding CanEditContent}" ToolTip.Tip="5% = 5 % off the subtotal, 500 = ₹500 off; 0 removes it.">
+                    <TextBox.KeyBindings>
+                      <KeyBinding Gesture="Enter" Command="{Binding ApplySubtotalDiscountCommand}" />
+                    </TextBox.KeyBindings>
+                  </TextBox>
+                  <Button Name="SubtotalDiscountButton" Grid.Column="2" Classes="primary" HorizontalAlignment="Right"
+                          ctl:ButtonIcon.Kind="check" Content="Apply" Command="{Binding ApplySubtotalDiscountCommand}"
+                          IsEnabled="{Binding CanEditContent}" />
+                </Grid>
+                <TextBlock Text="5% = 5 % off the subtotal · 500 = ₹500 off · 0 removes it" FontSize="{DynamicResource FontSmall}"
+                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+              </StackPanel>
             </StackPanel>
           </Flyout>
         </Button.Flyout>
@@ -980,6 +998,20 @@
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="Subtotal" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="{Binding SubtotalText}" VerticalAlignment="Center" />
+              </Grid>
+              <!-- SD-1: the discount on the subtotal (only when one is given) and the value after it -->
+              <Grid Name="SubtotalDiscountRow" ColumnDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding HasSubtotalDiscount}">
+                <TextBlock Text="Discount" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Classes="pill" Margin="8,0,0,0" Padding="7,1" VerticalAlignment="Center"
+                        IsVisible="{Binding SubtotalDiscountBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding SubtotalDiscountBadge}" FontSize="{DynamicResource FontSmall}" />
+                </Border>
+                <TextBlock Grid.Column="3" Name="SubtotalDiscountAmount" Text="{Binding SubtotalDiscountAmountText}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource BadBrush}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasSubtotalDiscount}">
+                <TextBlock Text="Taxable value" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding TaxableText}" VerticalAlignment="Center" />
               </Grid>
               <!-- The label takes the room that is left (it wraps rather than run into the box); "Without GST" in small under it -->
               <Grid ColumnDefinitions="*,Auto,Auto">

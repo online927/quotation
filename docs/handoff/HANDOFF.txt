@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 46 built on "Do for mac and android too" (PR-1, SC-2, RM-1, RM-2, FB-1, CT-2, DT-1, UC-1; all tests passed on Linux; CI run pending — see the next handoff commit). On the list: nothing. SD-1 only previewed (LATER LIST). (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 46 shipped on "Do for mac and android too" as version 0.9.119 (run 119 = workflow_dispatch; commit c874d2c; all tests passed on Linux and Windows; Windows, Mac and Android built). Built: PR-1, SC-2, RM-1, RM-2, FB-1, CT-2, DT-1, UC-1 (section 8). On the list: nothing. SD-1 only previewed (LATER LIST). (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT

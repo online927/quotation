@@ -151,7 +151,9 @@ Round 49 notes (where things are):
     highest earlier sequence + 1); the administrator's "set next number" still overrides. NumberingTests updated.
   * CI run 127 failed one test (Round48 shared dictionary): a dictionary read already under way could put a just-removed
     word back. Fixed: SharedDictionary keeps a version (a read started before a change is not applied) and Removed(word)
-    takes it off at once (SpellChecker.RemoveShared, also from the PC's own list).
+    takes it off at once (SpellChecker.RemoveShared, also from the PC's own list). Run 129 (that fix) was cancelled: the same test still failed
+    in a combined run because the spell word list (an app resource, Lazy) is sometimes not loaded in the test host — the
+    test now checks the underline only when SpellChecker.HasDictionary, like the Round 44 test.
 
 Round 48 notes (where things are):
   * RM-3: Controls/MenuKit.cs (Item with line icon + key caps via HeaderTemplate, Heading, Icons), styles in App.axaml

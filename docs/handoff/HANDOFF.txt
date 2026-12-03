@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 49 (NS-1, numbers continue in a new financial year) built on "Do for mac and android too" (all tests passed on Linux; CI run pending — see the next handoff commit). Round 48 shipped as 0.9.124. On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 49 (NS-1, numbers continue in a new financial year; shared-dictionary fix) shipped on "Do for mac and android too" as version 0.9.131 (run 131 = workflow_dispatch; commit 728a199; all tests passed on Linux and Windows; Windows, Mac and Android built — run 127 failed one test and run 129 was cancelled, do not use them). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT

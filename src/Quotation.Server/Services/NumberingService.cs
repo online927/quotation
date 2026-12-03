@@ -118,7 +118,7 @@ public sealed class NumberingService(SettingsService settings)
             {
                 SeriesKey = key,
                 FinancialYearStart = fy.StartYear,
-                NextSequence = StartOf(type),
+                NextSequence = await ContinuedFromEarlierYearAsync(db, fy, type, key, ct) ?? StartOf(type),
             };
             if (track) db.NumberSeries.Add(series);
         }
@@ -131,6 +131,22 @@ public sealed class NumberingService(SettingsService settings)
             number = QuotationNumberFormatter.Format(pattern, fy, sequence);
         }
         return (series, sequence, number);
+    }
+
+    /// <summary>
+    /// NS-1 (Round 49): a new financial year does not start again at 1: it continues the count of the year before
+    /// (TSQ2627-312 → TSQ2728-313); only the year part changes. Null when there is no earlier year (then the start number).
+    /// </summary>
+    private static async Task<int?> ContinuedFromEarlierYearAsync(QuotationDbContext db, FinancialYear fy, DocumentType type, string key,
+        CancellationToken ct)
+    {
+        var earlierSeries = await db.NumberSeries.Where(s => s.SeriesKey == key && s.FinancialYearStart < fy.StartYear)
+            .MaxAsync(s => (int?)s.NextSequence, ct);
+        var earlierUsed = await db.Quotations.IgnoreQueryFilters()
+            .Where(q => q.FinancialYearStart != null && q.FinancialYearStart < fy.StartYear && q.DocType == type)
+            .MaxAsync(q => q.Sequence, ct);
+        if (earlierSeries is null && earlierUsed is null) return null;
+        return Math.Max(earlierSeries ?? 1, (earlierUsed ?? 0) + 1);
     }
 
     // Deleted quotations that kept their number still hold it (IgnoreQueryFilters), so it is never issued twice.

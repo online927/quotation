@@ -87,8 +87,9 @@ public class NumberingTests : QuotationTestBase
     }
 
     [Fact]
-    public async Task Financial_year_transition_starts_a_new_series()
+    public async Task Financial_year_transition_changes_the_year_and_continues_the_count()
     {
+        // NS-1 (Round 49): the year part follows Tally's active year; the number does not start again at 1.
         await Api.CreateQuotationAsync(await BevelRequest());
         await Api.CreateQuotationAsync(await BevelRequest());
 
@@ -100,8 +101,27 @@ public class NumberingTests : QuotationTestBase
         var request = await BevelRequest();
         request.Date = ActiveFy.Next().StartDate;
         var q = await Api.CreateQuotationAsync(request);
-        Assert.Equal(QuotationNumberFormatter.Format("TSQ{FY}-{SEQ}", ActiveFy.Next(), 1), q.Number);
+        Assert.Equal(QuotationNumberFormatter.Format("TSQ{FY}-{SEQ}", ActiveFy.Next(), 3), q.Number);
         Assert.Equal(ActiveFy.Next().Label, q.FinancialYear);
+        var next = await Api.CreateQuotationAsync(request);
+        Assert.Equal(QuotationNumberFormatter.Format("TSQ{FY}-{SEQ}", ActiveFy.Next(), 4), next.Number);
+
+        // proforma invoices continue their own count the same way
+        Assert.Equal(1, (await Api.NumberSeriesAsync(ActiveFy.Next().StartYear, DocumentType.ProformaInvoice)).NextSequence);
+    }
+
+    [Fact]
+    public async Task A_number_set_for_the_old_year_is_continued_in_the_new_year()
+    {
+        await Api.SetNextSequenceAsync(ActiveFy.StartYear, 312);
+        await Api.CreateQuotationAsync(await BevelRequest()); // 312
+        var settings = await Api.SettingsAsync();
+        settings.Tally.ActiveFinancialYearOverride = ActiveFy.StartYear + 1;
+        await Api.SaveSettingsAsync(settings);
+        Assert.Equal(313, (await Api.NumberSeriesAsync(ActiveFy.Next().StartYear)).NextSequence);
+        var request = await BevelRequest();
+        request.Date = ActiveFy.Next().StartDate;
+        Assert.Equal(QuotationNumberFormatter.Format("TSQ{FY}-{SEQ}", ActiveFy.Next(), 313), (await Api.CreateQuotationAsync(request)).Number);
     }
 
     [Fact]

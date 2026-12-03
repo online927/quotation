@@ -1256,3 +1256,11 @@ added by itself when the server starts). Tally is not touched. Mac and phone wer
 Server update needed: YES (month counts, shared dictionary, user rename, search, approve, backup, invoice PDF, the
 security library; the database gets a new table by itself). Tally is not touched. Phone: uninstall the old app first.
 Claude AI: if AI is used, check Settings → Claude AI still shows the model (new servers start with it empty).
+
+### Round 49 (Windows, Mac and phone)
+
+1. Quotation numbers in a new financial year (NS-1): the count carries on instead of starting again at 1
+   (TSQ2627-312 → TSQ2728-313). The year part still follows the year open in Tally. Proforma invoices the same, with
+   their own count. The administrator can still set the next number in Settings.
+
+Server update needed: YES (numbers are given by the server). Tally is not touched. Phone: uninstall the old app first.

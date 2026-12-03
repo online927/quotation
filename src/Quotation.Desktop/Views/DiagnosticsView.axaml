@@ -94,9 +94,9 @@
           </Border>
           <Border DockPanel.Dock="Top" Classes="tablehead">
             <Grid ColumnDefinitions="80,140,*">
-              <TextBlock Text="Time" />
-              <TextBlock Grid.Column="1" Text="User" />
-              <TextBlock Grid.Column="2" Text="What" />
+              <TextBlock Text="TIME" />
+              <TextBlock Grid.Column="1" Text="USER" />
+              <TextBlock Grid.Column="2" Text="WHAT" />
             </Grid>
           </Border>
           <TextBlock DockPanel.Dock="Top" Classes="muted" Name="NoActivityText" Text="Nothing on this day." IsVisible="{Binding NoActivity}" Margin="12,14" />
@@ -171,13 +171,13 @@
           <StackPanel DockPanel.Dock="Top" Classes="help" Orientation="Horizontal" Spacing="6" Margin="0,0,0,6"><TextBlock Text="Requests that took longer than 1 second (last 500)." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /><Border Classes="info" ToolTip.Tip="Requests that took longer than 1 second (last 500). Total = on the user's PC, from click to answer; Server = the server's own time. Total slow but Server quick means the network or finding the server PC; Server slow means the server PC was busy."><Path Classes="infoicon" /></Border></StackPanel>
           <Border DockPanel.Dock="Top" Classes="tablehead">
             <Grid ColumnDefinitions="120,170,150,70,70,150,*">
-              <TextBlock Text="When" />
-              <TextBlock Grid.Column="1" Text="PC / User" />
-              <TextBlock Grid.Column="2" Text="What" />
-              <TextBlock Grid.Column="3" Text="Total" />
-              <TextBlock Grid.Column="4" Text="Server" />
-              <TextBlock Grid.Column="5" Text="Server busy with" />
-              <TextBlock Grid.Column="6" Text="Likely cause" />
+              <TextBlock Text="WHEN" />
+              <TextBlock Grid.Column="1" Text="PC / USER" />
+              <TextBlock Grid.Column="2" Text="WHAT" />
+              <TextBlock Grid.Column="3" Text="TOTAL" />
+              <TextBlock Grid.Column="4" Text="SERVER" />
+              <TextBlock Grid.Column="5" Text="SERVER BUSY WITH" />
+              <TextBlock Grid.Column="6" Text="LIKELY CAUSE" />
             </Grid>
           </Border>
           <ListBox Classes="table" ItemsSource="{Binding SlowRequests}">

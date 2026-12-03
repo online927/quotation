@@ -80,6 +80,8 @@ public sealed class ClientConfig
     public List<string> PinnedPages { get; set; } = [];
     /// <summary>A picture behind the pages on this PC (a copy kept next to this file); empty = none.</summary>
     public string BackgroundPicture { get; set; } = "";
+    /// <summary>SD-2 (Round 48): this PC's own dictionary words were sent to the shared dictionary.</summary>
+    public bool DictionarySent { get; set; }
 
     /// <summary>Where this config is saved; not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

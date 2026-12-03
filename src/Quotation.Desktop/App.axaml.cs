@@ -16,6 +16,8 @@ public partial class App : Application
     {
         Controls.CaretOverlay.Install(); // CR-1: the app's own typing line in every text box
         Controls.TypingMenu.Install();   // RM-1 / SC-2: the right-click menu of the typing boxes
+        Controls.ClickSelect.Install();  // TC-1: 3 clicks = the line, 4 clicks = everything
+        Controls.DatePickerKit.Install(); // UX-1: the calendar in a rounded card with Today / Clear
         Services.ThemeService.MotionFactory = () => new Styles.MotionStyles();
         Services.ThemeService.Initialise();
         SharpTextLook.Hook(); // before the first window opens

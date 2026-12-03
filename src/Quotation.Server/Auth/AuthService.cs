@@ -104,6 +104,12 @@ public sealed class AuthService(QuotationDbContext db, IOptions<ServerOptions> o
         if (username.Length == 0) return (null, "The login name is required.");
         if (username.Any(char.IsWhiteSpace)) return (null, "The login name cannot contain spaces.");
         if (await db.Users.AnyAsync(u => u.Id != id && u.Username == username, ct)) return (null, $"Login name '{username}' is already used.");
+        // BX-12 (Round 48): "test" opens the preview on the sign-in screen, so nobody can be renamed to it either.
+        if (string.Equals(username, "test", StringComparison.OrdinalIgnoreCase) && !string.Equals(user.Username, username, StringComparison.OrdinalIgnoreCase))
+            return (null, ReservedTest);
+        var renamed = !string.Equals(user.Username, username, StringComparison.Ordinal);
+        if (renamed && !string.Equals(user.Username, username, StringComparison.OrdinalIgnoreCase) && await OwnsWorkAsync(username, ct))
+            return (null, NameStillOwns(username));
         var self = string.Equals(user.Username, actingUser, StringComparison.OrdinalIgnoreCase);
         if (self && !request.IsActive) return (null, "You cannot deactivate your own account.");
         if (self && request.Role != UserRole.Admin) return (null, "You cannot remove your own administrator role.");
@@ -112,13 +118,46 @@ public sealed class AuthService(QuotationDbContext db, IOptions<ServerOptions> o
         if (losesAdmin && !await db.Users.AnyAsync(u => u.Id != id && u.Role == UserRole.Admin && u.IsActive, ct))
             return (null, "At least one active administrator is needed.");
 
+        var oldName = user.Username;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         user.Username = username;
         user.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? username : request.DisplayName.Trim();
         user.Role = request.Role;
         user.IsActive = request.IsActive;
         if (!user.IsActive) await db.ApiSessions.Where(s => s.UserId == id).ExecuteDeleteAsync(ct);
         await db.SaveChangesAsync(ct);
+        if (renamed) await MoveWorkAsync(oldName, username, ct);
+        await tx.CommitAsync(ct);
         return (user, null);
+    }
+
+    public const string ReservedTest = "The name \"test\" is kept for the preview on the sign-in screen. Choose another name.";
+
+    public static string NameStillOwns(string name) =>
+        $"The name '{name}' still belongs to the quotations of a deleted user. Choose another name.";
+
+    /// <summary>BX-3: quotations, follow-ups or notes still carry this name (of a deleted user).</summary>
+    public async Task<bool> OwnsWorkAsync(string name, CancellationToken ct) =>
+        await db.Quotations.IgnoreQueryFilters().AnyAsync(q => q.Owner == name || q.CreatedBy == name, ct);
+
+    /// <summary>
+    /// BX-3 (Round 48): a renamed user keeps their work: their quotations (owner, made / changed / approved by …), AI requests,
+    /// follow-ups and notes move to the new name. The audit log keeps the old name (it is the history).
+    /// </summary>
+    private async Task MoveWorkAsync(string from, string to, CancellationToken ct)
+    {
+        var q = db.Quotations.IgnoreQueryFilters();
+        await q.Where(x => x.Owner == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.Owner, to), ct);
+        await q.Where(x => x.CreatedBy == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.CreatedBy, to), ct);
+        await q.Where(x => x.UpdatedBy == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.UpdatedBy, to), ct);
+        await q.Where(x => x.ApprovedBy == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.ApprovedBy, to), ct);
+        await q.Where(x => x.CancelledBy == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.CancelledBy, to), ct);
+        await q.Where(x => x.OutcomeBy == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.OutcomeBy, to), ct);
+        await q.Where(x => x.DeletedBy == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.DeletedBy, to), ct);
+        await db.AiRequests.Where(x => x.CreatedBy == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.CreatedBy, to), ct);
+        await db.AiRequests.Where(x => x.UpdatedBy == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.UpdatedBy, to), ct);
+        await db.FollowUps.Where(x => x.UserName == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.UserName, to), ct);
+        await db.QuotationNotes.Where(x => x.UserName == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.UserName, to), ct);
     }
 
     /// <summary>

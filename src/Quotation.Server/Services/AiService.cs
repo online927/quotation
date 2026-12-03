@@ -23,7 +23,9 @@ public sealed class ClaudeProviderFactory(SettingsService settings, ILoggerFacto
         if (!ai.Enabled) return null;
         var key = settings.GetSecret(SettingsService.SecretAiApiKey);
         if (string.IsNullOrWhiteSpace(key)) return null;
-        return new ClaudeProvider(new ClaudeOptions(key, string.IsNullOrWhiteSpace(ai.Model) ? "claude-opus-5-5" : ai.Model.Trim()),
+        // BX-22 (Round 48): no model written in the code; the administrator types it in Settings → Claude AI.
+        if (string.IsNullOrWhiteSpace(ai.Model)) return null;
+        return new ClaudeProvider(new ClaudeOptions(key, ai.Model.Trim()),
             loggers.CreateLogger<ClaudeProvider>());
     }
 }

@@ -24,6 +24,7 @@ public class QuotationDbContext(DbContextOptions<QuotationDbContext> options) : 
     public DbSet<QuotationNote> QuotationNotes => Set<QuotationNote>();
     public DbSet<FollowUpEntry> FollowUps => Set<FollowUpEntry>();
     public DbSet<ProductPicture> ProductPictures => Set<ProductPicture>();
+    public DbSet<DictionaryWord> DictionaryWords => Set<DictionaryWord>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -78,6 +79,11 @@ public class QuotationDbContext(DbContextOptions<QuotationDbContext> options) : 
         b.Entity<QuotationNote>(e => e.HasIndex(x => x.QuotationId)); // Round 39 (Z8)
         b.Entity<FollowUpEntry>(e => e.HasIndex(x => x.QuotationId)); // Round 44 (FU-1)
         b.Entity<ProductPicture>(e => e.HasIndex(x => x.ProductId).IsUnique()); // Round 44 (PI-1)
+        b.Entity<DictionaryWord>(e => // Round 48 (SD-2): one row per word, whatever its capitals
+        {
+            e.Property(x => x.Word).UseCollation("NOCASE");
+            e.HasIndex(x => x.Word).IsUnique();
+        });
 
         b.Entity<QuotationLine>(e =>
         {

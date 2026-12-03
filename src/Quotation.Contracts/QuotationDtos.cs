@@ -293,3 +293,9 @@ public sealed record FollowUpActionRequest(string Kind, int Step = -1, string? N
 
 /// <summary>Round 44 (N7): what Ctrl+K finds: a few customers and a few quotations / proformas.</summary>
 public sealed record FindResultDto(IReadOnlyList<CustomerSummaryDto> Customers, IReadOnlyList<QuotationSummaryDto> Documents);
+
+/// <summary>QH-1 (Round 48): one month of the Month button in Quotation History.</summary>
+public sealed record QuotationMonthDto(int Year, int Month, int Count);
+
+/// <summary>QH-1: how many quotations match the list (for "Showing 300 of N") and the count of each month, newest first.</summary>
+public sealed record QuotationStatsDto(int Total, List<QuotationMonthDto> Months);

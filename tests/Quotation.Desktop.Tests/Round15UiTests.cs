@@ -122,7 +122,7 @@ public class Round15UiTests
         await UiHelpers.WaitUntil(() => ctx.Shell.PendingDialog is not null);
         ctx.Shell.AnswerDialogCommand.Execute(true);
         await leaving;
-        Assert.True(File.Exists(Path.Combine(ctx.Server.DataDirectory, "recovery", "admin.json")));
+        Assert.True(UiHelpers.HasRecoveryCopy(ctx.Server.DataDirectory));
     }
 
     [AvaloniaFact]

@@ -86,9 +86,19 @@
       <ToggleSwitch Grid.Column="6" Name="EveryoneSwitch" IsChecked="{Binding Everyone}" IsVisible="{Binding ShowScope}" OnContent="Everyone" OffContent="Mine" />
     </Grid>
     <ctl:ErrorBanner DockPanel.Dock="Top" Text="{Binding ErrorMessage}" />
-    <Grid ColumnDefinitions="3*,14,2*">
+    <Panel>
+    <!-- UX-1 (Round 48): an empty tab: the full width with a bell, a title and one line, like Drafts and Deleted -->
+    <StackPanel Name="FollowUpsEmpty" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="0,-40,0,0">
+      <Border Width="72" Height="72" CornerRadius="36" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
+        <Path Data="M6,16 V11 A6,6 0 0 1 18,11 V16 L20,18 H4 Z M10,20 A2,2 0 0 0 14,20" Stroke="{DynamicResource AccentBrush}"
+              StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Width="30" Height="30" Stretch="Uniform"
+              HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
+      <TextBlock Text="{Binding EmptyTitle}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" />
+      <TextBlock Classes="muted" Text="{Binding EmptyText}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
+    </StackPanel>
+    <Grid ColumnDefinitions="3*,14,2*" IsVisible="{Binding !IsEmpty}">
       <Panel>
-        <TextBlock Classes="muted" Text="Nothing here." HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}" />
         <ListBox Name="FollowUpCards" Classes="fucards" ItemsSource="{Binding Cards}" SelectedItem="{Binding Selected}" Background="Transparent">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:FollowUpCardViewModel">
@@ -172,6 +182,7 @@
         </ScrollViewer>
       </Border>
     </Grid>
+    </Panel>
   </DockPanel>
   <!-- Rules (administrators) -->
   <Border Name="RulesOverlay" Background="#4D000000" IsVisible="{Binding IsRulesOpen}">

@@ -372,6 +372,38 @@ public partial class QuotationApiClient
                                             $"{Q("from", from?.ToString("yyyy-MM-dd"))}{Q("to", to?.ToString("yyyy-MM-dd"))}{Q("customerId", customerId?.ToString())}" +
                                             $"{Q("outcome", outcome?.ToString())}{(followUpDue ? "&followUpDue=true" : "")}", ct);
 
+    /// <summary>SD-2 (Round 48): the shared spelling dictionary (an older server: null).</summary>
+    public async Task<List<DictionaryWordDto>?> DictionaryAsync(CancellationToken ct = default)
+    {
+        try { return await GetAsync<List<DictionaryWordDto>>("api/dictionary", ct); }
+        catch (ApiException ex) when (ex.Status is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.MethodNotAllowed) { return null; }
+    }
+    public Task<int> AddDictionaryWordsAsync(IEnumerable<string> words, CancellationToken ct = default) =>
+        PostAsync<int>("api/dictionary", new AddDictionaryWordsRequest(words.ToList()), ct);
+    public Task RemoveDictionaryWordAsync(string word, CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Delete, "api/dictionary/" + Uri.EscapeDataString(word), null, ct);
+
+    /// <summary>QH-1 (Round 48): the list's total and month counts (an older server: null).</summary>
+    public async Task<QuotationStatsDto?> QuotationStatsAsync(string? q = null, DateOnly? from = null, DateOnly? to = null,
+        Quotation.Core.Domain.DocumentType? type = null, Quotation.Core.Domain.QuotationOutcome? outcome = null, CancellationToken ct = default)
+    {
+        try
+        {
+            return await GetAsync<QuotationStatsDto>($"api/quotations/stats?x=1{Q("q", q)}{Q("type", type?.ToString())}" +
+                $"{Q("from", from?.ToString("yyyy-MM-dd"))}{Q("to", to?.ToString("yyyy-MM-dd"))}{Q("outcome", outcome?.ToString())}", ct);
+        }
+        catch (ApiException ex) when (ex.Status is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.MethodNotAllowed)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>QH-1: one page of a list (the next 300 when the end of the list is reached).</summary>
+    public Task<List<QuotationSummaryDto>> QuotationsPageAsync(string? q, DateOnly? from, DateOnly? to, int skip, int take,
+        Quotation.Core.Domain.DocumentType? type = null, Quotation.Core.Domain.QuotationOutcome? outcome = null, CancellationToken ct = default) =>
+        GetAsync<List<QuotationSummaryDto>>($"api/quotations?take={take}&skip={skip}{Q("q", q)}{Q("type", type?.ToString())}" +
+                                            $"{Q("from", from?.ToString("yyyy-MM-dd"))}{Q("to", to?.ToString("yyyy-MM-dd"))}{Q("outcome", outcome?.ToString())}", ct);
+
     public Task<QuotationDto> SetOutcomeAsync(Guid id, SetOutcomeRequest request, CancellationToken ct = default) =>
         SendAsync<QuotationDto>(HttpMethod.Put, $"api/quotations/{id}/outcome", request, ct);
 

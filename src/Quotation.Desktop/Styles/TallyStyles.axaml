@@ -22,7 +22,11 @@
   <Style Selector=".tally TextBlock.navtitle"><Setter Property="IsVisible" Value="False" /></Style>
   <Style Selector=".tally TextBlock.navhot"><Setter Property="IsVisible" Value="True" /></Style>
   <Style Selector=".tally Border.sidebar:not(.collapsed) Grid.navgrid Path.icon"><Setter Property="IsVisible" Value="False" /></Style>
-  <Style Selector=".tally Border.sidebar:not(.collapsed) Grid.navgrid TextBlock"><Setter Property="Margin" Value="-22,0,6,0" /></Style>
+  <Style Selector=".tally Border.sidebar:not(.collapsed) Grid.navgrid TextBlock.navhot"><Setter Property="Margin" Value="-22,0,6,0" /></Style>
+  <!-- UA-1: the Tally theme keeps the Unsaved dot pulse but no spreading ring -->
+  <Style Selector=".tally Border.statuschip.unsaved Ellipse.ring"><Setter Property="IsVisible" Value="False" /></Style>
+  <!-- TB-1: the menu counts (Follow-ups due, Health) the Tally way: a small square badge with the number -->
+  <Style Selector=".tally Border.navcount"><Setter Property="CornerRadius" Value="2" /><Setter Property="Padding" Value="5,0" /><Setter Property="Height" Value="17" /></Style>
   <Style Selector=".tally Button.nav">
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="12,4" />

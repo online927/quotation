@@ -8,6 +8,7 @@
   <ItemGroup>
     <PackageReference Include="PDFsharp" />
     <PackageReference Include="QRCoder" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Fonts\*.ttf" />

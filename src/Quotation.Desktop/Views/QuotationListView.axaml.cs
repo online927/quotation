@@ -15,6 +15,13 @@ public partial class QuotationListView : UserControl
     public QuotationListView()
     {
         InitializeComponent();
+        // QH-1 (Round 48): reaching the end of Quotation History loads the next 300 by itself
+        List.AddHandler(ScrollViewer.ScrollChangedEvent, (_, _) =>
+        {
+            if (DataContext is not QuotationListViewModel { HasMore: true, LoadingMore: false } vm) return;
+            if (List.FindDescendantOfType<ScrollViewer>() is not { } scroller) return;
+            if (scroller.Offset.Y + scroller.Viewport.Height >= scroller.Extent.Height - 60) vm.LoadMoreCommand.Execute(null);
+        });
         SearchBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Down && List.ItemCount > 0)
@@ -84,32 +91,26 @@ public partial class QuotationListView : UserControl
     public static MenuFlyout BuildRowMenu(QuotationListViewModel vm, QuotationRow row)
     {
         var menu = new MenuFlyout();
-        MenuItem Item(string text, string? keys, Action run, bool enabled = true)
-        {
-            var item = new MenuItem { Header = text, IsEnabled = enabled, Command = new TypingMenu.Relay(run) };
-            if (keys is not null) item.InputGesture = KeyGesture.Parse(MacSupport.IsMac ? keys.Replace("Ctrl", "Cmd") : keys);
-            return item;
-        }
-        menu.Items.Add(Item("Open", "Enter", () => vm.OpenCommand.Execute(row)));
-        menu.Items.Add(Item("Print", "Ctrl+P", () => { vm.Selected = row; vm.PrintSelectedCommand.Execute(null); }));
-        menu.Items.Add(Item("Copy PDF", null, () => _ = vm.CopyPdfAsync(row), row.IsFinal));
-        menu.Items.Add(Item("WhatsApp", null, () => _ = vm.WhatsAppAsync(row), row.IsFinal));
+        menu.Items.Add(MenuKit.Item("Open", MenuKit.Icons.Open, () => vm.OpenCommand.Execute(row), "Enter"));
+        menu.Items.Add(MenuKit.Item("Print", MenuKit.Icons.Print, () => { vm.Selected = row; vm.PrintSelectedCommand.Execute(null); }, "Ctrl+P"));
+        menu.Items.Add(MenuKit.Item("Copy PDF", MenuKit.Icons.Copy, () => _ = vm.CopyPdfAsync(row), enabled: row.IsFinal));
+        menu.Items.Add(MenuKit.Item("WhatsApp", MenuKit.Icons.Chat, () => _ = vm.WhatsAppAsync(row), enabled: row.IsFinal));
         if (!vm.IsViewOnly)
         {
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Duplicate", null, () => vm.DuplicateCommand.Execute(row), row.CanDuplicate));
-            if (vm.ProformaOn && !row.IsProforma) menu.Items.Add(Item("Make proforma", null, () => _ = vm.MakeProformaAsync(row), row.IsFinal));
+            menu.Items.Add(MenuKit.Item("Duplicate", MenuKit.Icons.Copy, () => vm.DuplicateCommand.Execute(row), enabled: row.CanDuplicate));
+            if (vm.ProformaOn && !row.IsProforma) menu.Items.Add(MenuKit.Item("Make proforma", MenuKit.Icons.FileDoc, () => _ = vm.MakeProformaAsync(row), enabled: row.IsFinal));
             if (vm.TrackOutcomes && row.IsFinal && !row.IsProforma)
             {
-                var outcome = new MenuItem { Header = "Mark Won / Lost" };
-                outcome.Items.Add(Item("Won", null, () => _ = vm.SetOutcomeAsync(row, QuotationOutcome.Won)));
-                outcome.Items.Add(Item("Lost", null, () => _ = vm.SetOutcomeAsync(row, QuotationOutcome.Lost)));
-                outcome.Items.Add(Item("Open (not decided)", null, () => _ = vm.SetOutcomeAsync(row, QuotationOutcome.Open)));
+                var outcome = MenuKit.Item("Mark Won / Lost", MenuKit.Icons.Trophy, null);
+                outcome.Items.Add(MenuKit.Item("Won", MenuKit.Icons.Check, () => _ = vm.SetOutcomeAsync(row, QuotationOutcome.Won)));
+                outcome.Items.Add(MenuKit.Item("Lost", MenuKit.Icons.Ban, () => _ = vm.SetOutcomeAsync(row, QuotationOutcome.Lost)));
+                outcome.Items.Add(MenuKit.Item("Open (not decided)", MenuKit.Icons.History, () => _ = vm.SetOutcomeAsync(row, QuotationOutcome.Open)));
                 menu.Items.Add(outcome);
             }
         }
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Customer history", null, () => _ = vm.ShowCustomerHistoryAsync(row)));
+        menu.Items.Add(MenuKit.Item("Customer history", MenuKit.Icons.History, () => _ = vm.ShowCustomerHistoryAsync(row)));
         return menu;
     }
 }

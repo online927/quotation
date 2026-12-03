@@ -62,52 +62,48 @@ public static class TypingMenu
             var mistake = mistakes.FirstOrDefault(m => index >= m.Start && index <= m.Start + m.Length);
             if (mistake.Word is not null)
             {
+                menu.Items.Add(MenuKit.Heading("Spelling"));
                 var suggestions = SpellChecker.Shared.Suggest(mistake.Word);
                 foreach (var s in suggestions)
-                    menu.Items.Add(Item(s, () => SpellCheck.Replace(box, mistake.Start, mistake.Length, s), bold: true));
+                    menu.Items.Add(MenuKit.Item(s, MenuKit.Icons.Check, () => SpellCheck.Replace(box, mistake.Start, mistake.Length, s), bold: true));
                 if (suggestions.Count == 0) menu.Items.Add(new MenuItem { Header = "(no suggestions)", IsEnabled = false });
-                menu.Items.Add(new Separator());
-                menu.Items.Add(Item("Add to dictionary", () => { SpellChecker.Shared.AddToDictionary(mistake.Word); SpellCheck.Refresh(box); }));
-                menu.Items.Add(Item("Ignore in this quotation", () => { SpellChecker.Shared.Ignore(mistake.Word); SpellCheck.Refresh(box); }));
-                if (mistakes.Count > 1) menu.Items.Add(Item("Fix all mistakes in this box", () => SpellCheck.FixAll(box)));
+                menu.Items.Add(MenuKit.Item("Add to dictionary", MenuKit.Icons.Plus, () => { SpellChecker.Shared.AddToDictionary(mistake.Word); SpellCheck.Refresh(box); }));
+                menu.Items.Add(MenuKit.Item("Ignore in this quotation", MenuKit.Icons.Ban, () => { SpellChecker.Shared.Ignore(mistake.Word); SpellCheck.Refresh(box); }));
+                if (mistakes.Count > 1) menu.Items.Add(MenuKit.Item("Fix all mistakes in this box", MenuKit.Icons.Wand, () => SpellCheck.FixAll(box)));
                 menu.Items.Add(new Separator());
             }
         }
 
-        // Symbols: a small panel; a click inserts at the cursor.
-        var symbols = new MenuItem { Header = "Symbols   ° ± × Ø µm ₹" };
-        var grid = new WrapPanel { Width = 200 };
+        // RM-3: Symbols as one row of small chips right in the menu; a click inserts at the cursor.
+        menu.Items.Add(MenuKit.Heading("Symbols"));
+        var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         foreach (var s in Symbols)
         {
-            var b = new Button { Content = s, Width = 44, Height = 34, Margin = new Thickness(2), Classes = { "symbol" }, Focusable = false,
-                HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+            var b = new Button { Content = s, Classes = { "symbolchip" }, Focusable = false };
             b.Click += (_, _) => { Insert(box, s); menu.Hide(); };
-            grid.Children.Add(b);
+            chips.Children.Add(b);
         }
-        symbols.Items.Add(new MenuItem { Header = new StackPanel { Spacing = 4, Children = { new TextBlock { Text = "Click to insert", FontSize = 11, Opacity = 0.7 }, grid } } });
-        menu.Items.Add(symbols);
+        menu.Items.Add(new MenuItem { Header = chips, Classes = { "chiprow" }, StaysOpenOnClick = true });
+        menu.Items.Add(new Separator());
 
         var selected = box.SelectionStart != box.SelectionEnd;
-        var caseItem = new MenuItem { Header = "Change case", IsEnabled = selected };
-        caseItem.Items.Add(Item("UPPER CASE", () => ChangeCase(box, t => t.ToUpper(CultureInfo.CurrentCulture))));
-        caseItem.Items.Add(Item("Title Case", () => ChangeCase(box, TitleCase)));
-        caseItem.Items.Add(Item("lower case", () => ChangeCase(box, t => t.ToLower(CultureInfo.CurrentCulture))));
+        var caseItem = MenuKit.Item("Change case", MenuKit.Icons.Case, null, enabled: selected);
+        caseItem.Items.Add(MenuKit.Item("UPPER CASE", null, () => ChangeCase(box, t => t.ToUpper(CultureInfo.CurrentCulture))));
+        caseItem.Items.Add(MenuKit.Item("Title Case", null, () => ChangeCase(box, TitleCase)));
+        caseItem.Items.Add(MenuKit.Item("lower case", null, () => ChangeCase(box, t => t.ToLower(CultureInfo.CurrentCulture))));
         menu.Items.Add(caseItem);
 
-        var phrases = new MenuItem { Header = "Insert a saved phrase" };
+        var phrases = MenuKit.Item("Insert a saved phrase", MenuKit.Icons.Bookmark, null);
         foreach (var p in Config?.SavedPhrases ?? [])
-            if (p.Trim().Length > 0) phrases.Items.Add(Item(p, () => Insert(box, p)));
+            if (p.Trim().Length > 0) phrases.Items.Add(MenuKit.Item(p, null, () => Insert(box, p)));
         if (phrases.Items.Count > 0) phrases.Items.Add(new Separator());
-        phrases.Items.Add(Item("Edit my phrases…", () => _ = EditPhrasesAsync(box)));
+        phrases.Items.Add(MenuKit.Item("Edit my phrases…", MenuKit.Icons.Pen, () => _ = EditPhrasesAsync(box)));
         menu.Items.Add(phrases);
 
         var today = DateTime.Today.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
-        menu.Items.Add(Item($"Insert today's date   ({today})", () => Insert(box, today)));
+        menu.Items.Add(MenuKit.Item($"Insert today's date   ({today})", MenuKit.Icons.Calendar, () => Insert(box, today)));
         return menu;
     }
-
-    private static MenuItem Item(string text, Action run, bool bold = false) =>
-        new() { Header = text, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, Command = new Relay(run) };
 
     /// <summary>Puts <paramref name="text"/> at the cursor (in place of the selection).</summary>
     public static void Insert(TextBox box, string text)

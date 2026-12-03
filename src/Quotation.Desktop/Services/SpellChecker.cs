@@ -63,8 +63,23 @@ public sealed partial class SpellChecker
     public void Ignore(string word) => _ignored.Add(word);
     public void ClearIgnored() => _ignored.Clear();
 
+    // ------------------------------------------------------------------ SD-2 (Round 48): the shared dictionary
+
+    private HashSet<string> _shared = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The words of the shared dictionary (from the server), accepted for every user.</summary>
+    public void SetShared(IEnumerable<string> words) => _shared = new HashSet<string>(words, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The words this PC added before the dictionary was shared (sent to the server once).</summary>
+    public IReadOnlyList<string> PersonalWords => [.. _personal];
+
+    /// <summary>A word was added on this PC: it goes to the shared dictionary too.</summary>
+    public event Action<string>? WordAdded;
+
     public void AddToDictionary(string word)
     {
+        _shared.Add(word);
+        WordAdded?.Invoke(word);
         if (!_personal.Add(word) || _personalFile is null) return;
         try
         {
@@ -84,7 +99,7 @@ public sealed partial class SpellChecker
         if (word.Skip(1).Any(char.IsUpper)) return true;                              // brands (iPhone, McAfee)
         var plain = word.Trim('\'');
         if (plain.EndsWith("'s", StringComparison.OrdinalIgnoreCase)) plain = plain[..^2];
-        return Words.Value.Contains(plain) || _known.Contains(plain) || _ignored.Contains(plain) || _personal.Contains(plain);
+        return Words.Value.Contains(plain) || _known.Contains(plain) || _ignored.Contains(plain) || _personal.Contains(plain) || _shared.Contains(plain);
     }
 
     /// <summary>The mistakes in <paramref name="text"/>: (start, length) of each wrongly spelt word.</summary>

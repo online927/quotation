@@ -14,12 +14,26 @@
   <UserControl.Styles>
     <StyleInclude Source="/Styles/DocumentStyles.axaml" />
     <Style Selector="TextBox.formatertext">
-      <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, DejaVu Sans Mono, monospace" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="13.5" />
       <Setter Property="AcceptsReturn" Value="True" />
       <Setter Property="AcceptsTab" Value="True" />
       <Setter Property="TextWrapping" Value="NoWrap" />
       <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.foundchip">
+      <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="Border.foundchip TextBlock">
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <!-- UX-1: a clean writing box with a soft accent ring while typing -->
+    <Style Selector="TextBox.formatertext:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BoxShadow" Value="0 0 0 3 #260071E3" />
     </Style>
     <Style Selector="Border.chip">
       <Setter Property="CornerRadius" Value="999" />
@@ -156,6 +170,12 @@
             <Path Classes="si" Data="M4,5 H20 M4,9.5 H14 M4,14 H20 M4,18.5 H11" />
             <TextBlock Classes="h2" Text="Quotation text" Margin="0" VerticalAlignment="Center" />
           </StackPanel>
+          <!-- UX-1 (Round 48): small chips with what was found in the text -->
+          <WrapPanel Name="FoundChips" DockPanel.Dock="Top" Margin="14,0,14,8">
+            <Border Classes="foundchip" IsVisible="{Binding HasCustomer}"><TextBlock Text="Customer ✓" /></Border>
+            <Border Classes="foundchip" IsVisible="{Binding HasLines}"><TextBlock Text="{Binding Lines.Count, StringFormat='{}{0} item(s)'}" /></Border>
+            <Border Classes="foundchip" IsVisible="{Binding HasPacking}"><TextBlock Text="P&amp;F" /></Border>
+          </WrapPanel>
           <StackPanel DockPanel.Dock="Bottom" Classes="help" Orientation="Horizontal" Spacing="6" Margin="14,6,14,12"><TextBlock Text="A blank line between the parts." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /><Border Classes="info" ToolTip.Tip="Leave a blank line between the parts: the customer (first line the name; address lines start with &quot;-&quot;; then GSTIN, phone, e-mail), then the other reference, then each item. An item's first line is: item name, qty, rate, discount (discount optional); the lines under it are its description."><Path Classes="infoicon" /></Border></StackPanel>
           <!-- Packing & forwarding: its own box (Alt+P), an amount in rupees -->
           <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" Margin="14,10,14,0">
@@ -177,7 +197,8 @@
             </Grid>
           </Border>
           <!-- Line numbers at the left; lines with a problem marked red -->
-          <Grid ColumnDefinitions="36,*" Margin="14,0,14,0">
+          <!-- UX-1: no line-number strip; only a line with a problem shows its number in red at the left -->
+          <Grid ColumnDefinitions="30,*" Margin="8,0,14,0">
             <!-- Plain line numbers beside the text (no box around them) -->
             <Border Name="LineGutterBorder" Background="Transparent" BorderThickness="0" Margin="0,0,4,0">
               <Canvas Name="LineGutter" ClipToBounds="True" />

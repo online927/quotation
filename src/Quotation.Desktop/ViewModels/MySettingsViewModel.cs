@@ -39,8 +39,6 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
     /// <summary>Save as PDF also opens the PDF (saved with the login; on by default).</summary>
     [ObservableProperty] private bool _openPdfAfterSave = true;
     public bool MakesDocuments => _session.MakesDocuments;
-    /// <summary>MC-1: a middle mouse click on the quotation page approves it (on by default).</summary>
-    [ObservableProperty] private bool _middleClickApproves = true;
     public IReadOnlyList<string> PdfFileOrderChoices { get; } =
         ["Number then customer:  TSQ2627-5 Sonepar India.pdf", "Customer then number:  Sonepar India TSQ2627-5.pdf"];
 
@@ -48,26 +46,6 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
     [ObservableProperty] private string _pdfLayout = Core.Domain.PdfLayouts.Tally;
     public IReadOnlyList<string> PdfLayoutChoices { get; } = Core.Domain.PdfLayouts.All;
     private static readonly string[] Themes = ThemeNames.All.Select(t => t.Theme).ToArray();
-
-    // Background picture (this PC)
-    public bool HasBackgroundPicture => _session.BackgroundPicturePath is not null;
-    public string BackgroundPictureText => HasBackgroundPicture ? "A picture is shown behind the pages on this PC." : "No picture (the theme's own background).";
-
-    /// <summary>Called with the file chosen in "Choose picture…".</summary>
-    public void SetBackgroundPicture(string path)
-    {
-        ErrorMessage = _session.SetBackgroundPicture(path);
-        OnPropertyChanged(nameof(HasBackgroundPicture));
-        OnPropertyChanged(nameof(BackgroundPictureText));
-    }
-
-    [RelayCommand]
-    private void RemoveBackgroundPicture()
-    {
-        _session.RemoveBackgroundPicture();
-        OnPropertyChanged(nameof(HasBackgroundPicture));
-        OnPropertyChanged(nameof(BackgroundPictureText));
-    }
 
     public string Title => "My Settings";
     public string UserName => _session.Api.CurrentUser?.DisplayName ?? "";
@@ -104,7 +82,6 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
         ReduceMotion = me.ReduceMotion;
         PdfFileOrderIndex = me.PdfFileOrder == PdfFileOrders.CustomerFirst ? 1 : 0;
         OpenPdfAfterSave = me.OpenPdfAfterSave;
-        MiddleClickApproves = me.MiddleClickApproves;
         var settings = await _session.GetSettingsAsync(refresh: true);
         PdfLayout = Core.Domain.PdfLayouts.IsValid(me.PdfLayout) ? me.PdfLayout! : settings.Quotation.DefaultPdfLayout;
         PdfFolder = _session.Config.PdfFolder;
@@ -130,16 +107,6 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
         {
             _session.Api.UpdateCurrentUser(await _session.Api.SetMyPreferencesAsync(new MyPreferencesDto(OpenPdfAfterSave: value)));
             InfoMessage = value ? "Save as PDF will also open the PDF." : "Save as PDF will only save the PDF in your folder.";
-        });
-    }
-
-    partial void OnMiddleClickApprovesChanged(bool value)
-    {
-        if (_loading) return;
-        _ = RunAsync(async () =>
-        {
-            _session.Api.UpdateCurrentUser(await _session.Api.SetMyPreferencesAsync(new MyPreferencesDto(MiddleClickApproves: value)));
-            InfoMessage = value ? "A middle click on the quotation page approves it." : "A middle click does nothing on the quotation page.";
         });
     }
 

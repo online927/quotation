@@ -58,7 +58,7 @@ public class CloseConfirmTests
         shell.AnswerDialogCommand.Execute(true);
         Assert.True(await asking);
         Assert.Null(editor.Number); // not saved to the server
-        Assert.True(File.Exists(Path.Combine(server.DataDirectory, "recovery", "admin.json"))); // kept for next time
+        Assert.True(UiHelpers.HasRecoveryCopy(server.DataDirectory)); // kept for next time
 
         shell.Dispose();
         window.Close();

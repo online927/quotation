@@ -128,9 +128,25 @@ public partial class QuotationEditorView : UserControl
             var input = target as TextBox ?? target.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
             if (input is null) { target.Focus(); return; }
             input.Focus(NavigationMethod.Tab);
-            input.SelectAll();
+            SelectForTyping(input);
         }, DispatcherPriority.Background);
         return true;
+    }
+
+    /// <summary>
+    /// DS-1 (Round 48): a box reached by the gear steps or Enter: numbers and names are selected (typing replaces them); a
+    /// Description box gets the cursor at the END of its text with nothing selected (descriptions are added to).
+    /// </summary>
+    internal static void SelectForTyping(TextBox input)
+    {
+        if (input.Name is "DescriptionBox" or "InlineDescriptionBox" || input.AcceptsReturn)
+        {
+            var end = input.Text?.Length ?? 0;
+            input.SelectionStart = input.SelectionEnd = end;
+            input.CaretIndex = end;
+            return;
+        }
+        input.SelectAll();
     }
 
     private bool _rowsLookApplied;
@@ -548,7 +564,7 @@ public partial class QuotationEditorView : UserControl
                 return;
             }
             input.Focus(NavigationMethod.Tab);
-            input.SelectAll();
+            SelectForTyping(input);
         }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
@@ -671,33 +687,26 @@ public partial class QuotationEditorView : UserControl
     public MenuFlyout BuildLineMenu(QuotationEditorViewModel vm, QuotationLineViewModel line)
     {
         var menu = new MenuFlyout();
-        MenuItem Item(string text, string? keys, Action run, bool red = false)
-        {
-            var item = new MenuItem { Header = text, Command = new TypingMenu.Relay(run) };
-            if (keys is not null) item.InputGesture = KeyGesture.Parse(MacSupport.IsMac ? keys.Replace("Ctrl", "Cmd") : keys);
-            if (red && this.TryFindResource("BadBrush", ActualThemeVariant, out var bad) && bad is Avalonia.Media.IBrush brush) item.Foreground = brush;
-            return item;
-        }
         void Pick() { if (vm.EditingLine is null) vm.SelectedLine = line; }
         if (vm.CanEditContent)
         {
-            menu.Items.Add(Item("Change line", "Enter", () => vm.EditLineCommand.Execute(line)));
-            menu.Items.Add(Item("Copy line below", "Ctrl+D", () => { Pick(); vm.DuplicateLineCommand.Execute(null); }));
-            menu.Items.Add(Item("Move up", "Ctrl+Up", () => { Pick(); vm.MoveLineStep(-1); }));
-            menu.Items.Add(Item("Move down", "Ctrl+Down", () => { Pick(); vm.MoveLineStep(1); }));
+            menu.Items.Add(MenuKit.Item("Change line", MenuKit.Icons.Pen, () => vm.EditLineCommand.Execute(line), "Enter"));
+            menu.Items.Add(MenuKit.Item("Copy line below", MenuKit.Icons.Copy, () => { Pick(); vm.DuplicateLineCommand.Execute(null); }, "Ctrl+D"));
+            menu.Items.Add(MenuKit.Item("Move up", MenuKit.Icons.Up, () => { Pick(); vm.MoveLineStep(-1); }, "Ctrl+Up"));
+            menu.Items.Add(MenuKit.Item("Move down", MenuKit.Icons.Down, () => { Pick(); vm.MoveLineStep(1); }, "Ctrl+Down"));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Discount for this line…", null, () => OpenLineAt(vm, line, "Discount")));
-            menu.Items.Add(Item("Delivery for this line…", null, () => OpenLineAt(vm, line, "Delivery")));
+            menu.Items.Add(MenuKit.Item("Discount for this line…", MenuKit.Icons.Percent, () => OpenLineAt(vm, line, "Discount")));
+            menu.Items.Add(MenuKit.Item("Delivery for this line…", MenuKit.Icons.Truck, () => OpenLineAt(vm, line, "Delivery")));
         }
         if (line.HasLink)
         {
             if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Open product web page", null, () => vm.OpenProductLink(line)));
+            menu.Items.Add(MenuKit.Item("Open product web page", MenuKit.Icons.Link, () => vm.OpenProductLink(line)));
         }
         if (vm.CanEditContent)
         {
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Remove line", "Alt+D", () => { Pick(); if (vm.RemovePickedLine()) ScrollToHighlight(); }, red: true));
+            menu.Items.Add(MenuKit.Item("Remove line", MenuKit.Icons.Bin, () => { Pick(); if (vm.RemovePickedLine()) ScrollToHighlight(); }, "Alt+D", red: true));
         }
         return menu;
     }
@@ -714,7 +723,6 @@ public partial class QuotationEditorView : UserControl
     public MenuFlyout BuildCustomerMenu(QuotationEditorViewModel vm)
     {
         var menu = new MenuFlyout();
-        MenuItem Item(string text, Action run, bool enabled = true) => new() { Header = text, IsEnabled = enabled, Command = new TypingMenu.Relay(run) };
         async void Copy(string text, string what)
         {
             if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard && text.Length > 0)
@@ -723,15 +731,15 @@ public partial class QuotationEditorView : UserControl
                 vm.ShowNotice($"{what} copied.");
             }
         }
-        menu.Items.Add(Item("Customer history", () => vm.OpenHistoryCommand.Execute(null)));
+        menu.Items.Add(MenuKit.Item("Customer history", MenuKit.Icons.History, () => vm.OpenHistoryCommand.Execute(null)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("WhatsApp chat", vm.CustomerWhatsApp, vm.HasCustomerPhone));
-        menu.Items.Add(Item(vm.HasCustomerPhone ? $"Call  {vm.CustomerPhone}" : "Call", vm.CustomerCall, vm.HasCustomerPhone));
-        menu.Items.Add(Item("E-mail", vm.CustomerEmail, vm.HasCustomerEmail));
+        menu.Items.Add(MenuKit.Item("WhatsApp chat", MenuKit.Icons.Chat, vm.CustomerWhatsApp, enabled: vm.HasCustomerPhone));
+        menu.Items.Add(MenuKit.Item(vm.HasCustomerPhone ? $"Call  {vm.CustomerPhone}" : "Call", MenuKit.Icons.Phone, vm.CustomerCall, enabled: vm.HasCustomerPhone));
+        menu.Items.Add(MenuKit.Item("E-mail", MenuKit.Icons.Mail, vm.CustomerEmail, enabled: vm.HasCustomerEmail));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Copy GSTIN", () => Copy(vm.BuyerGstin.Trim(), "GSTIN"), vm.HasCustomerGstin));
-        menu.Items.Add(Item("Copy address", () => Copy(string.Join(Environment.NewLine, new[] { vm.BuyerName, vm.BuyerAddress }.Where(t => t.Trim().Length > 0)), "Address")));
-        menu.Items.Add(Item("Open in Customers page", vm.OpenCustomerPage));
+        menu.Items.Add(MenuKit.Item("Copy GSTIN", MenuKit.Icons.Id, () => Copy(vm.BuyerGstin.Trim(), "GSTIN"), enabled: vm.HasCustomerGstin));
+        menu.Items.Add(MenuKit.Item("Copy address", MenuKit.Icons.Pin, () => Copy(string.Join(Environment.NewLine, new[] { vm.BuyerName, vm.BuyerAddress }.Where(t => t.Trim().Length > 0)), "Address")));
+        menu.Items.Add(MenuKit.Item("Open in Customers page", MenuKit.Icons.People, vm.OpenCustomerPage));
         return menu;
     }
 

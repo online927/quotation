@@ -9,7 +9,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Quotation.AI;
 
-public sealed record ClaudeOptions(string ApiKey, string Model = "claude-opus-5-5", string Effort = "medium", int MaxTokens = 16000);
+/// <summary>BX-22 (Round 48): the model comes only from Settings → Claude AI (no model name is written in the code).</summary>
+public sealed record ClaudeOptions(string ApiKey, string Model, string Effort = "medium", int MaxTokens = 16000);
 
 /// <summary>
 /// Claude via the official Anthropic C# SDK. Manual tool loop so the application executes every tool.
@@ -71,9 +72,10 @@ public sealed class ClaudeProvider(ClaudeOptions options, ILogger<ClaudeProvider
                     Thinking = new BetaThinkingConfigAdaptive(),
                     OutputConfig = new BetaOutputConfig { Effort = ParseEffort(options.Effort) },
                     Tools = tools,
-                    // Server-side refusal fallback: a declined request is re-served by the fallback model.
-                    Betas = [AnthropicBeta.ServerSideFallback2026_06_01],
-                    Fallbacks = new List<BetaFallbackParam> { new(Model.ClaudeOpus4_8) },
+                    // Server-side refusal fallback in its "default" form: the API picks the fallback for the model chosen in
+                    // Settings, so no model name is kept here and any model works (BX-22).
+                    Betas = [AnthropicBeta.ServerSideFallback2026_07_01],
+                    Fallbacks = new Default(),
                     Messages = messages,
                 }, ct);
             }

@@ -134,7 +134,7 @@ public sealed class BackupService(
     // ================================================================= export everything / restore (A5)
 
     /// <summary>
-    /// One file with everything needed to rebuild the server: the database, the PDFs, the seal and the logo.
+    /// One file with everything needed to rebuild the server: the database, the PDFs, the seal, the logo and the datasheets.
     /// The Claude key and the Gmail connection are not included (they are locked to the server PC).
     /// </summary>
     public async Task<string> ExportAsync(CancellationToken ct)
@@ -147,6 +147,7 @@ public sealed class BackupService(
             zip.CreateEntryFromFile(database, "quotation.db", CompressionLevel.Optimal);
             AddFolder(zip, Path.Combine(DataDirectory, "pdf"), "pdf");
             AddFolder(zip, Path.Combine(DataDirectory, "seal"), "seal");
+            AddFolder(zip, Path.Combine(DataDirectory, "datasheets"), "datasheets"); // BX-6 (Round 48): the product datasheets too
             if (settings.Company.LogoPath is { Length: > 0 } logo && File.Exists(logo))
                 zip.CreateEntryFromFile(logo, "logo/" + Path.GetFileName(logo), CompressionLevel.Fastest);
             var manifest = zip.CreateEntry("manifest.json");
@@ -230,6 +231,7 @@ public sealed class BackupService(
                         if (entry.FullName.StartsWith("pdf/", StringComparison.Ordinal)) { target = Path.Combine(DataDirectory, "pdf", entry.FullName[4..]); pdfs++; }
                         else if (entry.FullName.StartsWith("seal/", StringComparison.Ordinal)) { target = Path.Combine(DataDirectory, "seal", entry.FullName[5..]); seal = true; }
                         else if (entry.FullName.StartsWith("logo/", StringComparison.Ordinal)) { target = Path.Combine(DataDirectory, entry.Name); logo = true; }
+                        else if (entry.FullName.StartsWith("datasheets/", StringComparison.Ordinal)) target = Path.Combine(DataDirectory, "datasheets", entry.FullName[11..]);
                         if (target is null) continue;
                         var full = Path.GetFullPath(target);
                         if (!full.StartsWith(Path.GetFullPath(DataDirectory), StringComparison.OrdinalIgnoreCase)) continue; // never outside the data folder

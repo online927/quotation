@@ -222,7 +222,7 @@ line prints in a slightly smaller font to stay on one line. Existing PDFs change
 ## 7. Configure the Claude AI assistant (optional)
 
 1. Create an API key at <https://console.anthropic.com> (Settings → API keys). Add billing/credits.
-2. **Settings → Claude AI**: tick **Enable**, keep the model `claude-opus-5-5` (or enter another Claude model id),
+2. **Settings → Claude AI**: tick **Enable**, type the Claude model id (from the Anthropic console),
    paste the **API key**, **Save**. The key is stored encrypted on the server and is never shown again or logged.
 3. Test: **AI Inbox** → type `Create quotation for <customer> for 2 <product>` → **Analyse**.
 

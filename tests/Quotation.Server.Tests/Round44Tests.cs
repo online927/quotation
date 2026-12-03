@@ -86,7 +86,7 @@ public class Round44Tests : QuotationTestBase
 
         // "test" is kept for the preview on the sign-in screen
         var reserved = await Assert.ThrowsAsync<ApiException>(() => Api.CreateUserAsync(new CreateUserRequest("Test", "x", "test-pass", UserRole.User)));
-        Assert.Contains("reserved", reserved.Message);
+        Assert.Contains("kept for the preview", reserved.Message);
     }
 
     [Fact]

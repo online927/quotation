@@ -99,11 +99,9 @@ public class Round27UiTests
         Assert.Equal([10], vm.ProblemLines);
         Assert.Contains(gutter.Children.OfType<Rectangle>(), r => true); // the red bar of line 10
         Assert.Single(view.FindControl<Canvas>("LineMarks")!.Children);
-        // Line numbers sit at the height of their lines.
-        var one = gutter.Children.OfType<TextBlock>().First(t => t.Text == "1");
-        var two = gutter.Children.OfType<TextBlock>().First(t => t.Text == "2");
-        Assert.True(Canvas.GetTop(two) > Canvas.GetTop(one));
-        Assert.InRange(Canvas.GetTop(one), -2, 12);
+        // UX-1 (Round 48): no line-number strip — only the problem line shows its number, at the height of its line
+        Assert.Single(gutter.Children.OfType<TextBlock>());
+        Assert.True(Canvas.GetTop(gutter.Children.OfType<TextBlock>().Single()) > 100);
 
         // "Go to line 10" puts the cursor on it.
         Assert.True(vm.Problems.Single().HasLine);

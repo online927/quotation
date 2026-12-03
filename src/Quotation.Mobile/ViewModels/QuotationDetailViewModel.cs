@@ -105,6 +105,14 @@ public sealed partial class QuotationDetailViewModel(MainViewModel main, Guid id
         Lines.Clear();
         foreach (var l in q.Lines) Lines.Add(new LineRow(l, q.IsUsd));
         Totals.Clear();
+        // BX-9 (Round 48): the discount on the subtotal (SD-1) and the value after it, so the totals add up
+        if (q.SubtotalDiscount > 0)
+        {
+            var pct = q.SubtotalDiscountPercent is { } p && p > 0 ? $" ({p.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%)" : "";
+            Totals.Add(new TotalRow("Sub total", IndianFormat.Amount(q.Subtotal)));
+            Totals.Add(new TotalRow("Discount" + pct, "−" + IndianFormat.Amount(q.SubtotalDiscount)));
+            Totals.Add(new TotalRow("Taxable value", IndianFormat.Amount(q.Subtotal - q.SubtotalDiscount)));
+        }
         if (q.PackingForwarding > 0) Totals.Add(new TotalRow("Packing & Forwarding", IndianFormat.Amount(q.PackingForwarding)));
         foreach (var t in q.Taxes) Totals.Add(new TotalRow($"{t.Name} {t.RatePercent:0.##}%", IndianFormat.Amount(t.Amount)));
         if (q.RoundOff != 0) Totals.Add(new TotalRow("Round off", IndianFormat.Amount(q.RoundOff)));

@@ -484,3 +484,14 @@ public class QuotationNote
     public DateTime CreatedUtc { get; set; }
     public DateTime? EditedUtc { get; set; }
 }
+
+/// <summary>
+/// SD-2 (Round 48): a word added with "Add to dictionary" on any PC; shared by every user (it is not underlined for anyone).
+/// </summary>
+public class DictionaryWord
+{
+    public int Id { get; set; }
+    public string Word { get; set; } = "";
+    public string AddedBy { get; set; } = "";
+    public DateTime AddedUtc { get; set; }
+}

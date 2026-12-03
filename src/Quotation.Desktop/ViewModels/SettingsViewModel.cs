@@ -334,7 +334,38 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _session = session;
         _navigator = navigator;
         _ = LoadAsync();
+        if (session.IsAdmin) _ = LoadDictionaryAsync();
     }
+
+    // ------------------------------------------------------------------ SD-2 (Round 48): the shared dictionary
+
+    public ObservableCollection<DictionaryWordDto> DictionaryWords { get; } = [];
+    public string DictionaryCountText => DictionaryWords.Count == 0
+        ? "No words added yet. \"Add to dictionary\" on any PC adds the word here, for everyone."
+        : $"{DictionaryWords.Count} word(s), shared by every user.";
+
+    public async Task LoadDictionaryAsync()
+    {
+        try
+        {
+            var words = await _session.Api.DictionaryAsync() ?? [];
+            DictionaryWords.Clear();
+            foreach (var w in words) DictionaryWords.Add(w);
+            OnPropertyChanged(nameof(DictionaryCountText));
+        }
+        catch (Exception ex) when (ex is Quotation.ApiClient.ApiException or HttpRequestException) { }
+    }
+
+    /// <summary>The administrator removes a wrong word (it is underlined again on every PC after their next refresh).</summary>
+    [RelayCommand]
+    private Task RemoveDictionaryWordAsync(DictionaryWordDto? word) => word is null ? Task.CompletedTask : RunAsync(async () =>
+    {
+        await _session.Api.RemoveDictionaryWordAsync(word.Word);
+        DictionaryWords.Remove(word);
+        OnPropertyChanged(nameof(DictionaryCountText));
+        if (await _session.Api.DictionaryAsync() is { } all) SpellChecker.Shared.SetShared(all.Select(w => w.Word));
+        InfoMessage = $"\"{word.Word}\" removed from the shared dictionary.";
+    });
 
     [RelayCommand]
     private Task LoadAsync() => RunAsync(async () =>

@@ -202,15 +202,19 @@
     <Setter Property="Padding" Value="0,4" />
   </Style>
   <!-- Table headings: a rounded strip -->
+  <!-- UX-1 (Round 48): small upper-case grey headings on a light bar with a thin accent line under it -->
   <Style Selector="Border.tablehead">
-    <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />
-    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource TableHeadBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TableHeadLineBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Margin" Value="0,0,0,4" />
   </Style>
   <Style Selector="Border.tablehead TextBlock">
-    <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.6" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
   </Style>
   <Style Selector="ListBox.table">
     <Setter Property="BorderThickness" Value="1" />

@@ -46,12 +46,12 @@
     </StackPanel>
     <Border DockPanel.Dock="Top" Classes="tablehead">
       <Grid ColumnDefinitions="130,100,*,170,100,120,Auto">
-        <TextBlock FontWeight="SemiBold" Text="Invoice No." />
-        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="Date" />
-        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="Party" />
-        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="Buyer's Order No." />
-        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="Order date" />
-        <TextBlock Grid.Column="5" FontWeight="SemiBold" Text="Amount" HorizontalAlignment="Right" />
+        <TextBlock FontWeight="SemiBold" Text="INVOICE NO." />
+        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="DATE" />
+        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="PARTY" />
+        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="BUYER'S ORDER NO." />
+        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="ORDER DATE" />
+        <TextBlock Grid.Column="5" FontWeight="SemiBold" Text="AMOUNT" HorizontalAlignment="Right" />
         <Panel Grid.Column="6" Width="170" />
       </Grid>
     </Border>

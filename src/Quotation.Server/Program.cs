@@ -156,6 +156,7 @@ app.MapTallyInvoiceEndpoints();
 app.MapNoteEndpoints();
 app.MapFollowUpEndpoints();
 app.MapCustomerHistoryEndpoints();
+app.MapDictionaryEndpoints();
 
 app.Logger.LogInformation("Quotations Server starting. Data directory: {DataDir}", dataDir);
 await app.RunAsync();

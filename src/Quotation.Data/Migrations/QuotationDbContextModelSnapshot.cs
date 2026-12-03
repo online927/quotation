@@ -373,6 +373,32 @@ namespace Quotation.Data.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("Quotation.Data.Entities.DictionaryWord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AddedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("AddedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Word")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Word")
+                        .IsUnique();
+
+                    b.ToTable("DictionaryWords");
+                });
+
             modelBuilder.Entity("Quotation.Data.Entities.EmailMessage", b =>
                 {
                     b.Property<int>("Id")

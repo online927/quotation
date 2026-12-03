@@ -82,6 +82,19 @@
         <TextBox Name="SearchBox" Text="{Binding Query}" Watermark="Search number, customer, GSTIN, product, item code, description, reference…" />
         <!-- Round 39 (K4): one day's documents; F2 opens the calendar -->
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" IsVisible="{Binding ShowDateFilter}">
+          <!-- QH-1 (Round 48): the Month button: All months, then each month with its count, newest first -->
+          <ComboBox Name="MonthFilterBox" Classes="monthpick" Classes.chosen="{Binding MonthChosen}" Width="190" Margin="0,0,4,0"
+                    ItemsSource="{Binding MonthChoices}" SelectedItem="{Binding MonthFilter}" IsVisible="{Binding ShowMonthFilter}"
+                    ToolTip.Tip="Show one month">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryMonth">
+                <Grid ColumnDefinitions="*,Auto" MinWidth="150">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="11" Opacity="0.7" Margin="12,0,0,0" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
           <CalendarDatePicker Name="DateFilterBox" SelectedDate="{Binding DateFilter}" CustomDateFormatString="dd-MMM-yyyy" SelectedDateFormat="Custom"
                               Width="160" Watermark="All dates (F2)" ToolTip.Tip="Show one day (F2)" />
           <Button Name="ClearDateButton" Classes="round" Width="28" Height="28" Padding="0" ToolTip.Tip="All dates" Click="OnClearDate"
@@ -99,16 +112,26 @@
     </StackPanel>
     <Border DockPanel.Dock="Top" Classes="tablehead">
       <Grid ColumnDefinitions="118,72,94,*,110,96,Auto,90,Auto">
-        <TextBlock FontWeight="SemiBold" Text="Number" />
-        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="Type" />
-        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="Date" />
-        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="Customer" />
-        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="Total" HorizontalAlignment="Right" />
-        <TextBlock Grid.Column="5" FontWeight="SemiBold" Text="Status" Margin="10,0,0,0" />
-        <TextBlock Grid.Column="6" FontWeight="SemiBold" Text="Outcome" Width="90" IsVisible="{Binding TrackOutcomes}" />
-        <TextBlock Grid.Column="7" FontWeight="SemiBold" Text="By" />
+        <TextBlock FontWeight="SemiBold" Text="NUMBER" />
+        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="TYPE" />
+        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="DATE" />
+        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="CUSTOMER" />
+        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="TOTAL" HorizontalAlignment="Right" />
+        <TextBlock Grid.Column="5" FontWeight="SemiBold" Text="STATUS" Margin="10,0,0,0" />
+        <TextBlock Grid.Column="6" FontWeight="SemiBold" Text="OUTCOME" Width="90" IsVisible="{Binding TrackOutcomes}" />
+        <TextBlock Grid.Column="7" FontWeight="SemiBold" Text="BY" />
         <Panel Grid.Column="8" Width="{Binding ActionsWidth}" />
       </Grid>
+    </Border>
+    <!-- QH-1: the bottom of Quotation History: how many are shown of how many; the next 300 load at the end of the list -->
+    <Border Name="MoreBar" DockPanel.Dock="Bottom" IsVisible="{Binding HasMore}" Padding="12,8" Margin="0,6,0,0" CornerRadius="10"
+            Background="{DynamicResource TableHeadBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Center">
+        <TextBlock Text="{Binding MoreText}" VerticalAlignment="Center" />
+        <TextBlock Classes="muted" Text="Loading the next 300…" VerticalAlignment="Center" IsVisible="{Binding LoadingMore}" />
+        <Button Name="LoadMoreButton" Classes="link" Content="Show 300 more" Command="{Binding LoadMoreCommand}" IsVisible="{Binding !LoadingMore}" />
+        <Button Name="ShowAllButton" Content="Show all" Command="{Binding ShowAllCommand}" IsVisible="{Binding !LoadingMore}" />
+      </StackPanel>
     </Border>
     <Panel>
     <!-- While the list loads the first time: grey placeholder rows (U7) -->

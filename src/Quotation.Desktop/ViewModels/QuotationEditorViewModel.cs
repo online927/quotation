@@ -100,6 +100,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         : this(session, navigator, restore.Quotation.Id == Guid.Empty ? null : restore.Quotation.Id, restore.Quotation.DocType)
     {
         _restore = restore.Quotation;
+        _restoredKey = restore.Key;
+        _restoredFromLegacy = restore.Key is null;
         _ownsRecovery = true; // this screen now holds that work: saving or discarding it removes the copy
     }
 
@@ -118,6 +120,11 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private QuotationDto? _loaded;
     private bool _ownsRecovery;
     private string? RecoveryUser => _session.Api.CurrentUser?.Username;
+    /// <summary>BX-19 (Round 48): this screen's own copy (two unsaved screens never overwrite or delete each other's).</summary>
+    private readonly string _recoveryKey = Guid.NewGuid().ToString("N")[..12];
+    /// <summary>The copy this screen was restored from (an older single copy has no key): removed with the screen's own.</summary>
+    private string? _restoredKey;
+    private bool _restoredFromLegacy;
 
     /// <summary>Copies unsaved work to the PC (every 30 s); removes the copy once there is nothing unsaved.</summary>
     public void KeepRecoveryCopy()
@@ -125,8 +132,9 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (RecoveryUser is not { } user) return;
         if (IsDirty && IsEditable && (Lines.Count > 0 || CustomerId is not null))
         {
-            RecoveryStore.For(_session.Config).Save(new RecoverySnapshot(user, DateTime.Now, ToSnapshot()));
+            RecoveryStore.For(_session.Config).Save(new RecoverySnapshot(user, DateTime.Now, ToSnapshot()) { Key = _recoveryKey });
             _ownsRecovery = true;
+            DropRestoredCopy();
         }
         else if (!HasUnsavedChanges)
         {
@@ -137,8 +145,18 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private void DropRecoveryCopy()
     {
         if (!_ownsRecovery || RecoveryUser is not { } user) return;
-        RecoveryStore.For(_session.Config).Delete(user);
+        RecoveryStore.For(_session.Config).Delete(user, _recoveryKey);
+        DropRestoredCopy();
         _ownsRecovery = false;
+    }
+
+    /// <summary>The copy this screen was opened from, once the screen keeps its own (or the work is saved).</summary>
+    private void DropRestoredCopy()
+    {
+        if (RecoveryUser is not { } user || (_restoredKey is null && !_restoredFromLegacy)) return;
+        RecoveryStore.For(_session.Config).Delete(user, _restoredKey);
+        _restoredKey = null;
+        _restoredFromLegacy = false;
     }
 
     /// <summary>The quotation as it is on screen (saved details plus the unsaved changes).</summary>
@@ -407,6 +425,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [ObservableProperty] private bool _hasPdf;
     partial void OnHasPdfChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowSaveButton));
         OnPropertyChanged(nameof(ShowOpenPdf));
         OnPropertyChanged(nameof(ShowCopyPdf));
         OnPropertyChanged(nameof(ShowLeftPill));
@@ -998,7 +1017,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         (decimal Value, bool Percent) typed = text.Length == 0 ? (0, false) : ParseRaise(text) ?? (-1, false);
         if (typed.Value < 0 || (typed.Percent && typed.Value > 100))
         {
-            _navigator.Toast("Type 5% for 5 % off the subtotal, or 500 for ₹500 off (0 removes it).");
+            _navigator.Toast($"Type 5% for 5 % off the subtotal, or 500 for {(IsUsd ? "$" : "₹")}500 off (0 removes it).");
             return;
         }
         var subtotal = Totals?.Subtotal ?? 0;
@@ -1012,7 +1031,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         SubtotalDiscountText = DiscountBoxText();
         RecalculateTotals();
         _navigator.Toast(HasSubtotalDiscount
-            ? $"Discount on subtotal: {(SubtotalDiscountBadge.Length > 0 ? SubtotalDiscountBadge + " = " : "")}₹{IndianFormat.Amount(Totals!.SubtotalDiscount)}."
+            ? $"Discount on subtotal: {(SubtotalDiscountBadge.Length > 0 ? SubtotalDiscountBadge + " = " : "")}{(IsUsd ? "$" : "₹")}{IndianFormat.Amount(Totals!.SubtotalDiscount)}."
             : "Discount on subtotal removed.");
     }
 
@@ -1295,16 +1314,22 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     /// <summary>SS-1: the seal is always the stamp button (the My Settings choice of a switch is gone).</summary>
     public bool ShowSealButton => CanSeal;
     /// <summary>MC-1: a middle click on the page approves (My Settings, on by default).</summary>
-    public bool MiddleClickApproves => _session.Api.CurrentUser?.MiddleClickApproves != false;
+    /// <summary>MC-2 (Round 48): a middle click on the quotation page always approves (the My Settings switch is gone).</summary>
+    public bool MiddleClickApproves => true;
     [RelayCommand]
     private void ToggleSeal()
     {
         if (CanSeal) SealPdf = !SealPdf;
     }
     /// <summary>AB-2: the left pill (Approve · Save | Seal · Copy · WhatsApp) and the right one (Clear / Cancel / Delete).</summary>
-    public bool ShowLeftPill => CanAct || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || CanRegeneratePdf || CanSeal;
+    public bool ShowLeftPill => ShowSaveButton || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || CanRegeneratePdf || CanSeal;
     public bool ShowRightPill => ShowClear || ShowCancel || CanDelete;
-    public bool ShowPillLine => CanAct && (CanSeal || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp);
+    public bool ShowPillLine => ShowSaveButton && (CanSeal || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp);
+    /// <summary>
+    /// The green Save button (saves the PDF in the PDF folder). VO-1 (Round 48): View-only users get it too, on an approved
+    /// document with its PDF (it only saves that PDF; it never changes the quotation).
+    /// </summary>
+    public bool ShowSaveButton => CanAct || (_session.IsViewOnly && IsFinal && HasPdf && !IsDirty);
     /// <summary>Settings → Features → Seal PIN (off by default): only then is the 4-digit PIN asked before sealing.</summary>
     private bool SealPinOn => _settings.Quotation.SealPin;
     public string SealHint => SealPinOn ? "Put your seal on the PDF (asks for your 4-digit seal PIN)" : "Put your seal on the PDF";
@@ -1591,6 +1616,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         OnPropertyChanged(nameof(NotMineText));
         OnPropertyChanged(nameof(ShowNotMine));
         OnPropertyChanged(nameof(CanAct));
+        OnPropertyChanged(nameof(ShowSaveButton));
         OnPropertyChanged(nameof(CanSeal));
         OnPropertyChanged(nameof(ShowOpenPdf));
         OnPropertyChanged(nameof(CanChangeDate));
@@ -2910,7 +2936,9 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     public static string PdfFileName(string number, string customer, bool customerFirst = false)
     {
-        var name = new string(customer.Select(c => char.IsControl(c) ? ' ' : NotInFileNames.Contains(c) ? '-' : c).ToArray()).Trim();
+        // BX-2: curly quotes (pasted names) become a plain apostrophe in the file name
+        var name = new string(customer.Select(c => char.IsControl(c) ? ' ' : NotInFileNames.Contains(c) ? '-'
+            : c is '\u2018' or '\u2019' or '\u201A' or '\u201B' ? '\'' : c).ToArray()).Trim();
         while (name.Contains("  ", StringComparison.Ordinal)) name = name.Replace("  ", " ");
         if (name.Length > 60) name = name[..60].TrimEnd();
         var file = QuotationNumberFormatter.ToFileName(number);

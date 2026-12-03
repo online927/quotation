@@ -208,6 +208,7 @@ public partial class FormaterView : UserControl
             if (p.Y + h < 0) continue;
             if (p.Y > gutterHeight) break;
             var isBad = bad.Contains(n);
+            if (!isBad) continue; // UX-1: only problem lines get their (red) number
             var number = new TextBlock
             {
                 Text = n.ToString(), FontFamily = font, FontSize = size - 1, Width = 30, Height = h,

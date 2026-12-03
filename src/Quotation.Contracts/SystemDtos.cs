@@ -259,3 +259,9 @@ public sealed record ClientSeenDto(string Machine, string Version, string User, 
 
 /// <summary>Round 44 (N11): the Health page: the cards, the apps seen and the last problems from the server log.</summary>
 public sealed record HealthCheckDto(IReadOnlyList<HealthCardDto> Cards, IReadOnlyList<ClientSeenDto> Apps, IReadOnlyList<string> Problems);
+
+/// <summary>SD-2 (Round 48): a word of the shared dictionary.</summary>
+public sealed record DictionaryWordDto(string Word, string AddedBy, DateTime AddedUtc);
+
+/// <summary>SD-2: words to add to the shared dictionary (one, or a PC's own list sent once).</summary>
+public sealed record AddDictionaryWordsRequest(List<string> Words);

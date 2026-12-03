@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="using:Quotation.Desktop.Controls"
              xmlns:vm="using:Quotation.Desktop.ViewModels"
+             xmlns:contracts="using:Quotation.Contracts"
              xmlns:c="using:Quotation.Contracts"
              x:Class="Quotation.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
@@ -22,13 +23,16 @@
       <Setter Property="HeaderTemplate">
         <DataTemplate x:DataType="x:String">
           <StackPanel Orientation="Horizontal" Spacing="10">
-            <ctl:StrokeIcon Kind="{Binding Converter={x:Static ctl:SettingsTabIcon.Instance}}" Width="16" Height="16"
-                            Foreground="{Binding Converter={x:Static ctl:SettingsTabColor.Instance}}" />
+            <Path Classes="tabicon" Data="{Binding Converter={x:Static ctl:SettingsTabPath.Instance}}" Width="16" Height="16" Stretch="Uniform"
+                  StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
             <TextBlock Classes="tabname" Text="{Binding}" VerticalAlignment="Center" />
           </StackPanel>
         </DataTemplate>
       </Setter>
     </Style>
+    <!-- UX-1: thin grey line icons like the side menu; the chosen section's icon in the accent colour -->
+    <Style Selector="TabControl.sidetabs > TabItem Path.tabicon"><Setter Property="Stroke" Value="{DynamicResource MutedBrush}" /><Setter Property="Fill" Value="Transparent" /></Style>
+    <Style Selector="TabControl.sidetabs > TabItem:selected Path.tabicon"><Setter Property="Stroke" Value="{DynamicResource AccentBrush}" /></Style>
     <Style Selector="TabControl.sidetabs > TabItem TextBlock.tabname">
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
@@ -344,6 +348,27 @@
                     </StackPanel>
                   </StackPanel>
                 </Border>
+                <!-- SD-2 (Round 48): the shared dictionary ("Add to dictionary" on any PC); the administrator removes wrong words -->
+                <Border Classes="card" Name="SharedDictionaryCard">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="h2" Text="Shared dictionary" />
+                    <TextBlock Classes="muted" Text="{Binding DictionaryCountText}" TextWrapping="Wrap" />
+                    <ItemsControl Name="DictionaryList" ItemsSource="{Binding DictionaryWords}" MaxHeight="260">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="contracts:DictionaryWordDto">
+                          <Border Classes="pill" Margin="0,0,6,6" Padding="10,3,4,3" ToolTip.Tip="{Binding AddedBy, StringFormat='Added by {0}'}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                              <TextBlock Text="{Binding Word}" VerticalAlignment="Center" />
+                              <Button Classes="link" Content="✕" Padding="4,0" ToolTip.Tip="Remove"
+                                      Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RemoveDictionaryWordCommand}" CommandParameter="{Binding}" />
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
@@ -495,7 +520,7 @@
           <TextBlock Grid.Row="0" Text="Enable AI assistant" />
           <ToggleSwitch Grid.Row="0" Grid.Column="1" IsChecked="{Binding Settings.Ai.Enabled}" OnContent="On" OffContent="Off" />
           <TextBlock Grid.Row="1" Text="Model" />
-          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Ai.Model}" />
+          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Ai.Model}" Watermark="The Claude model id from the Anthropic console (needed)" />
           <TextBlock Grid.Row="2" Text="API key" />
           <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
             <TextBox Text="{Binding NewApiKey}" PasswordChar="●" Watermark="Enter a new key to replace the stored one" />

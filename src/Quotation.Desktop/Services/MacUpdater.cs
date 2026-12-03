@@ -35,7 +35,10 @@ public static class MacUpdater
         [ -n "$NEW" ] || exit 1
         /usr/bin/codesign --force --deep --sign - "$NEW" 2>/dev/null
         /usr/bin/xattr -dr com.apple.quarantine "$NEW" 2>/dev/null
-        rm -rf "{{bundle}}.old" && mv "{{bundle}}" "{{bundle}}.old" && mv "$NEW" "{{bundle}}" && rm -rf "{{bundle}}.old"
+        rm -rf "{{bundle}}.old"
+        mv "{{bundle}}" "{{bundle}}.old" || { /usr/bin/open -n "{{bundle}}"; exit 1; }
+        # BX-24 (Round 48): if the new app cannot be moved in, the old one is put back, so the app always opens
+        if mv "$NEW" "{{bundle}}"; then rm -rf "{{bundle}}.old"; else rm -rf "{{bundle}}"; mv "{{bundle}}.old" "{{bundle}}"; fi
         /usr/bin/open -n "{{bundle}}"
         rm -rf "{{work}}" "{{zip}}"
         """;

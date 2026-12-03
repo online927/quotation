@@ -258,6 +258,11 @@
       <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Border.statuschip.unsaved Ellipse"><Setter Property="Fill" Value="{DynamicResource UnsavedTextBrush}" /></Style>
+    <Style Selector="Border.statuschip.unsaved Ellipse.ring">
+      <Setter Property="Fill" Value="Transparent" />
+      <Setter Property="Stroke" Value="{DynamicResource UnsavedTextBrush}" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
     <Style Selector="Border.statuschip.unsaved TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource UnsavedTextBrush}" />
       <Setter Property="FontWeight" Value="Bold" />

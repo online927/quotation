@@ -52,8 +52,8 @@ public class Round17UiTests
         editor.SelectProduct((await session.Api.SearchProductsAsync("universal bevel")).First().Product);
         editor.CommitEntryCommand.Execute(null);
         editor.KeepRecoveryCopy(); // as every 30 seconds
-        var copy = Path.Combine(server.DataDirectory, "recovery", "admin.json");
-        Assert.True(File.Exists(copy));
+        var copy = server.DataDirectory;
+        Assert.True(UiHelpers.HasRecoveryCopy(copy));
 
         // Round 35: Cancel asks first; No keeps everything …
         var cancel = editor.CancelQuotationCommand.ExecuteAsync(null);
@@ -65,13 +65,13 @@ public class Round17UiTests
         await cancel;
         Assert.Same(editor, shell.CurrentPage);
         Assert.Single(editor.Lines);
-        Assert.True(File.Exists(copy));
+        Assert.True(UiHelpers.HasRecoveryCopy(copy));
         // … Discard throws it away
         cancel = editor.CancelQuotationCommand.ExecuteAsync(null);
         await UiHelpers.WaitUntil(() => shell.PendingDialog is not null);
         shell.PendingDialog!.Choose(true);
         await cancel;
-        Assert.False(File.Exists(copy)); // nothing comes back at the next start
+        Assert.False(UiHelpers.HasRecoveryCopy(copy)); // nothing comes back at the next start
 
         // Round 27: it stays on the page, which starts again blank; Cancel on a blank one does nothing.
         await UiHelpers.WaitUntil(() => shell.CurrentPage is QuotationEditorViewModel e && e != editor);

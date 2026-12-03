@@ -280,10 +280,10 @@ Enter, type `universal bevel`, Enter, `2`, Enter, Enter, Enter → line added; *
 **Delivered** (`Quotation.AI`, official Anthropic C# SDK)
 
 * `IAIProvider` abstraction; `ClaudeProvider` implementation on the Messages API with a manual tool loop
-  (the application executes every tool). Default model `claude-opus-5-5` (configurable in Settings) with
+  (the application executes every tool). The model is typed in Settings → Claude AI with
   adaptive thinking and explicit `medium` effort, strict tool schemas, prompt caching on the static
   system prompt + tools, append-only history (thinking blocks echoed unchanged), server-side refusal
-  fallback (beta `server-side-fallback-2026-06-01`, fallback `claude-opus-4-8`), typed error handling
+  fallback (the API's default fallback), typed error handling
   (rate limit / 5xx / network / bad request → clear message; the request is kept as *Failed*).
 * Tools offered to Claude (all read-only): `search_customer`, `get_customer_details`, `search_product`,
   `get_product_details`, `get_current_rate`, `get_quotation_history`, `ask_clarification`,
@@ -1226,3 +1226,33 @@ uninstall the old app first.
 
 Server update needed: YES (the totals and both PDFs are made on the server, and the database gets two new columns —
 added by itself when the server starts). Tally is not touched. Mac and phone were not built this time.
+
+### Round 48 (Windows, Mac and phone)
+
+1. Description box (DS-1): going through the lines with the gear steps puts the cursor at the end of the description, with
+   nothing selected (it was selected without showing and the first key wiped it).
+2. Unsaved (UA-1): the red tag slides in with a small wave; its dot pulses with a soft ring.
+3. Clicks in a box (TC-1): 2 = the word, 3 = the line, 4 = everything.
+4. Quotation History (QH-1): a Month button (each month with its count); "Showing 300 of 1,248 quotations" at the bottom;
+   the next 300 load by themselves at the end of the list, and "Show all". Export to Excel follows the month.
+5. Right-click menus (RM-3): rounded card with a shadow, icons, shortcuts as small keys, symbols in one row.
+6. My Settings (BG-1): the "Background picture" option is gone; every page shows the theme's background.
+7. Shared dictionary (SD-2): "Add to dictionary" works for everyone (kept on the server); the administrator sees and
+   removes words in Settings → Features.
+8. Look fixes (UX-1): date picker card with Today / Clear, drop-downs (gap, turning arrow, outline), table headings in
+   small capitals ("Customer" no longer cut), Settings icons like the side menu, My Settings switches without "Off",
+   Follow-ups empty list, Formater writing box (no line numbers; chips of what was found), wider discount box.
+9. Middle click (MC-1): always approves; the switch is gone from My Settings.
+10. View-only users (VO-1): the green Save button on approved quotations.
+11. Tally theme (TB-1): the Follow-ups / Health counts show their number again, in a square badge.
+12. Fixes: Copy PDF / WhatsApp with ’ in a name (BX-2); renaming a user keeps their quotations, and a deleted user's name
+    is not reused (BX-3); datasheets in the backup export (BX-6); item codes like "X500" found by search (BX-8); the
+    phone shows the discount lines (BX-9); "test" can't be given by renaming (BX-12); newer security library (BX-14);
+    an item deleted in Tally no longer blocks Approve (BX-16); one safety copy per unsaved quotation (BX-19); notes and
+    follow-ups removed with a quotation removed for good (BX-20); "$" in the USD discount message (BX-21); no model names
+    in the code (BX-22: the Claude model is typed in Settings → Claude AI); Tally invoice PDF names and time-out (BX-23);
+    the Mac update puts the old app back if it fails (BX-24).
+
+Server update needed: YES (month counts, shared dictionary, user rename, search, approve, backup, invoice PDF, the
+security library; the database gets a new table by itself). Tally is not touched. Phone: uninstall the old app first.
+Claude AI: if AI is used, check Settings → Claude AI still shows the model (new servers start with it empty).

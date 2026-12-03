@@ -155,7 +155,7 @@ public class Round46UiTests
         box.SelectionStart = 0;
         box.SelectionEnd = 10;
         var headers = Headers(TypingMenu.Build(box, 2));                                                    // RM-1 (1)
-        foreach (var start in new[] { "Symbols", "Change case", "Insert a saved phrase", "Insert today's date" })
+        foreach (var start in new[] { "SYMBOLS", "Change case", "Insert a saved phrase", "Insert today's date" })
             Assert.Contains(headers, h => h.StartsWith(start, StringComparison.Ordinal));
         TypingMenu.ChangeCase(box, TypingMenu.TitleCase);
         Assert.Equal("Steel Rule", box.Text);

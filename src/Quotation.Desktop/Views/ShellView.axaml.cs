@@ -410,10 +410,9 @@ public partial class ShellView : UserControl
     public static MenuFlyout BuildNavMenu(ShellViewModel vm, NavItem item)
     {
         var menu = new MenuFlyout();
-        MenuItem Item(string text, Action run) => new() { Header = text, Command = new Controls.TypingMenu.Relay(run) };
-        menu.Items.Add(Item("Open", () => vm.Navigate(item.Key)));
-        menu.Items.Add(Item("Open in a new window", () => vm.OpenInNewWindow(item.Key)));
-        menu.Items.Add(Item(vm.IsPinned(item.Key) ? "Unpin" : "Pin to top of the menu", () => vm.TogglePin(item.Key)));
+        menu.Items.Add(Controls.MenuKit.Item("Open", Controls.MenuKit.Icons.Open, () => vm.Navigate(item.Key)));
+        menu.Items.Add(Controls.MenuKit.Item("Open in a new window", Controls.MenuKit.Icons.Window, () => vm.OpenInNewWindow(item.Key)));
+        menu.Items.Add(Controls.MenuKit.Item(vm.IsPinned(item.Key) ? "Unpin" : "Pin to top of the menu", Controls.MenuKit.Icons.PinTop, () => vm.TogglePin(item.Key)));
         return menu;
     }
 

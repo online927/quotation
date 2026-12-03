@@ -268,6 +268,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         BuildMenu();
         session.SettingsChanged += OnSettingsChanged;
         session.BackgroundPictureChanged += OnBackgroundPictureChanged;
+        session.ForgetBackgroundPicture(); // BG-1
         LoadBackgroundPicture();
         _ = ReadSwitchesAsync();
 
@@ -849,15 +850,19 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
     /// After a power cut, a crash or closing without saving: the quotation that was being worked on (kept on this PC) opens by
     /// itself, still unsaved, with a message in the corner. No question is asked and no number is used until it is saved.
     /// </summary>
-    private Task OfferRecoveryAsync()
+    private async Task OfferRecoveryAsync()
     {
-        if (!_session.MakesDocuments) return Task.CompletedTask;
-        if (_session.Api.CurrentUser?.Username is not { } user || RecoveryStore.For(_session.Config).Load(user) is not { } snap) return Task.CompletedTask;
-        var q = snap.Quotation;
-        var what = string.IsNullOrWhiteSpace(q.Buyer.Name) ? (q.Number ?? "your quotation") : q.Buyer.Name;
-        _ = OpenAsync(null, () => new QuotationEditorViewModel(_session, this, snap));
-        Toast($"Last quotation restored: {what}, {q.Lines.Count} line{(q.Lines.Count == 1 ? "" : "s")}.", 8);
-        return Task.CompletedTask;
+        if (!_session.MakesDocuments) return;
+        if (_session.Api.CurrentUser?.Username is not { } user) return;
+        // BX-19 (Round 48): every unsaved quotation kept on this PC opens again (the newest last, so it is on screen)
+        var copies = RecoveryStore.For(_session.Config).LoadAll(user).Take(5).Reverse().ToList();
+        foreach (var snap in copies)
+        {
+            var q = snap.Quotation;
+            var what = string.IsNullOrWhiteSpace(q.Buyer.Name) ? (q.Number ?? "your quotation") : q.Buyer.Name;
+            Toast($"Last quotation restored: {what}, {q.Lines.Count} line{(q.Lines.Count == 1 ? "" : "s")}.", 8);
+            await OpenAsync(null, () => new QuotationEditorViewModel(_session, this, snap));
+        }
     }
 
     private void Show(PageEntry entry, bool returned)
@@ -880,6 +885,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
     /// <summary>FU-1 / N11: the counts on the menu (follow-ups due + overdue; health problems), at most once a minute.</summary>
     public async Task RefreshMenuCountsAsync(bool force = false)
     {
+        _ = SharedDictionary.SyncAsync(_session, force); // SD-2: the shared words (every 10 minutes)
         if (!force && DateTime.UtcNow - _countsAt < TimeSpan.FromMinutes(1)) return;
         _countsAt = DateTime.UtcNow;
         try

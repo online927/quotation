@@ -14,15 +14,26 @@
 
       <Border Classes="card">
         <StackPanel Spacing="8">
-          <TextBlock Classes="h2" Text="Without GST (next quotation only)" />
-          <ToggleSwitch Name="WithoutGstSwitch" IsChecked="{Binding WithoutGstNext}" OnContent="On — next quotation without GST" OffContent="Off" />
+          <!-- UX-1 (Round 48): the switch on the right of its title, one grey line under it; no "Off" word -->
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="h2" Text="Without GST" />
+              <TextBlock Classes="muted" FontSize="12" Text="Next quotation only" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" Name="WithoutGstSwitch" IsChecked="{Binding WithoutGstNext}" OnContent="" OffContent="" VerticalAlignment="Center" />
+          </Grid>
         </StackPanel>
       </Border>
 
       <Border Classes="card" Name="UsdCard">
         <StackPanel Spacing="8">
-          <TextBlock Classes="h2" Text="USD quotation (next quotation only)" />
-          <ToggleSwitch Name="UsdSwitch" IsChecked="{Binding UsdNext}" OnContent="On — next quotation in USD, no GST" OffContent="Off" />
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="h2" Text="USD quotation" />
+              <TextBlock Classes="muted" FontSize="12" Text="Next quotation only · rates in US dollars, no GST" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" Name="UsdSwitch" IsChecked="{Binding UsdNext}" OnContent="" OffContent="" VerticalAlignment="Center" />
+          </Grid>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="1 USD = ₹" VerticalAlignment="Center" />
             <TextBox Name="UsdRateBox" Text="{Binding UsdRateText}" Watermark="84.20" Width="110" HorizontalContentAlignment="Right">
@@ -45,9 +56,6 @@
           <TextBlock Classes="fl" Text="After Save as PDF" Margin="0,6,0,0" />
           <ToggleSwitch Name="OpenPdfAfterSaveSwitch" IsChecked="{Binding OpenPdfAfterSave}"
                         OnContent="Open the PDF (to look at it, print it or e-mail it)" OffContent="Only save it in my PDF folder" />
-          <TextBlock Classes="fl" Text="Middle click" Margin="0,6,0,0" IsVisible="{Binding MakesDocuments}" />
-          <ToggleSwitch Name="MiddleClickSwitch" IsChecked="{Binding MiddleClickApproves}" IsVisible="{Binding MakesDocuments}"
-                        OnContent="Middle click approves (quotation page)" OffContent="Middle click does nothing" />
         </StackPanel>
       </Border>
 
@@ -67,16 +75,6 @@
         </StackPanel>
       </Border>
 
-      <Border Classes="card" Name="BackgroundPictureCard">
-        <StackPanel Spacing="8">
-          <TextBlock Classes="h2" Text="Background picture (this PC)" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button ctl:ButtonIcon.Kind="image" Name="ChooseBackgroundButton" Content="Choose picture…" Click="OnChooseBackground" />
-            <Button ctl:ButtonIcon.Kind="trash" Name="RemoveBackgroundButton" Content="Remove" Command="{Binding RemoveBackgroundPictureCommand}" IsVisible="{Binding HasBackgroundPicture}" />
-            <TextBlock VerticalAlignment="Center" FontSize="12" Text="{Binding BackgroundPictureText}" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
       <Border Classes="card">
         <StackPanel Spacing="8">
           <TextBlock Classes="h2" Text="Save as PDF folders (this PC)" />

@@ -121,12 +121,15 @@ public static class SystemEndpoints
             if (username.Length == 0) return Results.BadRequest(new ApiError("Username is required."));
             // PM-1: typing "test" on the sign-in screen opens the preview with sample data, so nobody can be called "test".
             if (string.Equals(username, "test", StringComparison.OrdinalIgnoreCase))
-                return Results.BadRequest(new ApiError("The name \"test\" is reserved for the preview on the sign-in screen. Choose another name."));
+                return Results.BadRequest(new ApiError(AuthService.ReservedTest));
             var errors = AuthService.ValidatePassword(req.Password);
             if (errors.Count > 0) return Results.BadRequest(new ApiError("Invalid password.", errors));
             if (req.Role == UserRole.Admin) return Results.BadRequest(new ApiError(AuthService.OnlyOneAdmin));
             if (await db.Users.AnyAsync(u => u.Username == username, ct))
                 return Results.Conflict(new ApiError($"User '{username}' already exists."));
+            // BX-3: the name of a deleted user whose quotations still carry it is not given to someone new
+            if (await db.Quotations.IgnoreQueryFilters().AnyAsync(q => q.Owner == username || q.CreatedBy == username, ct))
+                return Results.BadRequest(new ApiError(AuthService.NameStillOwns(username)));
             var user = new AppUser
             {
                 Username = username,

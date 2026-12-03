@@ -46,11 +46,11 @@
     </Border>
     <Border DockPanel.Dock="Top" Classes="tablehead">
       <Grid ColumnDefinitions="130,220,*,110,*">
-        <TextBlock FontWeight="SemiBold" Text="Received" />
-        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="From" />
-        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="Subject" />
-        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="Status" />
-        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="Result" />
+        <TextBlock FontWeight="SemiBold" Text="RECEIVED" />
+        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="FROM" />
+        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="SUBJECT" />
+        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="STATUS" />
+        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="RESULT" />
       </Grid>
     </Border>
     <Panel>

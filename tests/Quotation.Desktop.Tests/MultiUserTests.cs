@@ -208,7 +208,7 @@ public class MultiUserTests
             var editor = await NewQuotationAsync(a);
             editor.Remarks = "Typed before the power cut";
             editor.KeepRecoveryCopy(); // as the 30-second timer does
-            Assert.True(File.Exists(Path.Combine(dir, "recovery", "admin.json")));
+            Assert.True(UiHelpers.HasRecoveryCopy(dir));
             a.Dispose(); // the app stops without saving
         }
 
@@ -225,7 +225,7 @@ public class MultiUserTests
         Assert.Contains("provisional", restored.NumberText);
 
         Assert.True(await restored.SaveAsync());
-        Assert.False(File.Exists(Path.Combine(dir, "recovery", "admin.json"))); // saved: the copy is gone
+        Assert.False(UiHelpers.HasRecoveryCopy(dir)); // saved: the copy is gone
     }
 
     [AvaloniaFact]

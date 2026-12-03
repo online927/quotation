@@ -157,15 +157,25 @@ public static class TallyInvoiceEndpoints
             {
                 all = await InvoicesAsync(months is 1 or 3 or 6 or 12 ? months.Value : 3, gateway, clock, ct);
             }
-            catch (Exception ex) when (ex is TallyBusyException or TallyException or HttpRequestException)
+            catch (Exception ex) when (ex is TallyBusyException or TallyException or HttpRequestException or TimeoutException
+                                           || (ex is OperationCanceledException && !ct.IsCancellationRequested))
             {
+                // BX-23: a Tally time-out gives the same friendly answer as "Tally busy"
                 return Results.Json(new ApiError("Tally could not be read just now."), statusCode: 503);
             }
             var i = all.FirstOrDefault(x => x.Number == number && x.Date == date);
             if (i is null) return Results.NotFound(new ApiError("This invoice was not found. Search again."));
             var bytes = Quotation.Pdf.InvoicePdf.Render(settings.Company.CompanyName, i.Number, i.Date, i.Party, i.OrderNo, i.OrderDate,
                 i.Reference, i.OtherRef, i.Lines.Select(l => new Quotation.Pdf.InvoicePdf.Line(l.ItemName, l.Quantity, l.Unit, l.Rate, l.Amount)).ToList());
-            return Results.File(bytes, "application/pdf", "Invoice " + i.Number.Replace('/', '-') + ".pdf");
+            return Results.File(bytes, "application/pdf", "Invoice " + SafeFileName(i.Number) + ".pdf");
         });
+    }
+
+    /// <summary>BX-23 (Round 48): every character Windows refuses in a file name becomes "-" (not only "/").</summary>
+    public static string SafeFileName(string text)
+    {
+        var bad = new HashSet<char>(['\\', '/', ':', '*', '?', '"', '<', '>', '|']);
+        var chars = text.Select(c => bad.Contains(c) || char.IsControl(c) ? '-' : c).ToArray();
+        return new string(chars).Trim().TrimEnd('.');
     }
 }

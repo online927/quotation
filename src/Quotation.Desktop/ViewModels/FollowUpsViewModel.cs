@@ -62,7 +62,18 @@ public sealed partial class FollowUpsViewModel : ViewModelBase, ITitledPage
     [ObservableProperty] private string _upcomingTabText = "Upcoming";
     [ObservableProperty] private string _snoozedTabText = "Snoozed";
     [ObservableProperty] private string _doneTabText = "Done";
-    [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyTitle), nameof(EmptyText))]
+    private bool _isEmpty;
+    /// <summary>UX-1 (Round 48): the words of an empty tab.</summary>
+    public string EmptyTitle => Tab switch { 0 => "Nothing due", 1 => "Nothing upcoming", 2 => "Nothing snoozed", _ => "Nothing done yet" };
+    public string EmptyText => Tab switch
+    {
+        0 => "No follow-up is due or overdue. Upcoming ones are on the next tab.",
+        1 => "No follow-ups are planned for the coming days.",
+        2 => "Snoozed follow-ups show here until their new day.",
+        _ => "Follow-ups marked done show here.",
+    };
 
     public bool Tab0 { get => Tab == 0; set { if (value) Tab = 0; } }
     public bool Tab1 { get => Tab == 1; set { if (value) Tab = 1; } }
@@ -101,6 +112,7 @@ public sealed partial class FollowUpsViewModel : ViewModelBase, ITitledPage
     private void Fill()
     {
         OnPropertyChanged(nameof(Tab0)); OnPropertyChanged(nameof(Tab1)); OnPropertyChanged(nameof(Tab2)); OnPropertyChanged(nameof(Tab3));
+        OnPropertyChanged(nameof(EmptyTitle)); OnPropertyChanged(nameof(EmptyText));
         var items = _board?.Items ?? [];
         bool Matches(FollowUpItemDto i)
         {

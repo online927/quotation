@@ -30,9 +30,10 @@ public class Round41UiTests
         var muted = (ISolidColorBrush)view.FindResource("MutedBrush")!;
         var plain = names.First(t => t.Text == "Tally"); // not the chosen section
         Assert.NotEqual(muted.Color, ((ISolidColorBrush)plain.Foreground!).Color);
-        var icons = view.GetVisualDescendants().OfType<StrokeIcon>().Where(i => i.FindAncestorOfType<TabItem>() is not null).ToList();
-        var colours = icons.Select(i => ((ISolidColorBrush)i.Foreground!).Color).Distinct().Count();
-        Assert.True(colours >= 8); // each section its own colour
+        // UX-1 (Round 48): thin grey line icons like the side menu (no more one colour per section); the chosen one in the accent
+        var icons = view.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Where(i => i.Classes.Contains("tabicon")).ToList();
+        Assert.True(icons.Count >= 8);
+        Assert.Equal(2, icons.Select(i => ((ISolidColorBrush)i.Stroke!).Color).Distinct().Count());
         Assert.IsType<SolidColorBrush>(SettingsTabColor.Instance.Convert("PDF", typeof(IBrush), null, System.Globalization.CultureInfo.InvariantCulture));
     }
 

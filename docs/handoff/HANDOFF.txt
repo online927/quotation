@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 47 (SD-1, discount on subtotal) shipped on "Add sd 1 to the list and do only for windows" as version 0.9.121 (run 121 = workflow_dispatch; commit aa89366; all tests passed on Linux and Windows; Windows only — Mac and Android not built, last ones are 0.9.119). On the list: nothing. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 48 built on "Do for mac and android too" (DS-1, UA-1, TC-1, QH-1, RM-3, BG-1, SD-2, UX-1, MC-1, VO-1, TB-1 and the fixes BX-2, 3, 6, 8, 9, 12, 14, 16, 19, 20, 21, 22, 23, 24; all tests passed on Linux; CI run pending — see the next handoff commit). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT
@@ -146,6 +146,25 @@ Where things usually are:
 
 7. STATE AT THE END OF ROUND 34
 --------------------------------
+Round 48 notes (where things are):
+  * RM-3: Controls/MenuKit.cs (Item with line icon + key caps via HeaderTemplate, Heading, Icons), styles in App.axaml
+    (MenuFlyoutPresenter / MenuItem / Border.menukey / Button.symbolchip), open animation in MotionStyles.
+  * TC-1: Controls/ClickSelect.cs; UX-1 date picker: Controls/DatePickerKit.cs (wraps PART_Popup's Calendar in
+    Border.calcard + Today / Clear; the quotation date has Classes="noclear"). Table headings: ModernStyles Border.tablehead
+    + TableHeadBrush / TableHeadLineBrush; heading texts are written in capitals in the views. Settings icons:
+    SettingsTabPath (SettingsTabColor kept but unused).
+  * DS-1: QuotationEditorView.SelectForTyping. UA-1: MotionStyles (Border.statuschip.unsaved, Ellipse.dot / .ring).
+  * QH-1: server GET /api/quotations/stats (QuotationEndpoints.StatsAsync / FilterAsync shared with the list); client
+    QuotationStatsAsync / QuotationsPageAsync; QuotationListViewModel HistoryMonth, MonthFilter, TotalCount, PageSize
+    (static, tests set it), LoadMore / ShowAll; the view loads more on ScrollChanged at the end.
+  * SD-2: table DictionaryWords (migration Round48SharedDictionary), Endpoints/DictionaryEndpoints.cs, desktop
+    Services/SharedDictionary.cs (synced from ShellViewModel.RefreshMenuCountsAsync, every 10 min), SpellChecker
+    SetShared / WordAdded, Settings → Features "Shared dictionary" card (SettingsViewModel.DictionaryWords).
+  * BX-3: AuthService.UpdateUserAsync MoveWorkAsync / OwnsWorkAsync. BX-16: RefreshFromTallyAsync returns (rates,
+    deleted); deleted items go into DataFreshnessWarning. BX-19: RecoveryStore one file per screen (user__key.json).
+  * BX-22: no model id in code/docs; Settings AI Model default "" (provider null until typed); refusal fallback uses the
+    "default" form (beta server-side-fallback-2026-07-01, Fallbacks = new Default()). BX-14: Pkcs pinned to 10.0.15.
+
 Round 47 notes (where things are):
   * SD-1: Core QuotationCalculator CalcInput.SubtotalDiscountAmount / SubtotalDiscountPercent → CalcResult.SubtotalDiscount
     (init property); server PdfQuotationRenderer adds PdfSummaryRow(Less, ThenSubtotal) first; QuotationPdfRenderer
@@ -507,6 +526,146 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
  TO BUILD ON THE NEXT "Do": (nothing yet)
+ (Below: the Round 48 items — BUILT in Round 48, "Do for mac and android too". MC-1 is called MC-2 in the code (an older
+ MC-1 exists).)
+ DS-1 (user after Round 47: "Description when filled for products, when switch on description button in gear icon, selects
+   everything invisible when I go thru each product descriptions"): with the Items gear step "Description" on, going
+   through the lines puts the keyboard in each line's Description box with ALL its text selected, but the selection is
+   not visible, so the first key typed wipes the description without warning. Fix: in the Description box the cursor goes
+   to the END of the text, nothing selected (descriptions are added to, not replaced); other boxes keep select-all, and
+   any selection in a description box is shown clearly (theme highlight). Check the focus helper in
+   QuotationEditorView.axaml.cs (input.Focus + SelectAll, ~line 130) and the step-mode path. PC/Mac app only; no server
+   update.
+ UA-1 (user after Round 47: "Animation in unsaved changes waving or something"): the red "Unsaved" chip (UC-1) gets a
+   gentle animation so it catches the eye: the red dot pulses (grows a little and fades, a soft ring spreading out, about
+   every 1.6 s), and when the chip first appears it slides in with a small wave/wiggle once. Calm, not flashing; stops
+   when the changes are saved. Tally theme: dot pulse only. PC/Mac app only; no server update.
+   Previewed (idea-UA1-unsaved-animation.gif, idea-UA1-unsaved-frames.png) → user: "Add to list" — build AS PREVIEWED:
+   slide in from the left with a small wave (~0.7 s, once when the chip appears), then the dot grows to ~1.35x and a 2 px
+   red ring spreads to ~3.2x and fades, every 1.6 s.
+ TC-1 (user after Round 47: "Double click selects word, triple is selecting everything instead of 1 line"): in typing boxes
+   with more than one line (address, description, terms, remarks …) a triple-click selects only the line clicked (from
+   the line break before to the line break after, without the break), not the whole box. Double-click stays "one word".
+   One-line boxes: triple-click selects the box (it is one line). Same in the selectable text of added item lines
+   (CT-2). Then (user: "4 clicks selects all in the box"): a FOURTH click selects everything in the box. So: 2 = word,
+   3 = line, 4 = whole box. Done with a class handler on TextBox (ClickCount 3 and 4) like TypingMenu. PC/Mac app only;
+   no server update.
+ QH-1 (user after Round 47: "Quotation history with month wise filter too, preview, also how many is showable if scrolled
+   to last" → preview idea-QH1-history-month-filter.png → "Add to list"): FOUND: Quotation History loads only the newest
+   300 (QuotationListViewModel.LoadAsync FetchAsync(300)); scrolling to the end stops there with no message (search and
+   the day box look through all). Build AS PREVIEWED:
+   1. A "Month" button next to the day box (accent pill "December 2026 ▾"; "All months" by default): a menu with All
+      months, then each month newest first with its count (back to April of the active financial year), "Earlier years ▸"
+      for older months. Picking a month lists that month (from/to = first/last day); picking a day clears the month and
+      vice versa. The line under the search: "6 document(s) in December 2026, total ₹ …". Export to Excel follows it.
+   2. Bottom of the list: "Showing 300 of 1,248 quotations"; reaching the end loads the next 300 by itself (skip/take,
+      a small spinner "Loading the next 300…"), and a "Show all" button loads the rest. Totals line counts all matching.
+   Server: a count of matching quotations (total for "of N") and the per-month counts (one grouped query, read-only on
+   our own database; Tally not involved). SERVER UPDATE NEEDED. PC/Mac app.
+ RM-3 (user after Round 47: "Right click ui feels old" → preview idea-RM3-modern-menu.png → "Add to list"): every
+   right-click menu (RM-1 typing boxes and item lines, RM-2 customer name / list rows / side menu) gets the modern look,
+   AS PREVIEWED: a rounded card (14 px corners), soft shadow, light frosted background in the theme colours (dark card on
+   dark themes), 6 px inner padding, 32 px rows with 9 px rounded hover pill (accent soft, accent text/icon); a 16 px line
+   icon before every item (pen, copy, arrows, %, truck, bin, check, plus, ban, Aa, bookmark, calendar); shortcuts as
+   small key caps ("Ctrl" "D", "Ctrl" "↑", "Enter", "Alt" "D"; Cmd on Mac) instead of "Ctrl+Up Arrow"/"Return"; small grey
+   upper-case headings (SPELLING, SYMBOLS); the right spelling bold accent with a check; Symbols as one row of small
+   chips inside the menu (no sub-menu); Remove line red with a bin; a short fade-and-grow on open (~0.12 s). Styles for
+   MenuFlyoutPresenter / MenuItem / Separator in App.axaml + icons/key caps built in TypingMenu and the menu builders.
+   PC/Mac app only; no server update.
+ BG-1 (user after Round 47: "Remove add your own background option"): My Settings → "Background picture (this PC)"
+   card (MySettingsView.axaml ~line 72, MySettingsViewModel Set/RemoveBackgroundPicture) is removed; the page area always
+   shows the theme's own background/scenery (ShellView ~line 298). A picture someone already chose is no longer shown
+   and its copy next to the config file is deleted on start; ClientConfig.BackgroundPicture is ignored (kept readable so
+   old config files still load). PC/Mac app only; no server update.
+ SD-2 (user after Round 47: "Does add to dictionary adds all users together" → answered: no, only that PC's file
+   (SpellChecker _personalFile) → "Share dictionary"): "Add to dictionary" saves the word on the SERVER in one shared
+   dictionary (new small table of words: word, added by, when; read-only to Tally — Tally not involved), so it stops
+   being underlined for every user on every PC (and the phone, if it spell-checks). The PC downloads the shared list at
+   sign-in and every few minutes (or with the settings it already reloads); a word added shows at once on that PC.
+   Words already in each PC's own file are sent to the server once (merged, no duplicates, case ignored). The
+   administrator can see and remove words (Settings → a small "Shared dictionary" list with Remove). "Ignore in this
+   quotation" stays local. SERVER UPDATE NEEDED + PC/Mac app.
+ UX-1 (user after Round 47: "Anywhere else ui feels old, analyse completly" → "Preview all with before n after" →
+   idea-UX1-before-after-1.png / -2.png → "Are u sure 2 modern" (checked: mostly, small polish) → "Add all"). Build AS
+   PREVIEWED (PC/Mac app only; no server update):
+   1. Date picker pop-up (CalendarDatePicker): rounded 16 px card + shadow, bold "December 2026", small round ‹ › buttons,
+      selected day a filled rounded square, today soft circle, short day names (S M T W T F S), "Today" / "Clear" buttons
+      under it; always placed inside the window (the quotation page's date was cut at the right edge).
+   2. Drop-down lists (ComboBox) polish: a 4 px gap between box and list, the ⌄ turns up while open, rows a little taller
+      (~34 px), the closed box gets a thin outline like the search box.
+   3. Table heading strips (Draft Quotations, Deleted, Gmail, Quotation History, Today's …): small upper-case semibold
+      grey headings on a light translucent bar with a thin accent line under it; no heading cut ("Custome" on Deleted).
+   5. Settings page left list: the same thin line icons as the side menu (no multi-colour icons); chosen section on a
+      white pill with an accent icon.
+   6. My Settings switches: no "Off"/"On" words; switch on the right of the title, one grey explanation line under it
+      (e.g. "Without GST" / "Next quotation only"; USD: "1 USD = ₹ 84.20 · Change").
+   7. Follow-ups empty list: full-width list with a centred bell, "Nothing due" and one line ("No follow-up is due or
+      overdue. Upcoming ones are on the next tab."), like Drafts / Deleted (each tab its own words).
+   8. Formater "Quotation text" box: no line-number strip, normal font (not monospace), soft accent focus ring, small
+      chips above it showing what it found (Customer ✓ · N items · P&F).
+   10. SD-1 "Discount on subtotal" box: wider (~150 px) so "5% or 500" fits; hint shortened to one line
+      "5% off · 500 = ₹500 off · 0 removes it".
+ MC-1 (= MC-2 in the code) (user after Round 47: "Remove middle click to approve, it's always on from now"): My Settings → "Middle click /
+   Middle click approves (quotation page)" switch removed (MySettingsView.axaml ~line 49, MySettingsViewModel
+   MiddleClickApproves); a middle click on the quotation page always approves (when Approve is possible), for every user
+   — also those who had switched it off (QuotationEditorViewModel.MiddleClickApproves => true). The saved user preference
+   stays in the database but is no longer read. PC/Mac app only; no server update.
+ VO-1 (user after Round 47: "Can view only user view and down PDFs" → checked headless: a View-only user on an APPROVED
+   quotation can Copy PDF (button), print (Ctrl+P / list print) and save with Ctrl+Shift+S, but the "Save as PDF"
+   button is hidden (IsVisible=CanAct); Open PDF is admin-only; drafts give "View-only users cannot change anything" →
+   "Do save button" → "Add to list only"; user: "It's Save button right, not save as pdf" → yes: the green "Save" button
+   in the bottom bar, SaveAsPdfButton, label "Save" with the download icon): show that green "Save" button to View-only users on APPROVED documents with no
+   changes (it only saves the approved PDF to the PC; never saves the quotation). NOT the Open PDF button. Drafts stay
+   blocked (button hidden on drafts for them). PC/Mac app only; no server update.
+ TB-1 (user after Round 47: "Tally ui follow up notification number is not good"): FOUND (headless picture
+   bug-TB1-tally-menu-count.png): in the Tally theme the side-menu counts (Follow-ups due, Health problems) show only an
+   empty red dot — the number is pushed out of the circle by TallyStyles.axaml line 25
+   (".tally Border.sidebar:not(.collapsed) Grid.navgrid TextBlock" Margin -22,0,6,0, meant for the title only). Fix: that
+   margin only on the title (TextBlock.navhot), the count's number centred again. In the Tally theme the count is drawn
+   the Tally way: a small square-cornered badge (corner 2) with the white bold number, red for follow-ups / health
+   problems, orange for "check", sitting at the right edge of the row (also on the yellow selected row). Other themes
+   unchanged. PC/Mac app only; no server update.
+ BX-n (after Round 47 the "Repository bugs and issues" session sent a bug list (24 items, code of 926f060 / 0.9.121);
+   explained to the user → "Add 2,3,6,8,9,12,16,19,20,21,22,24". Numbers are that list's numbers):
+ BX-2 Copy PDF / WhatsApp on Windows: DocumentLauncher.CopyPdfToClipboard builds a PowerShell command with the file path
+   and escapes only ' — curly quotes (‘ ’ ‚ ‛, common in pasted names) break it and a crafted customer name could run a
+   command. Fix: pass the path safely (no string-built command: e.g. -EncodedCommand / argument list, or a .NET
+   clipboard file drop), and PdfFileName replaces curly quotes. PC app.
+ BX-3 Renaming a user (AuthService.UpdateUserAsync) also moves Owner / CreatedBy / UpdatedBy / ApprovedBy and the user's
+   follow-ups, notes, presence, seals, preferences to the new name (one transaction); a deleted user's name cannot be
+   reused while quotations still carry it (or: reuse moves nothing — the new user does not get the old work). Server.
+ BX-6 Backup export (.tsq, BackupService.ExportAsync) also includes data\datasheets (and restore puts them back).
+   Server.
+ BX-8 Search (QuotationEndpoints.SearchTerms): "X500", "x-100", "qty5" are no longer read as quantities when they look
+   like an item code; a quantity only as "x 5", "5 x", "qty 5" (with a space) or "×5"; the term is always also searched
+   as text. Server.
+ BX-9 Phone app: the quotation details (QuotationDetailViewModel.Show) get the "Discount (5%)" row (SD-1) between
+   Subtotal and GST, so the totals add up. Phone app (build Android).
+ BX-12 The reserved user name "test" is refused on rename too (AuthService.UpdateUserAsync), like on create. Server.
+ BX-16 An item deleted in Tally no longer blocks Approve with RATES_CHANGED every time: it is reported once ("<item> was
+   deleted in Tally") as a warning and Approve goes on (the line keeps its saved rate), not counted in rateChanges.
+   Server. User chose (vs. "must remove the line first"): "warn n approve" — message e.g. "Line 2: 530-104-VERNIER
+   CALIPER 0-150MM is no longer in Tally (approved with its saved rate)." shown once; Approve is not blocked.
+ BX-19 Unsaved-work safety copy (RecoveryStore): one copy per quotation (key = quotation id, or a new-quotation key) not
+   one per user, so two unsaved editors (second window / Back history) don't overwrite or delete each other's copy;
+   "Last quotation restored" offers each. PC app.
+ BX-20 Removing a deleted quotation for good (purge, 30 days / administrator) also removes its QuotationNotes and
+   FollowUps rows (and a one-time clean-up of leftovers). Server.
+ BX-21 ApplySubtotalDiscount message uses "$" on USD quotations (SD-1 slip). PC app.
+ BX-22 No model names in code or docs (handoff rule): remove the hard-coded Claude model id from AiService.cs,
+   ClaudeProvider.cs, SettingsDtos.cs, PHASES.md, SETUP.md — the model comes only from Settings (empty = ask the
+   administrator to choose one in Settings → Claude AI; the box lists the available ones from the API). Server + PC app.
+ BX-24 Mac updater script: if moving the new app in fails, the old app is renamed back (rollback), so the Mac app always
+   opens. Mac app.
+ BX-14 (user: "Explain well 23 and 14" → "Add 14 and 23 too"): `dotnet list package --vulnerable` shows
+   System.Security.Cryptography.Pkcs 8.0.1 (transitive from PDFsharp 6.2.4; NU1903 high GHSA-846f-f764-76mx, NU1902
+   moderate GHSA-2fmv-rv2c-59x7). Fix: pin it to the current 10.0.x in Directory.Packages.props (+ a direct
+   PackageReference in Quotation.Pdf so the pin applies), build warning gone, PDFs unchanged (check a PDF before/after).
+   Server update + PC app.
+ BX-23 Tally invoice PDF (TallyInvoiceEndpoints /pdf): the file name replaces every character Windows refuses
+   (\ / : * ? " < > |), not only "/"; a Tally time-out (TaskCanceledException / TimeoutException that is not the user
+   cancelling) gives the friendly 503 "Tally could not be read just now." instead of a 500. Server update (Tally only
+   read).
  (Below: the Round 47 item — BUILT in Round 47, Windows only.)
  SD-1 (user after Round 45: "Add a option to discount in subtotal in gear icon … appears in zoho and tally pdf, preview it"
    → previews idea-SD1-subtotal-discount.png, idea-SD1-gear.png → after Round 46: "Add sd 1 to the list and do only for

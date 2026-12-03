@@ -166,15 +166,24 @@ public class DocumentLauncher(ClientConfig config)
     }
 
     /// <summary>CP-1: puts the PDF FILE on the clipboard (paste it in WhatsApp, e-mail or a folder with Ctrl+V).</summary>
+    internal const string ClipboardPathVariable = "TSQ_CLIPBOARD_FILE";
+
+    /// <summary>The fixed PowerShell command for Copy PDF (the path comes from <see cref="ClipboardPathVariable"/>).</summary>
+    internal static readonly string[] ClipboardArguments =
+        ["-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard -LiteralPath $env:" + ClipboardPathVariable];
+
     public virtual bool CopyPdfToClipboard(string pdfPath)
     {
         try
         {
             if (OperatingSystem.IsWindows())
             {
-                using var clip = Process.Start(new ProcessStartInfo("powershell.exe",
-                    $"-NoProfile -NonInteractive -Command \"Set-Clipboard -LiteralPath '{pdfPath.Replace("'", "''")}'\"")
-                { CreateNoWindow = true, UseShellExecute = false });
+                // BX-2 (Round 48): the file path is handed over in an environment variable, never written into the command,
+                // so a name with ’ ‘ or ' cannot break it (or run anything).
+                var start = new ProcessStartInfo("powershell.exe") { CreateNoWindow = true, UseShellExecute = false };
+                foreach (var arg in ClipboardArguments) start.ArgumentList.Add(arg);
+                start.Environment[ClipboardPathVariable] = pdfPath;
+                using var clip = Process.Start(start);
                 clip?.WaitForExit(5000);
             }
             else if (MacSupport.IsMac) MacSupport.CopyFileToClipboard(pdfPath);

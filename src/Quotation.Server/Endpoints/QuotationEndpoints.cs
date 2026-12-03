@@ -27,84 +27,7 @@ public static class QuotationEndpoints
             int? sequence, FinancialYearService fy, SettingsService settings, CancellationToken ct) =>
         {
             var notesOn = settings.Quotation.InternalNotes; // Round 39 (Z8): search, count and newest note only while on
-            var query = db.Quotations.AsNoTracking().AsQueryable();
-            // The number part of a quotation number ("142" of TSQ2627-142), in every year: the top search jumps to it.
-            if (sequence is not null) query = query.Where(x => x.Number != null && x.Sequence == sequence);
-            if (outcome is not null) query = query.Where(x => x.Outcome == outcome
-                && (x.Status == QuotationStatus.Approved || x.Status == QuotationStatus.Generated) && x.DocType == DocumentType.Quotation);
-            if (followUpDue == true)
-            {
-                var today = fy.Today();
-                query = query.Where(x => x.Outcome == QuotationOutcome.Open && x.FollowUpDate != null && x.FollowUpDate <= today
-                    && (x.Status == QuotationStatus.Approved || x.Status == QuotationStatus.Generated) && x.DocType == DocumentType.Quotation);
-            }
-            if (type is not null) query = query.Where(x => x.DocType == type);
-            if (status is not null) query = query.Where(x => x.Status == status);
-            if (source is not null) query = query.Where(x => x.Source == source);
-            if (from is not null) query = query.Where(x => x.Date >= from);
-            if (to is not null) query = query.Where(x => x.Date <= to);
-            if (customerId is not null) query = query.Where(x => x.CustomerId == customerId);
-            if (!string.IsNullOrWhiteSpace(q))
-            {
-                var terms = SearchTerms(q);
-                foreach (var (term, quantity) in terms.Take(5))
-                {
-                    // Round 41 (SR-1): "qty 5" / "x5": a line with that quantity.
-                    if (quantity is { } qty)
-                    {
-                        var withQty = await AmountMatchesAsync(db, qty, quantityOnly: true, ct);
-                        query = query.Where(x => withQty.Contains(x.Id));
-                        continue;
-                    }
-                    // A date term (30-09-2026, 30/09/26, 30-Sep-2026) searches by quotation date.
-                    if (DateOnly.TryParseExact(term, DateFormats, System.Globalization.CultureInfo.InvariantCulture,
-                            System.Globalization.DateTimeStyles.None, out var day))
-                    {
-                        query = query.Where(x => x.Date == day);
-                        continue;
-                    }
-                    // SQLite LIKE: \ escapes % and _ (the [ ] form is SQL Server only, so "_" and "%" never matched before).
-                    var like = "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-                    // Round 36: an item code typed without its dashes, dots or spaces ("18790110" finds "187-901-10").
-                    var compact = new string(term.Where(char.IsLetterOrDigit).ToArray());
-                    var compactLike = compact.Length >= 4 ? "%" + compact + "%" : null;
-                    // Round 36: Tally items whose code, other names (aliases) or HSN match: their quotations are found too.
-                    var itemIds = db.Products.Where(p =>
-                            EF.Functions.Like(p.PartNumber, like, "\\") || EF.Functions.Like(p.Aliases, like, "\\") ||
-                            (compactLike != null && EF.Functions.Like(p.PartNumber.Replace("-", "").Replace(".", "").Replace(" ", "").Replace("/", ""), compactLike)))
-                        .Select(p => (int?)p.Id);
-                    var noted = db.QuotationNotes.Where(n => notesOn && EF.Functions.Like(n.Text, like, "\\")).Select(n => n.QuotationId);
-                    // Round 41 (SR-1): a number ("75291", "75,291.00", "₹75,291") also finds the total, the total before tax,
-                    // P&F, a line's amount or rate.
-                    var amountIds = AmountOf(term) is { } amount ? await AmountMatchesAsync(db, amount, quantityOnly: false, ct) : [];
-                    query = query.Where(x =>
-                        amountIds.Contains(x.Id) ||
-                        noted.Contains(x.Id) ||
-                        EF.Functions.Like(x.Buyer.Address, like, "\\") ||
-                        EF.Functions.Like(x.Buyer.Email, like, "\\") ||
-                        EF.Functions.Like(x.Consignee.Address, like, "\\") ||
-                        EF.Functions.Like(x.Consignee.Gstin, like, "\\") ||
-                        EF.Functions.Like(x.Consignee.ContactPerson, like, "\\") ||
-                        EF.Functions.Like(x.Consignee.Phone, like, "\\") ||
-                        EF.Functions.Like(x.DispatchedThrough, like, "\\") ||
-                        EF.Functions.Like(x.Destination, like, "\\") ||
-                        EF.Functions.Like(x.Number!, like, "\\") ||
-                        EF.Functions.Like(x.Buyer.Name, like, "\\") ||
-                        EF.Functions.Like(x.Buyer.Gstin, like, "\\") ||
-                        EF.Functions.Like(x.Buyer.ContactPerson, like, "\\") ||
-                        EF.Functions.Like(x.Buyer.Phone, like, "\\") ||
-                        EF.Functions.Like(x.Consignee.Name, like, "\\") ||
-                        EF.Functions.Like(x.BuyersReference, like, "\\") ||
-                        EF.Functions.Like(x.OtherReferences, like, "\\") ||
-                        EF.Functions.Like(x.Remarks, like, "\\") ||
-                        x.Lines.Any(l => EF.Functions.Like(l.ItemName, like, "\\") || EF.Functions.Like(l.Description, like, "\\") ||
-                                         EF.Functions.Like(l.PartNumber, like, "\\") || EF.Functions.Like(l.Hsn, like, "\\") ||
-                                         (compactLike != null && (
-                                             EF.Functions.Like(l.PartNumber.Replace("-", "").Replace(".", "").Replace(" ", "").Replace("/", ""), compactLike) ||
-                                             EF.Functions.Like(l.ItemName.Replace("-", "").Replace(".", "").Replace(" ", "").Replace("/", ""), compactLike))) ||
-                                         itemIds.Contains(l.ProductId)));
-                }
-            }
+            var query = await FilterAsync(db, q, status, source, from, to, customerId, type, outcome, followUpDue, sequence, fy, notesOn, ct);
             var rows = await query
                 .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedUtc)
                 .Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 100, 1, 20000))
@@ -124,6 +47,11 @@ public static class QuotationEndpoints
             }
             return rows;
         });
+
+        // QH-1 (Round 48): the total for "Showing 300 of N" and the count of each month (Quotation History)
+        g.MapGet("/stats", (QuotationDbContext db, string? q, QuotationStatus? status, QuotationSource? source, DateOnly? from, DateOnly? to,
+            DocumentType? type, QuotationOutcome? outcome, FinancialYearService fy, SettingsService settings, CancellationToken ct) =>
+            StatsAsync(db, q, status, source, from, to, type, outcome, fy, settings.Quotation.InternalNotes, ct));
 
         g.MapGet("/{id:guid}", (Guid id, QuotationService svc, CancellationToken ct) => Handle(() => svc.GetAsync(id, ct)));
 
@@ -291,29 +219,34 @@ public static class QuotationEndpoints
     /// Round 41 (SR-1): the search words; "qty 5", "qty5", "x 5", "x5" become a quantity search. Other words stay text (a number
     /// is also tried as an amount).
     /// </summary>
-    internal static List<(string Term, decimal? Quantity)> SearchTerms(string q)
+    /// <summary>
+    /// The search words; a quantity is "qty 5" / "x 5" (with a space) or "x5" / "qty5" / "×5" written together (Glued: then
+    /// the word is also searched as text, so item codes like "X500" are still found). Only positive quantities.
+    /// </summary>
+    internal static List<(string Term, decimal? Quantity, bool Glued)> SearchTerms(string q)
     {
         var words = q.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var result = new List<(string, decimal?)>();
+        var result = new List<(string, decimal?, bool)>();
+        static decimal? Positive(string text) =>
+            decimal.TryParse(text, System.Globalization.NumberStyles.AllowDecimalPoint | System.Globalization.NumberStyles.AllowThousands,
+                System.Globalization.CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
         for (var i = 0; i < words.Length; i++)
         {
             var w = words[i];
             var lower = w.ToLowerInvariant();
-            if ((lower is "qty" or "x" or "qty:") && i + 1 < words.Length && decimal.TryParse(words[i + 1], System.Globalization.NumberStyles.Number,
-                    System.Globalization.CultureInfo.InvariantCulture, out var n))
+            if ((lower is "qty" or "x" or "qty:" or "×") && i + 1 < words.Length && Positive(words[i + 1]) is { } n)
             {
-                result.Add((w + " " + words[++i], n));
+                result.Add((w + " " + words[++i], n, false));
                 continue;
             }
-            foreach (var prefix in new[] { "qty", "x" })
-                if (lower.StartsWith(prefix, StringComparison.Ordinal) && lower.Length > prefix.Length && decimal.TryParse(lower[prefix.Length..],
-                        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var m))
+            decimal? glued = null;
+            foreach (var prefix in new[] { "qty", "x", "×" })
+                if (lower.StartsWith(prefix, StringComparison.Ordinal) && lower.Length > prefix.Length && Positive(lower[prefix.Length..]) is { } m)
                 {
-                    result.Add((w, m));
-                    goto next;
+                    glued = m;
+                    break;
                 }
-            result.Add((w, null));
-            next:;
+            result.Add((w, glued, glued is not null));
         }
         return result;
     }
@@ -378,4 +311,109 @@ public static class QuotationEndpoints
             return Results.Json(new ApiError(ex.Message, ex.Details.Count > 0 ? ex.Details : null, ex.Code), statusCode: ex.Status);
         }
     }
+
+    /// <summary>
+    /// QH-1 (Round 48): how many quotations match the list's search and filters (for "Showing 300 of 1,248"), and the
+    /// count of each month (newest first) for the Month button — the month filter itself is left out of the months.
+    /// </summary>
+    private static async Task<QuotationStatsDto> StatsAsync(QuotationDbContext db, string? q, QuotationStatus? status, QuotationSource? source,
+        DateOnly? from, DateOnly? to, DocumentType? type, QuotationOutcome? outcome, FinancialYearService fy, bool notesOn, CancellationToken ct)
+    {
+        var all = await FilterAsync(db, q, status, source, null, null, null, type, outcome, null, null, fy, notesOn, ct);
+        var months = await all.GroupBy(x => new { x.Date.Year, x.Date.Month })
+            .Select(g => new QuotationMonthDto(g.Key.Year, g.Key.Month, g.Count())).ToListAsync(ct);
+        var total = from is null && to is null
+            ? months.Sum(m => m.Count)
+            : await (await FilterAsync(db, q, status, source, from, to, null, type, outcome, null, null, fy, notesOn, ct)).CountAsync(ct);
+        return new QuotationStatsDto(total, months.OrderByDescending(m => m.Year).ThenByDescending(m => m.Month).ToList());
+    }
+
+    /// <summary>The quotations matching the list's search and filters (shared by the list and its counts).</summary>
+    private static async Task<IQueryable<Quotation.Data.Entities.QuotationHeader>> FilterAsync(QuotationDbContext db, string? q, QuotationStatus? status, QuotationSource? source,
+        DateOnly? from, DateOnly? to, int? customerId, DocumentType? type, QuotationOutcome? outcome, bool? followUpDue, int? sequence,
+        FinancialYearService fy, bool notesOn, CancellationToken ct)
+    {
+        var query = db.Quotations.AsNoTracking().AsQueryable();
+            // The number part of a quotation number ("142" of TSQ2627-142), in every year: the top search jumps to it.
+            if (sequence is not null) query = query.Where(x => x.Number != null && x.Sequence == sequence);
+            if (outcome is not null) query = query.Where(x => x.Outcome == outcome
+                && (x.Status == QuotationStatus.Approved || x.Status == QuotationStatus.Generated) && x.DocType == DocumentType.Quotation);
+            if (followUpDue == true)
+            {
+                var today = fy.Today();
+                query = query.Where(x => x.Outcome == QuotationOutcome.Open && x.FollowUpDate != null && x.FollowUpDate <= today
+                    && (x.Status == QuotationStatus.Approved || x.Status == QuotationStatus.Generated) && x.DocType == DocumentType.Quotation);
+            }
+            if (type is not null) query = query.Where(x => x.DocType == type);
+            if (status is not null) query = query.Where(x => x.Status == status);
+            if (source is not null) query = query.Where(x => x.Source == source);
+            if (from is not null) query = query.Where(x => x.Date >= from);
+            if (to is not null) query = query.Where(x => x.Date <= to);
+            if (customerId is not null) query = query.Where(x => x.CustomerId == customerId);
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var terms = SearchTerms(q);
+                foreach (var (term, quantity, glued) in terms.Take(5))
+                {
+                    // Round 41 (SR-1): "qty 5" / "x 5": a line with that quantity.
+                    if (quantity is { } qty && !glued)
+                    {
+                        var withQty = await AmountMatchesAsync(db, qty, quantityOnly: true, ct);
+                        query = query.Where(x => withQty.Contains(x.Id));
+                        continue;
+                    }
+                    // A date term (30-09-2026, 30/09/26, 30-Sep-2026) searches by quotation date.
+                    if (DateOnly.TryParseExact(term, DateFormats, System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.None, out var day))
+                    {
+                        query = query.Where(x => x.Date == day);
+                        continue;
+                    }
+                    // SQLite LIKE: \ escapes % and _ (the [ ] form is SQL Server only, so "_" and "%" never matched before).
+                    var like = "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+                    // Round 36: an item code typed without its dashes, dots or spaces ("18790110" finds "187-901-10").
+                    var compact = new string(term.Where(char.IsLetterOrDigit).ToArray());
+                    var compactLike = compact.Length >= 4 ? "%" + compact + "%" : null;
+                    // Round 36: Tally items whose code, other names (aliases) or HSN match: their quotations are found too.
+                    var itemIds = db.Products.Where(p =>
+                            EF.Functions.Like(p.PartNumber, like, "\\") || EF.Functions.Like(p.Aliases, like, "\\") ||
+                            (compactLike != null && EF.Functions.Like(p.PartNumber.Replace("-", "").Replace(".", "").Replace(" ", "").Replace("/", ""), compactLike)))
+                        .Select(p => (int?)p.Id);
+                    var noted = db.QuotationNotes.Where(n => notesOn && EF.Functions.Like(n.Text, like, "\\")).Select(n => n.QuotationId);
+                    // Round 41 (SR-1): a number ("75291", "75,291.00", "₹75,291") also finds the total, the total before tax,
+                    // P&F, a line's amount or rate.
+                    var amountIds = AmountOf(term) is { } amount ? await AmountMatchesAsync(db, amount, quantityOnly: false, ct) : [];
+                    // BX-8 (Round 48): "x5" / "qty5" written together: that quantity OR the text (item codes like "X500")
+                    if (quantity is { } gluedQty && glued) amountIds = [.. amountIds, .. await AmountMatchesAsync(db, gluedQty, quantityOnly: true, ct)];
+                    query = query.Where(x =>
+                        amountIds.Contains(x.Id) ||
+                        noted.Contains(x.Id) ||
+                        EF.Functions.Like(x.Buyer.Address, like, "\\") ||
+                        EF.Functions.Like(x.Buyer.Email, like, "\\") ||
+                        EF.Functions.Like(x.Consignee.Address, like, "\\") ||
+                        EF.Functions.Like(x.Consignee.Gstin, like, "\\") ||
+                        EF.Functions.Like(x.Consignee.ContactPerson, like, "\\") ||
+                        EF.Functions.Like(x.Consignee.Phone, like, "\\") ||
+                        EF.Functions.Like(x.DispatchedThrough, like, "\\") ||
+                        EF.Functions.Like(x.Destination, like, "\\") ||
+                        EF.Functions.Like(x.Number!, like, "\\") ||
+                        EF.Functions.Like(x.Buyer.Name, like, "\\") ||
+                        EF.Functions.Like(x.Buyer.Gstin, like, "\\") ||
+                        EF.Functions.Like(x.Buyer.ContactPerson, like, "\\") ||
+                        EF.Functions.Like(x.Buyer.Phone, like, "\\") ||
+                        EF.Functions.Like(x.Consignee.Name, like, "\\") ||
+                        EF.Functions.Like(x.BuyersReference, like, "\\") ||
+                        EF.Functions.Like(x.OtherReferences, like, "\\") ||
+                        EF.Functions.Like(x.Remarks, like, "\\") ||
+                        x.Lines.Any(l => EF.Functions.Like(l.ItemName, like, "\\") || EF.Functions.Like(l.Description, like, "\\") ||
+                                         EF.Functions.Like(l.PartNumber, like, "\\") || EF.Functions.Like(l.Hsn, like, "\\") ||
+                                         (compactLike != null && (
+                                             EF.Functions.Like(l.PartNumber.Replace("-", "").Replace(".", "").Replace(" ", "").Replace("/", ""), compactLike) ||
+                                             EF.Functions.Like(l.ItemName.Replace("-", "").Replace(".", "").Replace(" ", "").Replace("/", ""), compactLike))) ||
+                                         itemIds.Contains(l.ProductId)));
+                }
+            }
+        return query;
+    }
+
 }

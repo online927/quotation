@@ -21,14 +21,14 @@
       <ctl:ErrorBanner Text="{Binding ErrorMessage}" />
     </StackPanel>
     <Border DockPanel.Dock="Top" Classes="tablehead">
-      <Grid ColumnDefinitions="130,80,100,*,110,220,110,230">
-        <TextBlock Text="Number" />
-        <TextBlock Grid.Column="1" Text="Type" />
-        <TextBlock Grid.Column="2" Text="Date" />
-        <TextBlock Grid.Column="3" Text="Customer" />
-        <TextBlock Grid.Column="4" Text="Total" HorizontalAlignment="Right" />
-        <TextBlock Grid.Column="5" Text="Deleted" Margin="12,0,0,0" />
-        <TextBlock Grid.Column="6" Text="Removed on" />
+      <Grid ColumnDefinitions="130,80,100,*,110,190,110,170">
+        <TextBlock Text="NUMBER" />
+        <TextBlock Grid.Column="1" Text="TYPE" />
+        <TextBlock Grid.Column="2" Text="DATE" />
+        <TextBlock Grid.Column="3" Text="CUSTOMER" />
+        <TextBlock Grid.Column="4" Text="TOTAL" HorizontalAlignment="Right" />
+        <TextBlock Grid.Column="5" Text="DELETED" Margin="12,0,0,0" />
+        <TextBlock Grid.Column="6" Text="REMOVED ON" />
       </Grid>
     </Border>
     <Panel>
@@ -46,7 +46,7 @@
     <ListBox Classes="table" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsVisible="{Binding !IsEmpty}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:DeletedRow">
-          <Grid ColumnDefinitions="130,80,100,*,110,220,110,230">
+          <Grid ColumnDefinitions="130,80,100,*,110,190,110,170">
             <StackPanel>
               <TextBlock Text="{Binding Number}" FontWeight="SemiBold" />
               <TextBlock Text="{Binding NumberNote}" FontSize="{DynamicResource FontTiny}" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap"

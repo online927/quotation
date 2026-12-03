@@ -55,7 +55,8 @@ public sealed class AiSettings
 {
     public bool Enabled { get; set; }
     public string Provider { get; set; } = "Claude";
-    public string Model { get; set; } = "claude-opus-5-5";
+    /// <summary>The Claude model id, typed by the administrator (BX-22: none written in the code; empty = AI not ready).</summary>
+    public string Model { get; set; } = "";
     /// <summary>Write-only from the client: returned masked.</summary>
     public string? ApiKey { get; set; }
     public bool ApiKeyConfigured { get; set; }

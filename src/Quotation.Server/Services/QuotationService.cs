@@ -254,7 +254,7 @@ public sealed class QuotationService(
         //    so approving is quick even when Tally is busy or closed, and Tally gets fewer requests.
 
         // 2. Re-apply authoritative Tally values; if the Tally rate moved, the user must review.
-        var rateChanges = await RefreshFromTallyAsync(q, ct);
+        var (rateChanges, deletedInTally) = await RefreshFromTallyAsync(q, ct);
         if (rateChanges.Count > 0)
         {
             Recalculate(q);
@@ -307,6 +307,12 @@ public sealed class QuotationService(
         q.EverApproved = true;
         if (settings.Quotation.TrackOutcomes && q.DocType == DocumentType.Quotation && q.FollowUpDate is null)
             q.FollowUpDate = fy.Today().AddDays(Math.Max(0, settings.Quotation.FollowUpDays));
+        // BX-16 (Round 48): an item deleted in Tally does not block the approval; it is said once, with the saved rate kept.
+        if (deletedInTally.Count > 0)
+        {
+            var note = string.Join(" ", deletedInTally);
+            warning = warning is null ? note : warning + " " + note;
+        }
         q.DataFreshnessWarning = warning;
         q.Revision++;
         audit.Add(user.UserName, user.Machine, warning is null ? "QuotationApproved" : "QuotationApprovedWithStaleData", "Quotation",
@@ -456,6 +462,10 @@ public sealed class QuotationService(
                 $"{q.Number ?? q.DeletedNumber}; {q.Buyer.Name}; after 30 days in the Deleted list");
             await RemoveAsync(q, ct);
         }
+        // BX-20: notes and follow-ups left behind by quotations removed before Round 48
+        var ids = db.Quotations.IgnoreQueryFilters().Select(x => x.Id);
+        await db.QuotationNotes.Where(n => !ids.Contains(n.QuotationId)).ExecuteDeleteAsync(ct);
+        await db.FollowUps.Where(f => !ids.Contains(f.QuotationId)).ExecuteDeleteAsync(ct);
         return expired.Count;
     }
 
@@ -465,6 +475,9 @@ public sealed class QuotationService(
         db.QuotationLines.RemoveRange(q.Lines);
         db.Quotations.Remove(q);
         await SaveAsync(ct);
+        // BX-20 (Round 48): its internal notes and follow-up records go with it
+        await db.QuotationNotes.Where(n => n.QuotationId == q.Id).ExecuteDeleteAsync(ct);
+        await db.FollowUps.Where(f => f.QuotationId == q.Id).ExecuteDeleteAsync(ct);
         // The archived PDF is removed only if no other quotation now uses that file name.
         if (pdf is not null && File.Exists(pdf) && !await db.Quotations.IgnoreQueryFilters().AnyAsync(x => x.PdfPath == q.PdfPath, ct))
         {
@@ -885,15 +898,21 @@ public sealed class QuotationService(
         q.Currency == Currencies.Usd ? IndianFormat.DollarsInWords(amount) : IndianFormat.AmountInWords(amount, rupeePrefix);
 
     /// <summary>Re-applies Tally's current HSN/GST/unit and detects Tally rate changes on non-overridden lines.</summary>
-    private async Task<List<string>> RefreshFromTallyAsync(QuotationHeader q, CancellationToken ct)
+    private async Task<(List<string> RateChanges, List<string> Deleted)> RefreshFromTallyAsync(QuotationHeader q, CancellationToken ct)
     {
         var changes = new List<string>();
+        var deleted = new List<string>();
         var ids = q.Lines.Where(l => l.ProductId is not null).Select(l => l.ProductId!.Value).ToList();
         var products = await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
         foreach (var line in q.Lines.Where(l => l.ProductId is not null))
         {
             if (!products.TryGetValue(line.ProductId!.Value, out var p)) continue;
-            if (p.IsDeleted) changes.Add($"Line {line.LineNo}: {p.Name} was deleted in Tally.");
+            if (p.IsDeleted)
+            {
+                // BX-16: told once on approval, never a reason to approve again
+                deleted.Add($"Line {line.LineNo}: {p.Name} is no longer in Tally (approved with its saved rate).");
+                continue;
+            }
             if (p.Hsn.Length > 0) line.Hsn = p.Hsn;
             if (p.GstRate is not null) line.GstRate = p.GstRate;
             if (p.Unit.Length > 0) line.Unit = p.Unit;
@@ -907,7 +926,7 @@ public sealed class QuotationService(
                 line.TallyRate = current;
             }
         }
-        return changes;
+        return (changes, deleted);
     }
 
     /// <summary>Rate offered for a new line: the Tally selling rate on the date, else the item's last quoted/sold rate.</summary>

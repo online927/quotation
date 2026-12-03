@@ -70,6 +70,16 @@ public sealed partial class SpellChecker
     /// <summary>The words of the shared dictionary (from the server), accepted for every user.</summary>
     public void SetShared(IEnumerable<string> words) => _shared = new HashSet<string>(words, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>A word taken out of the shared dictionary (also from this PC's own list, so it is marked again).</summary>
+    public void RemoveShared(string word)
+    {
+        _shared.Remove(word);
+        if (!_personal.Remove(word) || _personalFile is null) return;
+        try { File.WriteAllLines(_personalFile, _personal); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
     /// <summary>The words this PC added before the dictionary was shared (sent to the server once).</summary>
     public IReadOnlyList<string> PersonalWords => [.. _personal];
 

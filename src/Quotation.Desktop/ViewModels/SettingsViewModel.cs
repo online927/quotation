@@ -363,7 +363,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         await _session.Api.RemoveDictionaryWordAsync(word.Word);
         DictionaryWords.Remove(word);
         OnPropertyChanged(nameof(DictionaryCountText));
-        if (await _session.Api.DictionaryAsync() is { } all) SpellChecker.Shared.SetShared(all.Select(w => w.Word));
+        SharedDictionary.Removed(word.Word);
         InfoMessage = $"\"{word.Word}\" removed from the shared dictionary.";
     });
 

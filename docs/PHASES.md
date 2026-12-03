@@ -1262,5 +1262,7 @@ Claude AI: if AI is used, check Settings → Claude AI still shows the model (ne
 1. Quotation numbers in a new financial year (NS-1): the count carries on instead of starting again at 1
    (TSQ2627-312 → TSQ2728-313). The year part still follows the year open in Tally. Proforma invoices the same, with
    their own count. The administrator can still set the next number in Settings.
+2. Shared dictionary: a word the administrator removes is underlined again at once (a refresh already under way could
+   bring it back for a few minutes).
 
 Server update needed: YES (numbers are given by the server). Tally is not touched. Phone: uninstall the old app first.

@@ -517,7 +517,8 @@ public sealed class ModernPdfRenderer
 
         // Who prepared it (the Tally layout keeps its "Printed on … By:" line)
         var preparedBy = !string.IsNullOrWhiteSpace(doc.PreparedBy) ? doc.PreparedBy.Trim() : doc.Printed?.User;
-        if (!string.IsNullOrWhiteSpace(preparedBy)) Text(g, LeftX, 801, "Prepared by " + preparedBy, 6, color: PageNo);
+        // PV-1 (Round 50): "Prepared by Ravi · Verified by Sameer" (the Verified part only when another user saved it)
+        if (!string.IsNullOrWhiteSpace(preparedBy)) Text(g, LeftX, 801, "Prepared by " + preparedBy + VerifiedPart(doc), 6, color: PageNo);
         var pageText = layout.Pages.Count == 1
             ? "1"
             : $"Page {(index + 1).ToString(CultureInfo.InvariantCulture)} of {layout.Pages.Count.ToString(CultureInfo.InvariantCulture)}";
@@ -526,6 +527,10 @@ public sealed class ModernPdfRenderer
         Text(g, PageW / 2 - g.MeasureString(note, F(6)).Width / 2, 801, note, 6, color: PageNo);
         if (!string.IsNullOrWhiteSpace(doc.Watermark)) DrawWatermark(g, doc.Watermark);
     }
+
+    /// <summary>PV-1: "  ·  Verified by Sameer", or nothing.</summary>
+    internal static string VerifiedPart(QuotationDocument doc) =>
+        string.IsNullOrWhiteSpace(doc.VerifiedBy) ? "" : "  ·  Verified by " + doc.VerifiedBy.Trim();
 
     /// <summary>The fixed artwork of every page (SPEC §4), in its stacking order.</summary>
     private static void DrawArtwork(XGraphics g)

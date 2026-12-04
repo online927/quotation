@@ -120,8 +120,9 @@ public class Round44UiTests
         Assert.False(view.FindControl<Border>("UnsavedChip")!.IsVisible);
         Assert.True(view.FindControl<Border>("StatusChip")!.IsVisible);
         Assert.True(view.FindControl<Button>("CopyPdfButton")!.IsVisible);
+        Assert.Single(ctx.Launcher.Copied);                     // Round 50 (AC-1): copied right after approval
         await editor.CopyPdfCommand.ExecuteAsync(null);
-        Assert.Single(ctx.Launcher.Copied);
+        Assert.Equal(2, ctx.Launcher.Copied.Count);
         Assert.Contains(ctx.Shell.Toasts, t => t.Text == "PDF copied");
         await Shot(ctx.Window, "r44-bar-approved");
 

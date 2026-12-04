@@ -214,7 +214,8 @@ public partial class QuotationApiClient
     /// <summary>How long the last status check took, from request to answer: the status bar's speed check.</summary>
     public TimeSpan? LastStatusTime { get; private set; }
 
-    protected async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string url, object? body, CancellationToken ct)
+    protected async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string url, object? body, CancellationToken ct,
+        HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead)
     {
         using var request = new HttpRequestMessage(method, url);
         if (body is byte[] bytes) request.Content = new ByteArrayContent(bytes); // file upload (e.g. the seal image)
@@ -223,7 +224,7 @@ public partial class QuotationApiClient
         var watch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            response = await _http.SendAsync(request, ct);
+            response = await _http.SendAsync(request, completion, ct);
         }
         catch (HttpRequestException ex)
         {
@@ -610,12 +611,27 @@ public partial class QuotationApiClient
         GetAsync<List<ActivityDto>>($"api/diagnostics/activity?day={day:yyyy-MM-dd}" + (string.IsNullOrEmpty(user) ? "" : "&user=" + Uri.EscapeDataString(user)), ct);
 
     /// <summary>Administrators (Round 36): a month's approved PDFs as one ZIP. Returns the ZIP's bytes and file name.</summary>
-    public async Task<(byte[] Zip, string FileName)> MonthPdfsAsync(int year, int month, bool quotations, bool proforma, CancellationToken ct = default)
+    public async Task<(byte[] Zip, string FileName)> MonthPdfsAsync(int year, int month, bool quotations, bool proforma, CancellationToken ct = default,
+        IProgress<(long Read, long? Total)>? progress = null)
     {
+        // DL-1 (Round 50): with a progress, the answer is read as it comes (the first report = the server has made the ZIP).
         using var r = await SendRawAsync(HttpMethod.Get,
-            $"api/diagnostics/month-pdfs?month={year:0000}-{month:00}&quotations={(quotations ? "true" : "false")}&proforma={(proforma ? "true" : "false")}", null, ct);
+            $"api/diagnostics/month-pdfs?month={year:0000}-{month:00}&quotations={(quotations ? "true" : "false")}&proforma={(proforma ? "true" : "false")}", null, ct,
+            progress is null ? HttpCompletionOption.ResponseContentRead : HttpCompletionOption.ResponseHeadersRead);
         var name = r.Content.Headers.ContentDisposition?.FileNameStar ?? r.Content.Headers.ContentDisposition?.FileName?.Trim('"') ?? $"Quotations-{year:0000}-{month:00}.zip";
-        return (await r.Content.ReadAsByteArrayAsync(ct), name);
+        if (progress is null) return (await r.Content.ReadAsByteArrayAsync(ct), name);
+        var total = r.Content.Headers.ContentLength;
+        progress.Report((0, total));
+        await using var stream = await r.Content.ReadAsStreamAsync(ct);
+        using var buffer = new MemoryStream(total is > 0 and < int.MaxValue ? (int)total.Value : 0);
+        var chunk = new byte[81920];
+        int n;
+        while ((n = await stream.ReadAsync(chunk, ct)) > 0)
+        {
+            buffer.Write(chunk, 0, n);
+            progress.Report((buffer.Length, total));
+        }
+        return (buffer.ToArray(), name);
     }
 
     /// <summary>Administrators: restore from an export (.tsq) or a database backup (.db).</summary>

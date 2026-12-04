@@ -324,10 +324,19 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     /// <summary>Makes the PDF, copies it, and opens the customer's chat (WhatsApp program or WhatsApp Web) with the message typed.</summary>
     [RelayCommand]
-    private Task WhatsAppAsync() => RunAsync(async () =>
+    private async Task WhatsAppAsync()
+    {
+        if (Id is null) return;
+        // SS-2 (Round 50): sealed when the Seal button is on, like Save and Copy PDF.
+        var (go, pin) = await SealPinAsync("Seal & Send");
+        if (!go) return;
+        await RunAsync(() => WhatsAppCoreAsync(pin));
+    }
+
+    private async Task WhatsAppCoreAsync(string? pin)
     {
         if (Id is not { } id) return;
-        var bytes = await _session.Api.QuotationPdfAsync(id);
+        var bytes = await PdfBytesAsync(id, pin);
         var path = _session.Documents.Save(bytes, PdfFileName(), _session.Documents.FolderFor(IsProforma));
         LastPdfPath = path;
         var message = (_settings.Quotation.WhatsAppMessage ?? "")
@@ -338,7 +347,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             InfoMessage = _session.Documents.WhatsAppHintNow(phone is not null);
         else
             ErrorMessage = _session.Documents.WhatsAppErrorNow(path);
-    });
+    }
 
     // ---------------------------------------------------------------- who changed it (M3)
 
@@ -423,9 +432,12 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [ObservableProperty] private DateTime? _date = DateTime.Today;
     [ObservableProperty] private bool _isDirty;
     [ObservableProperty] private bool _hasPdf;
-    partial void OnHasPdfChanged(bool value)
+    partial void OnHasPdfChanged(bool value) => NotifyPdfButtons();
+    partial void OnIsDirtyChanged(bool value) => NotifyPdfButtons();
+    private void NotifyPdfButtons()
     {
         OnPropertyChanged(nameof(ShowSaveButton));
+        OnPropertyChanged(nameof(ShowDownload));
         OnPropertyChanged(nameof(ShowOpenPdf));
         OnPropertyChanged(nameof(ShowCopyPdf));
         OnPropertyChanged(nameof(ShowLeftPill));
@@ -509,7 +521,11 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     public bool CanCollapseHeader => !string.IsNullOrWhiteSpace(BuyerName);
     public string HeaderSummaryOtherRef => string.IsNullOrWhiteSpace(OtherReferences) ? "—" : OtherReferences;
 
-    partial void OnBuyerNameChanged(string value) => OnPropertyChanged(nameof(CanCollapseHeader));
+    partial void OnBuyerNameChanged(string value)
+    {
+        OnPropertyChanged(nameof(CanCollapseHeader));
+        OnPropertyChanged(nameof(ShowDetailsIcon));
+    }
     partial void OnOtherReferencesChanged(string value) => OnPropertyChanged(nameof(HeaderSummaryOtherRef));
 
     /// <summary>Remarks, terms and prepared/verified by folded into one line; the eye button shows them.</summary>
@@ -1322,14 +1338,19 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (CanSeal) SealPdf = !SealPdf;
     }
     /// <summary>AB-2: the left pill (Approve · Save | Seal · Copy · WhatsApp) and the right one (Clear / Cancel / Delete).</summary>
-    public bool ShowLeftPill => ShowSaveButton || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || CanRegeneratePdf || CanSeal;
+    public bool ShowLeftPill => ShowSaveButton || ShowDownload || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || CanRegeneratePdf || CanSeal;
     public bool ShowRightPill => ShowClear || ShowCancel || CanDelete;
     public bool ShowPillLine => ShowSaveButton && (CanSeal || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp);
     /// <summary>
     /// The green Save button (saves the PDF in the PDF folder). VO-1 (Round 48): View-only users get it too, on an approved
     /// document with its PDF (it only saves that PDF; it never changes the quotation).
     /// </summary>
-    public bool ShowSaveButton => CanAct || (_session.IsViewOnly && IsFinal && HasPdf && !IsDirty);
+    public bool ShowSaveButton => CanAct && !ShowDownload;
+    /// <summary>
+    /// DL-2 (Round 50): an approved document with no unsaved changes shows no green Save; a Download icon (between Copy and
+    /// WhatsApp) saves its PDF instead (sealed when Seal is on). View-only users get it too (VO-1). Any change brings Save back.
+    /// </summary>
+    public bool ShowDownload => IsFinal && HasPdf && !IsDirty && (CanAct || _session.IsViewOnly);
     /// <summary>Settings → Features → Seal PIN (off by default): only then is the 4-digit PIN asked before sealing.</summary>
     private bool SealPinOn => _settings.Quotation.SealPin;
     public string SealHint => SealPinOn ? "Put your seal on the PDF (asks for your 4-digit seal PIN)" : "Put your seal on the PDF";
@@ -1473,10 +1494,9 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
                 PaymentTerms = _settings.Company.DefaultPaymentTerms;
                 TermsOfDelivery = _settings.Company.DefaultTermsOfDelivery;
                 TermsAndConditions = string.Join(Environment.NewLine, _settings.Company.TermsAndConditions);
-                PreparedBy = string.IsNullOrWhiteSpace(_settings.Company.DefaultPreparedBy)
-                    ? _session.Api.CurrentUser?.DisplayName ?? ""
-                    : _settings.Company.DefaultPreparedBy;
-                VerifiedBy = _settings.Company.DefaultVerifiedBy;
+                // PV-1 (Round 50): the maker's own name; Verified by is filled by the server when another user saves it.
+                PreparedBy = _session.Api.CurrentUser?.DisplayName ?? "";
+                VerifiedBy = "";
                 PackingForwarding = null; // Round 40 (ST-1): no default P&F; typed when needed
                 PackingForwardingPercent = null; // P&F is an amount (the % box was removed)
                 _loading = false;
@@ -1617,6 +1637,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         OnPropertyChanged(nameof(ShowNotMine));
         OnPropertyChanged(nameof(CanAct));
         OnPropertyChanged(nameof(ShowSaveButton));
+        OnPropertyChanged(nameof(ShowDownload));
         OnPropertyChanged(nameof(CanSeal));
         OnPropertyChanged(nameof(ShowOpenPdf));
         OnPropertyChanged(nameof(CanChangeDate));
@@ -2546,6 +2567,49 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [RelayCommand]
     private void CloseHistory() => IsHistoryOpen = false;
 
+    // ------------------------------------------------------------------ CI-2 (Round 50): person icon = history, ⓘ = details
+
+    /// <summary>The person circle on the folded customer line opens (or closes) the history card.</summary>
+    [RelayCommand]
+    private Task TogglePersonHistoryAsync()
+    {
+        if (IsHistoryOpen) { IsHistoryOpen = false; return Task.CompletedTask; }
+        IsDetailsOpen = false;
+        return OpenHistoryAsync();
+    }
+
+    /// <summary>The ⓘ after the name: whenever a buyer name is filled (also a typed new buyer).</summary>
+    public bool ShowDetailsIcon => BuyerName.Trim().Length > 0;
+    [ObservableProperty] private bool _isDetailsOpen;
+    partial void OnIsDetailsOpenChanged(bool value)
+    {
+        if (value) OnPropertyChanged(nameof(CustomerDetails));
+    }
+
+    /// <summary>The customer's details as on this quotation (an address changed here shows); empty rows are left out.</summary>
+    public IReadOnlyList<CustomerDetailRow> CustomerDetails =>
+    [
+        .. new[]
+        {
+            new CustomerDetailRow("Address", BuyerAddress.Trim()),
+            new CustomerDetailRow("GSTIN", BuyerGstin.Trim(), CanCopy: true),
+            new CustomerDetailRow("State", BuyerStateDisplay.Trim()),
+            new CustomerDetailRow("Contact", BuyerContact.Trim()),
+            new CustomerDetailRow("Phone", BuyerPhone.Trim()),
+            new CustomerDetailRow("E-mail", BuyerEmail.Trim()),
+        }.Where(r => r.Value.Length > 0),
+    ];
+
+    [RelayCommand]
+    private void ToggleDetails()
+    {
+        IsHistoryOpen = false;
+        IsDetailsOpen = !IsDetailsOpen;
+    }
+
+    [RelayCommand]
+    private void CloseDetails() => IsDetailsOpen = false;
+
     // RM-2 (C): the customer's name right-click menu
     public string CustomerPhone => BuyerPhone.Trim();
     public bool HasCustomerPhone => CustomerPhone.Length > 0;
@@ -2801,10 +2865,18 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             Load(dto);
             ClickSound.Approved(); // Round 35: two quick clicks
             if (_settings.Quotation.Greetings) _navigator.Toast("Alhamdulillah  الحمد لله", $"{dto.Number} approved.");
+            _justApproved = dto.HasPdf;
+            _lastPdfFromThisApproval = null;
             if (dto.HasPdf)
             {
                 InfoMessage = $"{dto.Number} approved and PDF generated.";
-                if (openPdf) await OpenPdfCoreAsync();
+                if (openPdf)
+                {
+                    // SM-1 (Round 50): with the Seal button on, the PDF that opens is the sealed one (never a plain copy over it).
+                    if (SealPdf && CanSeal) await SavePdfFileAsync();
+                    else await OpenPdfCoreAsync();
+                    CopyAfterApproval();
+                }
             }
             else
             {
@@ -2815,6 +2887,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
                 // "Approve anyway" answered the stale-data question raised by Save as PDF: finish saving the PDF.
                 _saveAsPdfAfterApproval = false;
                 await SavePdfFileAsync();
+                CopyAfterApproval();
             }
             return true;
         }
@@ -2869,19 +2942,58 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             _saveAsPdfAfterApproval = false;
         }
         await SavePdfFileAsync();
+        CopyAfterApproval();
     }
+
+    /// <summary>Set when this page has just approved the document (AC-1 copies its PDF once the file is made).</summary>
+    private bool _justApproved;
+
+    /// <summary>
+    /// AC-1 (Round 50): right after approval the PDF that was just saved goes on the clipboard as a file (My Settings
+    /// "Copy PDF when approved", this PC, on by default). A failed copy never undoes the approval.
+    /// </summary>
+    private void CopyAfterApproval()
+    {
+        if (!_justApproved) return;
+        _justApproved = false;
+        if (!_session.Config.CopyPdfOnApprove || LastPdfPath is not { Length: > 0 } path || _lastPdfFromThisApproval != path) return;
+        if (_session.Documents.CopyPdfToClipboard(path)) InfoMessage = $"{Number} approved · PDF copied";
+        else InfoMessage = $"{Number} approved — PDF could not be copied, use Copy PDF";
+    }
+
+    /// <summary>The PDF file written after the latest approval (null when none was written, e.g. the PIN was not given).</summary>
+    private string? _lastPdfFromThisApproval;
 
     /// <summary>The seal PIN to use: null = no seal, "" = sealed without a PIN; false when the person closed the PIN question.</summary>
     private async Task<(bool Go, string? Pin)> SealPinAsync(string ok)
     {
-        if (SealPdf && CanSeal && SealAvailable && !SealPinOn) return (true, ""); // Seal PIN switch off: sealed without asking
-        if (SealPdf && CanSeal && SealAvailable)
+        if (!(SealPdf && CanSeal && SealAvailable)) return (true, null);
+        if (!SealPinOn) return (true, ""); // Seal PIN switch off: sealed without asking
+        // SS-2 (Round 50): the PIN is asked once while this quotation is open (kept in memory only).
+        if (_sealPinOnce is { } known) return (true, known);
+        var pin = await _navigator.AskAsync("Your seal", $"Enter your 4-digit seal PIN to seal {Number}.", "Seal PIN", secret: true, ok: ok,
+            stamp: true);
+        if (pin is null) return (false, null);
+        _sealPinOnce = pin.Trim();
+        return (true, _sealPinOnce);
+    }
+
+    /// <summary>SS-2: the seal PIN given once for this open quotation (never saved; forgotten when the page goes).</summary>
+    private string? _sealPinOnce;
+
+    /// <summary>The approved PDF: plain (pin null) or sealed; a refused PIN is forgotten so it is asked again next time.</summary>
+    private async Task<byte[]> PdfBytesAsync(Guid id, string? pin)
+    {
+        if (pin is null) return await _session.Api.QuotationPdfAsync(id);
+        try
         {
-            var pin = await _navigator.AskAsync("Your seal", $"Enter your 4-digit seal PIN to seal {Number}.", "Seal PIN", secret: true, ok: ok,
-                stamp: true);
-            return pin is null ? (false, null) : (true, pin);
+            return await _session.Api.SealedPdfAsync(id, pin.Trim());
         }
-        return (true, null);
+        catch (ApiException)
+        {
+            _sealPinOnce = null;
+            throw;
+        }
     }
 
     // ---------------------------------------------------------------- Copy PDF (CP-1)
@@ -2898,7 +3010,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (!go) return;
         await RunAsync(async () =>
         {
-            var bytes = pin is null ? await _session.Api.QuotationPdfAsync(Id.Value) : await _session.Api.SealedPdfAsync(Id.Value, pin.Trim());
+            var bytes = await PdfBytesAsync(Id.Value, pin);
             var path = _session.Documents.Save(bytes, PdfFileName(), _session.Documents.FolderFor(IsProforma));
             LastPdfPath = path;
             if (_session.Documents.CopyPdfToClipboard(path)) InfoMessage = "PDF copied";
@@ -2914,12 +3026,13 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         await RunAsync(async () =>
         {
             // In the user's own layout (My Settings → PDF layout: Tally or Zoho).
-            var bytes = pin is null ? await _session.Api.QuotationPdfAsync(Id.Value) : await _session.Api.SealedPdfAsync(Id.Value, pin.Trim());
+            var bytes = await PdfBytesAsync(Id.Value, pin);
             // My Settings → "Open the PDF after Save as PDF" (on by default): the saved file also opens.
             LastPdfPath = _session.Api.CurrentUser?.OpenPdfAfterSave != false
                 ? _session.Documents.SaveAndOpen(bytes, PdfFileName(), folder: _session.Documents.FolderFor(IsProforma))
                 : _session.Documents.Save(bytes, PdfFileName(), _session.Documents.FolderFor(IsProforma));
             InfoMessage = (pin is null ? "Saved to " : "Sealed and saved to ") + LastPdfPath;
+            _lastPdfFromThisApproval = LastPdfPath;
         });
     }
 
@@ -2994,13 +3107,21 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private async Task PrintShortcutAsync()
     {
         if (Id is null && Lines.Count == 0) return;
+        var approvedPdf = IsFinal && Id is not null && !HasUnsavedChanges;
+        string? pin = null;
+        if (approvedPdf)
+        {
+            // SS-2 (Round 50): the approved PDF prints sealed when the Seal button is on.
+            (var go, pin) = await SealPinAsync("Seal & Print");
+            if (!go) return;
+        }
         await RunAsync(async () =>
         {
             byte[] pdf;
             string name;
-            if (IsFinal && Id is { } id && !HasUnsavedChanges)
+            if (approvedPdf && Id is { } id)
             {
-                pdf = await _session.Api.QuotationPdfAsync(id);
+                pdf = await PdfBytesAsync(id, pin);
                 name = PdfFileName();
             }
             else
@@ -3039,6 +3160,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         // The same file as Save as PDF: "Number Customer.pdf".
         LastPdfPath = _session.Documents.SaveAndOpen(bytes, PdfFileName(),
             folder: _session.Documents.FolderFor(IsProforma));
+        _lastPdfFromThisApproval = LastPdfPath;
     }
 
     [RelayCommand]
@@ -3164,3 +3286,6 @@ public sealed class HistoryRow(CustomerHistoryRowDto r)
     public bool IsLost => Result is "Lost" or "Cancelled";
     public bool IsOpen => Result == "Open";
 }
+
+/// <summary>CI-2 (Round 50): one row of the customer details card (Address, GSTIN …); GSTIN has a Copy link.</summary>
+public sealed record CustomerDetailRow(string Label, string Value, bool CanCopy = false);

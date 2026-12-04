@@ -393,6 +393,48 @@
       <Setter Property="BoxShadow" Value="0 2 6 0 #22000000" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- CI-2 (Round 50): the person circle is a button that opens the customer's history card -->
+    <Style Selector="Button.personbtn">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#1F000000" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.personbtn /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#1F000000" />
+      <Setter Property="BoxShadow" Value="0 2 6 0 #22000000" />
+    </Style>
+    <Style Selector="Button.personbtn.clickable"><Setter Property="Cursor" Value="Hand" /></Style>
+    <Style Selector="Button.personbtn.clickable:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BoxShadow" Value="0 0 0 4 #2E0A66D9" />
+    </Style>
+    <!-- CI-2: the customer details card under the ⓘ -->
+    <Style Selector="Border.detailscard">
+      <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="20,18,20,14" />
+      <Setter Property="Width" Value="400" />
+      <Setter Property="Margin" Value="8" />
+      <Setter Property="BoxShadow" Value="0 12 32 0 #38142850" />
+    </Style>
+    <Style Selector="Border.detailsrow">
+      <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="Padding" Value="0,7" />
+    </Style>
     <Style Selector="Border.dock.flat">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />

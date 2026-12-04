@@ -158,9 +158,11 @@ public class Round48UiTests
         await ctx.Session.Api.LoginAsync("viewer", "viewer-pass");
         var approved = new QuotationEditorViewModel(ctx.Session, ctx.Shell);
         approved.Load(await ctx.Session.Api.QuotationAsync(approvedId));
-        Assert.True(approved.ShowSaveButton);                                               // VO-1
+        Assert.True(approved.ShowDownload);                                                 // VO-1 → Round 50 (DL-2): Download
+        Assert.False(approved.ShowSaveButton);
         var notYet = new QuotationEditorViewModel(ctx.Session, ctx.Shell);
         notYet.Load(await ctx.Session.Api.QuotationAsync(draft.Id!.Value));
         Assert.False(notYet.ShowSaveButton);
+        Assert.False(notYet.ShowDownload);
     }
 }

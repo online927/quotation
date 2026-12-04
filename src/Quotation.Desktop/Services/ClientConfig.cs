@@ -69,6 +69,10 @@ public sealed class ClientConfig
     /// <summary>Round 37, My Settings → "Item rows (this PC)": Bigger (true, the default) or Normal.</summary>
     public bool BiggerItemRows { get; set; } = true;
 
+    /// <summary>AC-1 (Round 50), My Settings → "Copy PDF when approved" (this PC, on by default): the approved PDF goes on
+    /// the clipboard as a file right after approval.</summary>
+    public bool CopyPdfOnApprove { get; set; } = true;
+
     /// <summary>The one-time "Delivery box on" was applied to this PC's saved settings.</summary>
     public bool DeliveryOnByDefaultApplied { get; set; }
 

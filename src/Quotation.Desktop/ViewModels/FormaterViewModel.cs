@@ -494,9 +494,7 @@ public sealed partial class FormaterViewModel : ViewModelBase, ITitledPage, IDis
                 Name = p.BuyerName, Address = string.Join(Environment.NewLine, p.Address), Gstin = p.Gstin,
                 StateName = IndianStates.NameForCode(p.StateCode) ?? "", StateCode = p.StateCode, Phone = p.Phone, Email = p.Email,
             };
-        var preparedBy = string.IsNullOrWhiteSpace(_settings.Company.DefaultPreparedBy)
-            ? _session.Api.CurrentUser?.DisplayName ?? ""
-            : _settings.Company.DefaultPreparedBy;
+        var preparedBy = _session.Api.CurrentUser?.DisplayName ?? ""; // PV-1 (Round 50)
         return new QuotationDto
         {
             Id = Guid.Empty, DocType = DocumentType.Quotation, Status = QuotationStatus.Draft, Source = QuotationSource.Formater,
@@ -506,7 +504,7 @@ public sealed partial class FormaterViewModel : ViewModelBase, ITitledPage, IDis
             // Terms and T&C as on any new quotation (Settings → Company); not taken from the text.
             PaymentTerms = _settings.Company.DefaultPaymentTerms, TermsOfDelivery = _settings.Company.DefaultTermsOfDelivery,
             TermsAndConditions = string.Join(Environment.NewLine, _settings.Company.TermsAndConditions),
-            PreparedBy = preparedBy, VerifiedBy = _settings.Company.DefaultVerifiedBy,
+            PreparedBy = preparedBy, VerifiedBy = "",
             WithoutGst = p.GstMode == FormaterGst.None, GstByBuyer = true,
             PackingForwarding = PackingForwarding is > 0 and var pf ? pf : 0,
             PdfLayout = PdfLayout,

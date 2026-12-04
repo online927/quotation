@@ -329,6 +329,21 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
         set { if (value) EditLineInList = false; }
     }
 
+    /// <summary>AC-1 (Round 50): "Copy PDF when approved" (this PC, on by default).</summary>
+    public bool CopyPdfOnApprove
+    {
+        get => _session.Config.CopyPdfOnApprove;
+        set
+        {
+            if (value == _session.Config.CopyPdfOnApprove) return;
+            _session.Config.CopyPdfOnApprove = value;
+            try { _session.Config.Save(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            OnPropertyChanged();
+            InfoMessage = value ? "The PDF is copied when a quotation is approved (this PC)." : "The PDF is no longer copied when a quotation is approved (this PC).";
+        }
+    }
+
     /// <summary>Round 37: "Item rows (this PC)" Bigger (default) or Normal; quotation pages opened after this use it.</summary>
     public bool BiggerItemRows
     {

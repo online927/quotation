@@ -15,6 +15,15 @@ public partial class QuotationListView : UserControl
     public QuotationListView()
     {
         InitializeComponent();
+        // SM-2 (Round 50): Alt+S (either Alt) turns the list's Seal on / off
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.S && AltKey.IsAlt(e.KeyModifiers) && DataContext is QuotationListViewModel { CanSeal: true } sealing)
+            {
+                sealing.ToggleSealCommand.Execute(null);
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
         // QH-1 (Round 48): reaching the end of Quotation History loads the next 300 by itself
         List.AddHandler(ScrollViewer.ScrollChangedEvent, (_, _) =>
         {

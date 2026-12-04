@@ -114,6 +114,18 @@ public partial class QuotationEditorView : UserControl
     }
 
     /// <summary>Round 39 (IE-1): a box of the line being changed in the list ("InlineQtyBox" …), focused with its text selected.</summary>
+    /// <summary>CI-2 (Round 50): "Copy" beside the GSTIN in the customer details card.</summary>
+    private async void OnCopyDetail(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control { DataContext: CustomerDetailRow row } || Vm is not { } vm) return;
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard || row.Value.Length == 0) return;
+        await clipboard.SetTextAsync(row.Value);
+        vm.ShowNotice($"{row.Label} copied.");
+    }
+
+    /// <summary>IL-1: the order Enter walks through the boxes of a line changed in the list.</summary>
+    private static readonly string[] InlineOrder = ["InlineQtyBox", "InlineRateBox", "InlineDiscountBox", "InlineDescriptionBox", "InlineDeliveryBox"];
+
     private bool FocusInline(string name)
     {
         if (Vm is not { InListEditing: true, EditingLine: { } line } vm) return false;
@@ -230,9 +242,10 @@ public partial class QuotationEditorView : UserControl
     {
         if (!e.GetCurrentPoint(this).Properties.IsMiddleButtonPressed) return;
         if (e.Source is Control c && (c is TextBox || c.FindAncestorOfType<TextBox>() is not null)) return;
-        if (Vm is not { } vm || !vm.MiddleClickApproves || !vm.CanApprove || !vm.CanAct) return;
+        // AB-3 (Round 50): the middle click does what the green Save does (approve + PDF), only when there is something to approve.
+        if (Vm is not { } vm || !vm.MiddleClickApproves || !(vm.CanApprove || (vm.IsFinal && vm.IsDirty)) || !vm.CanAct || !vm.CanSaveAsPdf) return;
         e.Handled = true;
-        vm.ApproveCommand.Execute(null);
+        vm.SaveAsPdfCommand.Execute(null);
     }
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
@@ -245,6 +258,12 @@ public partial class QuotationEditorView : UserControl
             var picked = selectable.SelectedText;
             _ = clipboard.SetTextAsync(picked);
             copying.ShowNotice("Copied: " + (picked.Length > 60 ? picked[..57] + "…" : picked).Replace('\n', ' '));
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && Vm is { IsDetailsOpen: true } details)
+        {
+            details.IsDetailsOpen = false;
             e.Handled = true;
             return;
         }
@@ -332,6 +351,14 @@ public partial class QuotationEditorView : UserControl
             var inPicker = source.FindAncestorOfType<SearchPicker>(includeSelf: true);
             if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && inPicker is null)
             {
+                // IL-1 (Round 50): Enter goes to the next box like the boxes below (Qty → Rate → Disc. % → Description →
+                // Delivery); Enter in the last box updates the line (Ctrl+End or Update do it from any box).
+                var at = source.GetSelfAndVisualAncestors().OfType<Control>().Select(c => Array.IndexOf(InlineOrder, c.Name)).FirstOrDefault(i => i >= 0, -1);
+                if (at >= 0 && at < InlineOrder.Length - 1 && FocusInline(InlineOrder[at + 1]))
+                {
+                    e.Handled = true;
+                    return;
+                }
                 inlineVm.SaveLineCommand.Execute(null);
                 e.Handled = true;
                 return;
@@ -650,7 +677,7 @@ public partial class QuotationEditorView : UserControl
     /// </summary>
     public bool FocusApprove()
     {
-        var target = new[] { ApproveButton, SaveAsPdfButton }
+        var target = new[] { SaveAsPdfButton, DownloadPdfButton }
             .FirstOrDefault(b => b is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true });
         if (target is null) return false;
         target.Focus(NavigationMethod.Tab); // keyboard focus: the button shows its focus ring

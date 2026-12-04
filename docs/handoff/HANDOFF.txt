@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 49 (NS-1, numbers continue in a new financial year; shared-dictionary fix) shipped on "Do for mac and android too" as version 0.9.131 (run 131 = workflow_dispatch; commit 728a199; all tests passed on Linux and Windows; Windows, Mac and Android built — run 127 failed one test and run 129 was cancelled, do not use them). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 49 (NS-1, numbers continue in a new financial year; shared-dictionary fix) shipped on "Do for mac and android too" as version 0.9.131 (run 131 = workflow_dispatch; commit 728a199; all tests passed on Linux and Windows; Windows, Mac and Android built — run 127 failed one test and run 129 was cancelled, do not use them). On the list: AC-1 (copy PDF when approved), DL-1 (month ZIP progress), CI-2 (person icon = history, ⓘ = customer details), SM-1 (Approve gives the sealed PDF when Seal is on; missing button = SL-3, kept), SM-2 (seal button on History / Today lists), PV-1 (Prepared by = creator, Verified by = other editor; server update), AB-3 (Approve button removed, Save does it), SS-2 (WhatsApp + Ctrl+P sealed, PIN once), HL-1 (side menu highlight for an opened quotation), DL-2 (no Save on approved, Download icon), FC-1 (no count on the Follow-ups menu entry), IL-1 (Enter moves to the next box when editing in the list). Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT
@@ -146,6 +146,25 @@ Where things usually are:
 
 7. STATE AT THE END OF ROUND 34
 --------------------------------
+Round 50 notes (where things are):
+  * AB-3 / DL-2 / AC-1 / SM-1 / SS-2: QuotationEditorViewModel — no ApproveButton in the view (ApproveCommand stays for
+    the Formater hand-over and tests); Ctrl+Enter KeyBinding and the middle click → SaveAsPdfCommand; ShowSaveButton =
+    CanAct && !ShowDownload, ShowDownload (DownloadPdfButton, same command); NotifyPdfButtons on IsDirty / HasPdf;
+    CopyAfterApproval (_justApproved, _lastPdfFromThisApproval, ClientConfig.CopyPdfOnApprove, My Settings
+    CopyOnApproveCard); ApproveCore with Seal on → SavePdfFileAsync (sealed); SealPinAsync keeps _sealPinOnce,
+    PdfBytesAsync forgets it when the server refuses; WhatsApp and PrintShortcut use them. Key bar / F1 card "Save".
+  * SM-2: QuotationListViewModel CanSeal / SealOn / ToggleSeal / SealFor (own approved rows, toast once) /
+    ApprovedPdfAsync; QuotationListView ListSealButton (Button.liststamp) + Alt+S tunnel handler.
+  * PV-1: QuotationService.StampNamesAsync (create + update; request names ignored), NamesOf (+ SettingsService
+    upgrade key state:upgrade.r50.names rewrites old quotations once); ModernPdfRenderer.VerifiedPart (Zoho + Minimal);
+    Settings rows Default prepared / verified by removed; editor PreparedByBox / VerifiedByBox read-only.
+  * CI-2: FoldedPersonIcon is a Button.personbtn (TogglePersonHistoryCommand); FoldedDetailsButton → ToggleDetails,
+    DetailsPopup (Border.detailscard, CustomerDetailRow, OnCopyDetail); Esc closes.
+  * HL-1: ShellViewModel.OpenedFromKey (OpeningPages). FC-1: RefreshMenuCountsAsync no longer reads follow-ups.
+  * IL-1: QuotationEditorView InlineOrder + the inlineedit Enter branch. DL-1: QuotationApiClient.MonthPdfsAsync
+    progress (ResponseHeadersRead), DiagnosticsViewModel ZipBusy / ZipStage / ZipPercent / OpenZipFolder, Arc.spin.
+  * Tests: tests/Quotation.Desktop.Tests/Round50UiTests.cs, tests/Quotation.Server.Tests/Round50Tests.cs.
+
 Round 49 notes (where things are):
   * NS-1: NumberingService.ContinuedFromEarlierYearAsync — a new year's series starts at max(earlier years' NextSequence,
     highest earlier sequence + 1); the administrator's "set next number" still overrides. NumberingTests updated.
@@ -535,6 +554,154 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
  TO BUILD ON THE NEXT "Do": (nothing yet)
+ (Below: the Round 50 items — BUILT in Round 50, "Do for mac too not for android".)
+ AC-1 (user after Round 49: "Copy pdf automatically when approved, option in my settings, default on"): right after a
+   quotation / proforma is APPROVED on the quotation page (Approve button, Ctrl+Enter, middle click), the approved PDF is
+   put on the clipboard as a FILE, exactly like the Copy PDF button (QuotationEditorViewModel.CopyPdfAsync →
+   DocumentLauncher.CopyPdfToClipboard; the user's layout; sealed when the Seal button is on and the quotation is the
+   user's own, PIN asked as usual), so it can be pasted at once in WhatsApp / e-mail / a folder with Ctrl+V. The approve
+   message then says "Approved · PDF copied". If the copy fails, approval is NOT affected (message "Approved — PDF could
+   not be copied, use Copy PDF"). My Settings: switch "Copy PDF when approved", DEFAULT ON, no grey text. Stored per PC
+   (ClientConfig.CopyPdfOnApprove, default true) → no server update. (If the user wants it to follow the login to every
+   PC, it becomes a user preference on the server = server update.) PC/Mac app only; Tally not touched.
+ DL-1 (user after Round 49: "No loading or downloading symbols or information when downloading months pdf in admin"):
+   FOUND: Diagnostics → "PDFs of a month" (DiagnosticsView DownloadZipButton → DiagnosticsViewModel.DownloadMonthZipAsync
+   → Api.MonthPdfsAsync) shows nothing while the server makes the PDFs and the ZIP comes down (can take a while for a
+   busy month); only the green "… saved" line at the end. Fix: while it runs the button is greyed and reads "Making
+   ZIP…" with a small spinning circle, and a line under it: first "Making the PDFs of November 2026…", then
+   "Downloading… 3.1 of 8.4 MB" with a thin progress bar (bytes read from the download stream; when the size is not
+   known: the MB count only). Month / Quotations / Proforma pills locked meanwhile; a second click does nothing. At the
+   end: the green "… saved in Documents (8.4 MB)" line + "Open folder" button; on an error the red message as now and
+   the button back. PC/Mac app only; no server update.
+ CI-2 (user after Round 49: "Person icon should open the menu of i icon in quotation page and i icon should show only
+   customer details like address and gst - preview" → picture previews/idea-CI2-person-and-info.png → "Add to list"):
+   quotation page, FOLDED customer line (QuotationEditorView FoldedCustomerLine). Build AS PREVIEWED:
+   A. The person circle (FoldedPersonIcon, Border.personcircle) becomes a button: hover = accent ring + hand cursor,
+      tooltip "Customer history"; click = OpenHistoryCommand (the CC-1 CustomerHistoryCard, unchanged); click again /
+      ✕ / Esc closes. Only when ShowHistoryIcon (customer from Tally); otherwise it stays a plain icon.
+   B. The ⓘ after the name (FoldedHistoryButton) no longer opens the history: tooltip "Customer details"; click opens a
+      small read-only card under the ⓘ (PopupBrush, 16 px corners, shadow, ~400 wide): customer name, grey "Customer
+      details", then rows Address (all lines) · GSTIN (+ "Copy" link → clipboard, toast "GSTIN copied") · State (name,
+      Code) · Contact · Phone · E-mail — taken from the quotation's buyer fields (BuyerAddress, BuyerGstin,
+      BuyerStateDisplay, BuyerContact, BuyerPhone, BuyerEmail), so an address changed on this quotation shows; empty rows
+      are not shown. ✕ / click outside / Esc closes. Shown whenever a buyer name is filled (also a typed new buyer).
+   Header OPEN (not folded): the user did not answer which; chosen: the ⓘ next to "Customer" (HistoryButton) keeps
+   opening the HISTORY card (there is no person icon there and the details are already in the boxes). Ask again if
+   the user wants the details card there too.
+   PC/Mac app only; no server update; Tally not touched.
+ SM-1 (user after Round 49: "Seal is missing when quotation is edited in historys"): FOUND with a headless test (ravi
+   with a seal, PIN switch off):
+   1. Approve (button / Ctrl+Enter / middle click / Save on a changed quotation) opens the PDF through
+      OpenPdfCoreAsync → Api.QuotationPdfAsync = the server's stored approved PDF, which is NEVER sealed, even with the
+      Seal button on — and it is saved as the same "Number Customer.pdf", so it REPLACES a sealed copy saved earlier.
+      (Test: seal on → Approve → PDF without the seal image; Save afterwards → sealed.)
+   2. A quotation opened from History / Today's / any list starts with the Seal button OFF (SealPdf is not remembered),
+      so Save, Copy PDF, Ctrl+P and WhatsApp give an unsealed PDF unless Seal is clicked again.
+   Fix: (1) after Approve the PDF that opens / is saved is SEALED when the Seal button is on (same path as Save:
+   SealPinAsync, PIN asked when the PIN switch is on; closing the PIN question = the approval stays, plain PDF not
+   written over a sealed file). (2) see the user's choice below.
+   USER ANSWER: "No don't remember seal is on or off, it's always off" → (2) is NOT a bug: the Seal button always starts
+   OFF on every quotation (new or opened from a list); nothing is remembered. Only fix (1) stays.
+   USER THEN: "I was saying the entire seal button was missing in quotation history" → the Seal BUTTON itself is not
+   shown on a quotation opened from History. In the headless test (ravi's own approved quotation, opened from History)
+   the button WAS shown. From the code it is hidden (ShowSealButton = CanSeal) when: (a) the quotation was made by
+   ANOTHER user (SL-3, Round 44: only the maker may seal — Owner / CreatedBy ≠ the signed-in user, e.g. old quotations
+   made under another login or by admin); (b) signed in as the administrator (admins never seal); (c) the user has no
+   seal picture, or the Seal PIN switch is on and the user has no PIN. User: "Ravi made it, I opened it" = case (a),
+   working as designed → offered A keep / B anyone seals with own seal / C maker's seal for anyone → user: "A" (keep
+   SL-3: only the maker seals). Nothing to change for the missing button.
+   PC/Mac app; Tally not touched.
+ SM-2 (user after Round 49: "I want seal button in quotation history too"): FOUND: on the lists (QuotationListViewModel:
+   row print icon / Ctrl+P = PrintSelectedAsync, right-click Copy PDF = CopyPdfAsync, WhatsApp = WhatsAppAsync, follow-up
+   WhatsApp) the PDF is ALWAYS the plain one: no seal is possible there today. Fix: Quotation History and Today's
+   Quotations (also Proformas / Drafts lists that use QuotationListView) get the same round STAMP button as the
+   quotation page (grey = off, accent + white stamp = on, tooltip "Seal (Alt+S)", Alt+S works on the list) in the list
+   header next to Export to Excel. When on, Print (row icon, Ctrl+P), Copy PDF, WhatsApp and follow-up WhatsApp from
+   the list give the SEALED PDF (server sealed endpoint, PIN asked once when the Seal PIN switch is on) — but only for
+   the user's OWN approved documents (SL-3); another user's row or a draft prints plain as today (toast "Sealed only
+   on your own quotations" once). Shown only to users who can seal (CanSeal: has a seal picture, not admin, not
+   view-only). The button always starts OFF (user: never remembered). PC/Mac app only; no server update; Tally not touched.
+ PV-1 (user after Round 49: "Somebody edited my old quotations but their name is missing in pdf, so make it like prepared
+   by the user who created, verified by who edited that and saved, preview zoho and tally too" → picture
+   previews/idea-PV1-prepared-verified.png → "1. No, 2. Yes real names"):
+   - Prepared by = the display name of the user who CREATED the quotation (OwnerOf(q) / CreatedBy → AppUser DisplayName;
+     a deleted user: the stored name). Never changes when others edit it.
+   - Verified by = the display name of the LAST OTHER user who changed and saved it (QuotationHeader.UpdatedBy when it is
+     not the creator). The creator editing their own quotation does NOT fill Verified by (stays empty, or keeps the last
+     other user if one edited before — answer 1 "No").
+   - The real names REPLACE the Settings defaults Company.DefaultPreparedBy / DefaultVerifiedBy (answer 2): those boxes
+     are no longer used for PDFs (remove the rows from Settings; values kept in JSON, ignored).
+   - Worked out by the server when the PDF is made (QuotationService → QuotationDocument PreparedBy / VerifiedBy), so
+     OLD quotations already edited by another user show that user on their next PDF (UpdatedBy is already stored). No
+     new database column. Duplicate: the copy is created by the duplicating user (DP-1 still holds).
+   - Tally PDF: names above "Prepared by" / "Verified by" (as today, Verified by now filled). Zoho PDF: the small bottom
+     line "Prepared by Ravi · Verified by Sameer" (Verified part only when filled). Minimal layout: same as Zoho.
+     Proforma (Tally) keeps "Customer's Seal and Signature" as today.
+   - Quotation page: the Prepared by / Verified by boxes (QuotationEditorView ~l.928/932) become read-only text showing
+     the names the PDF will print; footer summary unchanged.
+   SERVER UPDATE + PC/Mac app (read-only boxes, Settings rows). Tally not touched.
+ AB-3 (user after Round 49: "Remove approve button, let save button do it's work"): the blue "Approve" button
+   (QuotationEditorView ApproveButton, left pill) is REMOVED from the quotation / proforma page. The green "Save" button
+   (SaveAsPdfButton → SaveAsPdfAsync) does the work: on a draft or a changed quotation it approves first (all the usual
+   checks: empty rates, GSTIN, GST question, stale data / "Approve anyway", Tally theme "Approve ? Yes / No"), then
+   saves the PDF file (sealed when the Seal button is on, opened when My Settings says so); on an approved quotation
+   with no changes it only saves the PDF again.
+   Shortcuts: Ctrl+Enter (⌘Enter) and the middle click (MC-2) now do the same as Save (not a separate approve), so there
+   is one way only and the PDF is always the Save one (sealed when on) — this also covers SM-1. K2 (Enter on an empty
+   Product box → P&F → Remarks → ...) ends on the Save button. Key bar / F1 card: one row "Ctrl+Enter / Ctrl+Shift+S
+   Save (approve + PDF)"; tooltip of Save: "Approve and save the PDF (Ctrl+Enter)". Ctrl+S still only saves the draft
+   (no approval). AC-1 (copy PDF when approved) runs after Save's approval. View-only users keep Save on approved
+   documents (VO-1). Fix UI tests that click ApproveButton. PC/Mac app only; no server update; Tally not touched.
+ SS-2 (user after Round 49: "Any confusion in this saving n sealing" → 5 found → "Add 1 2 5"; 3 (plain PDF replaces the
+   sealed file of the same name) and 4 (rename the green Save) NOT added). Quotation page, own approved documents:
+   1. WhatsApp button (QuotationEditorViewModel.WhatsAppAsync, today always Api.QuotationPdfAsync = plain) sends the
+      SEALED PDF when the Seal button is on (SealPinAsync, SealedPdfAsync), like Save / Copy PDF.
+   2. Ctrl+P (PrintShortcutAsync, approved with no changes) prints the SEALED PDF when the Seal button is on. Drafts /
+      unsaved changes still print the DRAFT copy (never sealed).
+   5. The seal PIN (when the Seal PIN switch is on) is asked ONCE per open quotation: after a right PIN, Save, Copy PDF,
+      WhatsApp and Ctrl+P on the same quotation use it without asking again (kept in memory only, never saved; forgotten
+      when the page closes / another quotation opens / sign-out; a wrong PIN from the server asks again). Same for the
+      SM-2 list seal button (one PIN per list visit).
+   PC/Mac app only; no server update; Tally not touched.
+ HL-1 (user after Round 49: "When editing a quotation from quotation history, quotation history is not highlighted"):
+   FOUND: ShellViewModel.OpenQuotation(id[, list]) opens the editor with NavKey = null, so NO side-menu item is
+   highlighted while a quotation opened from a list is shown. Fix: the opened quotation keeps the highlight of the page
+   it was opened from — Quotation History, Today's Quotations, Draft Quotations, Proforma Invoices, Follow-ups,
+   Customers, Dashboard (the caller's NavKey is passed to OpenQuotation; Page Up / Page Down keeps it, Back returns to
+   that page as now). Opened from elsewhere (Ctrl+K, a toast, the customer history card on the quotation page, a link):
+   Quotation History for a quotation, Proforma Invoices for a proforma. A NEW quotation keeps "New Quotation". The
+   breadcrumb stays "Home › Quotation History › TSQ…" style if it already shows the path (check). PC/Mac app only; no
+   server update; Tally not touched.
+ DL-2 (user after Round 49: "Also save button should not glow in today's quotation or history, so to download pdf, add
+   download icon between whatsapp and copy pdf icon, preview" → previews/idea-DL2-download-icon.png (A / B) → "Preview a"
+   → previews/idea-DL2-option-A.png → "Add to list"): option A, build AS PREVIEWED. Quotation / proforma page, left
+   pill (with AB-3 the Approve button is already gone):
+   - APPROVED document with NO unsaved changes (opened from History, Today's, any list, or just saved): the green
+     "Save" button (SaveAsPdfButton) is HIDDEN, and the bar line after it too; the pill shows only icons:
+     Seal · Copy · DOWNLOAD · WhatsApp.
+   - New round 34×34 "Download" icon button (Button.sq, line icon "M12,4 V15 M7.5,10.5 L12,15 L16.5,10.5 M5,19 H19",
+     tooltip "Download PDF") between Copy and WhatsApp; it does what Save does on an approved document: saves the PDF
+     to the PDF folder (SavePdfFileAsync: user's layout, SEALED when the Seal button is on, PIN as SS-2, opened when My
+     Settings says so). Ctrl+Shift+S does the same there.
+   - As soon as something is changed (Unsaved chip): the green Save comes back (approve + save PDF, AB-3) and the
+     Download icon hides. Drafts / new quotations: Save shown as now, no Download icon.
+   - View-only users (VO-1) on approved documents: the Download icon instead of the Save button.
+   PC/Mac app only; no server update; Tally not touched.
+ FC-1 (user after Round 49: "Remove icons in followup, the numbers" → asked which → "1"): the red count circle next to
+   "Follow-ups" in the SIDE MENU (ShellView NavCount on the follow-ups nav item: due today + overdue, ShellViewModel
+   RefreshMenuCountsAsync) is REMOVED — no number / dot on that menu entry (also the Tally theme's square badge, TB-1).
+   The Follow-ups page itself (tiles, tabs, Day chips) is unchanged; the Health entry keeps its count (not asked); the
+   evening summary and the Dashboard "To follow up" link unchanged. PC/Mac app only; no server update; Tally not touched.
+ IL-1 (user after Round 49: "Edit on the list mode, why pressing enter doesn't go to next box like in box"): FOUND: by
+   the Round 39 IE-1 design, in "Editing a line: In the list" Enter in ANY inline box updates the line at once
+   (QuotationEditorView.axaml.cs ~l.333 inlineedit → SaveLineCommand), while in "In the boxes below" Enter goes to the
+   next box (Qty → Rate → Disc. % → Description, Enter there adds/updates). Fix: in the list mode Enter moves like the
+   boxes below: InlineQtyBox → InlineRateBox → InlineDiscountBox → InlineDescriptionBox → InlineDeliveryBox; Enter in
+   the LAST box (Delivery; or Description when Delivery is not shown) updates the line. Shift+Enter in Description stays
+   a new line; Ctrl+End (EK-1) and the "Update" button still update from any box; Esc cancels; Tab unchanged; the gear
+   step modes (line by line / column by column) follow the same order. Enter in the item search (changing the item)
+   still picks the item, then the cursor goes to Qty. Hover hint on Update: "Enter in the last box or Ctrl+End".
+   PC/Mac app only; no server update; Tally not touched.
  (Below: the Round 49 item — BUILT in Round 49, "Do for mac and android too". User also asked "That also changes from tally
  right year" → yes: the {FY} part follows Tally's active year (or the Settings override).)
  NS-1 (user after Round 48: "What happens in new year to quotation number" → explained: a new series per financial year

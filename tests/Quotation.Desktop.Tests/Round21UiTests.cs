@@ -128,7 +128,7 @@ public class Round21UiTests
         Dispatcher.UIThread.RunJobs();
         ctx.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
-        Assert.True(view.FindControl<Button>("ApproveButton")!.IsFocused);
+        Assert.True(view.FindControl<Button>("SaveAsPdfButton")!.IsFocused); // Round 50 (AB-3): Save approves
         Assert.Equal(QuotationStatus.Draft, vm.Status); // not approved: Enter again does that
         await Shot(ctx.Window, "r21-pnf-enter-approve");
 
@@ -151,7 +151,7 @@ public class Round21UiTests
         var (vm, view) = await OpenAsync(ctx, id);
         Assert.False(vm.IsMine);
         Assert.True(view.FindControl<Border>("NotMineNotice")!.IsVisible);
-        Assert.False(view.FindControl<Button>("ApproveButton")!.IsVisible);
+        Assert.Null(view.FindControl<Button>("ApproveButton")); // Round 50 (AB-3)
         Assert.False(view.FindControl<Button>("SaveAsPdfButton")!.IsVisible);
         Assert.False(view.FindControl<Button>("CancelDocButton")!.IsVisible);
         Assert.False(view.FindControl<StackPanel>("DocumentContent")!.IsEnabled);

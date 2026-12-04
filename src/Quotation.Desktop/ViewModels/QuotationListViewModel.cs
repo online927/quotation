@@ -416,21 +416,88 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
     /// <summary>The PDF's file name, as on the quotation page ("TSQ2627-5 Sonepar India.pdf").</summary>
     private string FileName(QuotationRow row) => QuotationEditorViewModel.PdfFileName(row.Number, row.Customer, QuotationEditorViewModel.CustomerFirstInFileNames(_session));
 
+    // ------------------------------------------------------------------ SM-2 (Round 50): the Seal button on the list
+
+    /// <summary>The stamp button in the list header: users who can seal (own seal picture; a PIN when the PIN switch is on).</summary>
+    public bool CanSeal => _session.Api.CurrentUser is { Role: UserRole.User, HasSealImage: true } me
+                           && (me.HasSealPin || _session.Settings?.Quotation.SealPin != true);
+    /// <summary>On: Print, Copy PDF and WhatsApp from the list give the sealed PDF (own approved documents only). Starts off.</summary>
+    [ObservableProperty] private bool _sealOn;
+    private string? _sealPinOnce;
+    private bool _toldNotOwn;
+
+    [RelayCommand]
+    private void ToggleSeal()
+    {
+        if (CanSeal) SealOn = !SealOn;
+    }
+
+    /// <summary>Whether this row can be sealed by the signed-in user (SL-3: only the maker, approved only).</summary>
+    private bool OwnSealable(QuotationRow row) =>
+        row.IsFinal && string.Equals(row.Summary.Owner ?? row.Summary.CreatedBy, _session.Api.CurrentUser?.Username, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The seal PIN for this row: null = plain PDF, "" = sealed without a PIN. The PIN is asked once per visit of the list
+    /// (SS-2). Go is false when the person closed the PIN question.
+    /// </summary>
+    private async Task<(bool Go, string? Pin)> SealFor(QuotationRow row)
+    {
+        if (!SealOn || !CanSeal) return (true, null);
+        if (!OwnSealable(row))
+        {
+            if (!_toldNotOwn) _navigator.Toast("Sealed only on your own quotations");
+            _toldNotOwn = true;
+            return (true, null);
+        }
+        if (_session.Settings?.Quotation.SealPin != true) return (true, "");
+        if (_sealPinOnce is { } known) return (true, known);
+        var pin = await _navigator.AskAsync("Your seal", $"Enter your 4-digit seal PIN to seal {row.Number}.", "Seal PIN", secret: true, ok: "Seal", stamp: true);
+        if (pin is null) return (false, null);
+        _sealPinOnce = pin.Trim();
+        return (true, _sealPinOnce);
+    }
+
+    private async Task<byte[]> ApprovedPdfAsync(Guid id, string? pin)
+    {
+        if (pin is null) return await _session.Api.QuotationPdfAsync(id);
+        try
+        {
+            return await _session.Api.SealedPdfAsync(id, pin);
+        }
+        catch (Quotation.ApiClient.ApiException)
+        {
+            _sealPinOnce = null;
+            throw;
+        }
+    }
+
     /// <summary>Copy PDF: the approved PDF on the clipboard (to paste in WhatsApp or e-mail).</summary>
-    public Task CopyPdfAsync(QuotationRow row) => RunAsync(async () =>
+    public async Task CopyPdfAsync(QuotationRow row)
     {
         if (!row.IsFinal) return;
-        var path = _session.Documents.Save(await _session.Api.QuotationPdfAsync(row.Id), FileName(row), _session.Documents.FolderFor(row.IsProforma));
+        var (go, pin) = await SealFor(row);
+        if (go) await RunAsync(() => CopyPdfCoreAsync(row, pin));
+    }
+
+    private async Task CopyPdfCoreAsync(QuotationRow row, string? pin)
+    {
+        var path = _session.Documents.Save(await ApprovedPdfAsync(row.Id, pin), FileName(row), _session.Documents.FolderFor(row.IsProforma));
         if (_session.Documents.CopyPdfToClipboard(path)) _navigator.Toast("PDF copied");
         else ErrorMessage = "The PDF could not be copied. It is saved in " + path;
-    });
+    }
 
     /// <summary>WhatsApp: the approved PDF to the customer's chat with the usual message.</summary>
-    public Task WhatsAppAsync(QuotationRow row) => RunAsync(async () =>
+    public async Task WhatsAppAsync(QuotationRow row)
     {
         if (!row.IsFinal) return;
+        var (go, pin) = await SealFor(row);
+        if (go) await RunAsync(() => WhatsAppCoreAsync(row, pin));
+    }
+
+    private async Task WhatsAppCoreAsync(QuotationRow row, string? pin)
+    {
         var q = await _session.Api.QuotationAsync(row.Id);
-        var path = _session.Documents.Save(await _session.Api.QuotationPdfAsync(row.Id), FileName(row), _session.Documents.FolderFor(row.IsProforma));
+        var path = _session.Documents.Save(await ApprovedPdfAsync(row.Id, pin), FileName(row), _session.Documents.FolderFor(row.IsProforma));
         var settings = await _session.GetSettingsAsync();
         var message = (settings.Quotation.WhatsAppMessage ?? "")
             .Replace("{number}", row.Number, StringComparison.OrdinalIgnoreCase)
@@ -438,7 +505,7 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
         var phone = DocumentLauncher.WhatsAppNumber(q.Buyer.Phone);
         if (_session.Documents.ShareOnWhatsApp(path, phone, message)) InfoMessage = _session.Documents.WhatsAppHintNow(phone is not null);
         else ErrorMessage = _session.Documents.WhatsAppErrorNow(path);
-    });
+    }
 
     /// <summary>Make proforma: a proforma invoice from the approved quotation, opened at once.</summary>
     public Task MakeProformaAsync(QuotationRow row) => RunAsync(async () =>
@@ -482,14 +549,20 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
     /// approved: the DRAFT preview.
     /// </summary>
     [RelayCommand]
-    private Task PrintSelectedAsync() => RunAsync(async () =>
+    private async Task PrintSelectedAsync()
     {
         if (Selected is not { } row)
         {
             InfoMessage = "Click a quotation first.";
             return;
         }
-        var bytes = row.IsFinal ? await _session.Api.QuotationPdfAsync(row.Id) : await _session.Api.PreviewPdfAsync(row.Id);
+        var (go, pin) = row.IsFinal ? await SealFor(row) : (true, null);
+        if (go) await RunAsync(() => PrintCoreAsync(row, pin));
+    }
+
+    private async Task PrintCoreAsync(QuotationRow row, string? pin)
+    {
+        var bytes = row.IsFinal ? await ApprovedPdfAsync(row.Id, pin) : await _session.Api.PreviewPdfAsync(row.Id);
         var name = (row.IsFinal ? "" : "DRAFT ") + row.Number + " " + row.Customer;
         try
         {
@@ -500,20 +573,26 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
         {
             ErrorMessage = "Could not print: " + ex.Message;
         }
-    });
+    }
 
     /// <summary>
     /// Follow-up on WhatsApp: the quotation's PDF is saved and copied, and WhatsApp opens in the customer's chat with the
     /// follow-up message typed (Settings → Quotation). The user presses Ctrl+V, then Enter.
     /// </summary>
     [RelayCommand]
-    private Task FollowUpWhatsAppAsync(QuotationRow? row) => RunAsync(async () =>
+    private async Task FollowUpWhatsAppAsync(QuotationRow? row)
     {
         row ??= Selected;
         if (row is null) return;
+        var (go, pin) = await SealFor(row);
+        if (go) await RunAsync(() => FollowUpWhatsAppCoreAsync(row, pin));
+    }
+
+    private async Task FollowUpWhatsAppCoreAsync(QuotationRow row, string? pin)
+    {
         var settings = await _session.GetSettingsAsync();
         var q = await _session.Api.QuotationAsync(row.Id);
-        var bytes = await _session.Api.QuotationPdfAsync(row.Id);
+        var bytes = await ApprovedPdfAsync(row.Id, pin);
         var number = q.Number ?? row.Number;
         var file = QuotationEditorViewModel.PdfFileName(number, q.Buyer.Name, QuotationEditorViewModel.CustomerFirstInFileNames(_session));
         var path = _session.Documents.Save(bytes, file, _session.Documents.FolderFor(q.DocType == DocumentType.ProformaInvoice));
@@ -526,7 +605,7 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
             InfoMessage = _session.Documents.WhatsAppHintNow(phone is not null);
         else
             ErrorMessage = _session.Documents.WhatsAppErrorNow(path);
-    });
+    }
 
     [RelayCommand]
     private void New()

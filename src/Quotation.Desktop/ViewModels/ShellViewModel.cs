@@ -583,10 +583,19 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         _ = OpenAsync(item.Key, item.Factory);
     }
 
-    public void OpenQuotation(Guid id) => _ = OpenAsync(null, () => new QuotationEditorViewModel(_session, this, id));
+    public void OpenQuotation(Guid id) => _ = OpenAsync(OpenedFromKey(), () => new QuotationEditorViewModel(_session, this, id));
 
     public void OpenQuotation(Guid id, IReadOnlyList<Guid> list) =>
-        _ = OpenAsync(null, () => new QuotationEditorViewModel(_session, this, id) { ListIds = list });
+        _ = OpenAsync(OpenedFromKey(), () => new QuotationEditorViewModel(_session, this, id) { ListIds = list });
+
+    /// <summary>Pages that open quotations: the side menu keeps them highlighted while the quotation is shown.</summary>
+    private static readonly HashSet<string> OpeningPages = ["history", "today", "drafts", "proforma", "followups", "customers", "dashboard"];
+
+    /// <summary>
+    /// HL-1 (Round 50): a quotation opened from a list keeps that list highlighted in the side menu (Quotation History,
+    /// Today's …); opened from anywhere else (Ctrl+K, a message, the customer card) Quotation History is highlighted.
+    /// </summary>
+    private string OpenedFromKey() => _current?.NavKey is { } key && OpeningPages.Contains(key) ? key : "history";
 
     /// <summary>
     /// Page Down / Page Up on a quotation opened from a list: the next / previous quotation of that list, in its place (Back
@@ -882,7 +891,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
 
     private DateTime _countsAt = DateTime.MinValue;
 
-    /// <summary>FU-1 / N11: the counts on the menu (follow-ups due + overdue; health problems), at most once a minute.</summary>
+    /// <summary>N11: the count on the menu (health problems), at most once a minute (FC-1: none on Follow-ups).</summary>
     public async Task RefreshMenuCountsAsync(bool force = false)
     {
         _ = SharedDictionary.SyncAsync(_session, force); // SD-2: the shared words (every 10 minutes)
@@ -890,11 +899,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         _countsAt = DateTime.UtcNow;
         try
         {
-            if (NavItems.FirstOrDefault(n => n.Key == "followups") is { } fu)
-            {
-                var board = await _session.Api.FollowUpsAsync(everyone: !_session.MakesDocuments);
-                fu.Count = board.OverdueCount + board.DueTodayCount;
-            }
+            // FC-1 (Round 50): no count on the Follow-ups menu entry (the page itself shows what is due).
             if (NavItems.FirstOrDefault(n => n.Key == "health") is { } health)
             {
                 var h = await _session.Api.HealthCheckAsync();
@@ -991,7 +996,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
             new(ctrl + "+S", "Save", Avalonia.Input.Key.S, C, editor),
             new(ctrl + "+N", "Clear", Avalonia.Input.Key.N, C, editor),
             new("Del", "Clear", Avalonia.Input.Key.Delete, N, editor),
-            new(ctrl + "+Enter", "Approve", Avalonia.Input.Key.Enter, C, editor || formater),
+            new(ctrl + "+Enter", "Save", Avalonia.Input.Key.Enter, C, editor), // AB-3 (Round 50): approve + PDF
+            new(ctrl + "+Enter", "Approve", Avalonia.Input.Key.Enter, C, formater),
             new("F11", "Preview", Avalonia.Input.Key.F11, N, editor || formater),
             new(ctrl + "+Shift+S", "Save PDF", Avalonia.Input.Key.S, C | S, editor),
             new(ctrl + "+Shift+C", "Copy PDF", Avalonia.Input.Key.C, C | S, editor),

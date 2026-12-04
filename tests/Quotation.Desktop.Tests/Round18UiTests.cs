@@ -104,7 +104,7 @@ public class Round18UiTests
         var view = ctx.Window.FindDescendantOfType<QuotationEditorView>()!;
         Assert.False(editor.CanEditContent);
         Assert.False(view.FindControl<StackPanel>("DocumentContent")!.IsEnabled);
-        Assert.False(view.FindControl<Button>("ApproveButton")!.IsVisible);
+        Assert.Null(view.FindControl<Button>("ApproveButton")); // Round 50 (AB-3): Save approves
         Assert.False(view.FindControl<Button>("SaveAsPdfButton")!.IsVisible);
         Assert.Null(view.FindControl<Button>("PreviewButton")); // Round 44 (PV-1): F11 previews
         Assert.True(view.FindControl<Button>("CancelDocButton")!.IsEffectivelyEnabled);

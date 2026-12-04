@@ -170,24 +170,82 @@ public sealed partial class DiagnosticsViewModel : ViewModelBase
 
     /// <summary>Round 36: the month's approved PDFs as one ZIP, saved in Documents (for the accountant or filing).</summary>
     [RelayCommand]
-    private Task DownloadMonthZipAsync() => RunAsync(async () =>
+    private async Task DownloadMonthZipAsync()
     {
+        if (ZipBusy) return; // DL-1: a second click while it runs does nothing
         var month = ZipMonth ?? Months[0];
         if (!ZipQuotations && !ZipProforma)
         {
             ErrorMessage = "Tick Quotations or Proforma invoices.";
             return;
         }
-        var (zip, name) = await _session.Api.MonthPdfsAsync(month.First.Year, month.First.Month, ZipQuotations, ZipProforma);
-        Directory.CreateDirectory(ExportFolder);
-        var path = Path.Combine(ExportFolder, name);
-        await File.WriteAllBytesAsync(path, zip);
-        LastZipPath = path;
-        InfoMessage = $"{name} saved in {ExportFolder} ({zip.Length / 1024.0 / 1024.0:0.0} MB).";
-    });
+        InfoMessage = null;
+        LastZipPath = null;
+        ZipBusy = true;
+        ZipDownloading = false;
+        ZipPercent = 0;
+        ZipStage = $"Making the PDFs of {month}…";
+        try
+        {
+            await RunAsync(async () =>
+            {
+                var progress = new Progress<(long Read, long? Total)>(p => ShowZipProgress(p.Read, p.Total));
+                var (zip, name) = await _session.Api.MonthPdfsAsync(month.First.Year, month.First.Month, ZipQuotations, ZipProforma, progress: progress);
+                Directory.CreateDirectory(ExportFolder);
+                var path = Path.Combine(ExportFolder, name);
+                await File.WriteAllBytesAsync(path, zip);
+                LastZipPath = path;
+                InfoMessage = $"{name} saved in {ExportFolder} ({zip.Length / 1024.0 / 1024.0:0.0} MB).";
+            });
+        }
+        finally
+        {
+            ZipBusy = false;
+            ZipStage = "";
+        }
+    }
 
-    /// <summary>Where the last ZIP was saved (tests).</summary>
-    public string? LastZipPath { get; private set; }
+    // ------------------------------------------------------------------ DL-1 (Round 50): progress while the ZIP is made
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ZipButtonText), nameof(ZipIdle))]
+    private bool _zipBusy;
+    /// <summary>"Making the PDFs of November 2026…", then "Downloading… 3.1 of 8.4 MB".</summary>
+    [ObservableProperty] private string _zipStage = "";
+    [ObservableProperty] private double _zipPercent;
+    /// <summary>The bar shows only while downloading with a known size.</summary>
+    [ObservableProperty] private bool _zipDownloading;
+    public string ZipButtonText => ZipBusy ? "Making ZIP…" : "Download ZIP";
+    public bool ZipIdle => !ZipBusy;
+
+    private void ShowZipProgress(long read, long? total)
+    {
+        if (!ZipBusy) return;
+        var mb = read / 1024.0 / 1024.0;
+        if (total is > 0 and var t)
+        {
+            ZipDownloading = true;
+            ZipPercent = Math.Min(100, read * 100.0 / t);
+            ZipStage = $"Downloading… {mb:0.0} of {t / 1024.0 / 1024.0:0.0} MB";
+        }
+        else ZipStage = $"Downloading… {mb:0.0} MB";
+    }
+
+    /// <summary>"Open folder" after the ZIP is saved.</summary>
+    [RelayCommand]
+    private void OpenZipFolder()
+    {
+        if (LastZipPath is { } path) _session.Documents.ShowInFolder(path);
+    }
+    public bool HasZip => LastZipPath is not null;
+
+    /// <summary>Where the last ZIP was saved (tests; "Open folder").</summary>
+    public string? LastZipPath
+    {
+        get => _lastZipPath;
+        private set { _lastZipPath = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasZip)); }
+    }
+    private string? _lastZipPath;
 
     /// <summary>
     /// Replaces the server's quotations with a backup (.tsq from Export everything, or a .db backup).

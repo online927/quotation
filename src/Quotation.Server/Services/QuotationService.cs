@@ -151,6 +151,7 @@ public sealed class QuotationService(
             q.WithoutGst = true; // a USD quotation is without GST
         }
         await ApplyAsync(q, request, isNew: true, ct);
+        await StampNamesAsync(q, user, isNew: true, ct);
         // Only administrators choose the date; for everyone else it is the day the quotation is made.
         if (!user.IsAdmin) q.Date = fy.Today();
         db.Quotations.Add(q);
@@ -203,6 +204,7 @@ public sealed class QuotationService(
         var wasFinal = q.Status is QuotationStatus.Approved or QuotationStatus.Generated;
         var date = q.Date;
         await ApplyAsync(q, request, isNew: false, ct);
+        await StampNamesAsync(q, user, isNew: false, ct);
         // Users keep the date the quotation was first saved with; administrators may change it.
         if (!user.IsAdmin) q.Date = date;
         if (q.Number is not null && q.FinancialYearStart is { } start && !new FinancialYear(start, settings.Quotation.FinancialYearStartMonth).Contains(q.Date))
@@ -728,8 +730,7 @@ public sealed class QuotationService(
         q.DeliveryNoteDate = r.DeliveryNoteDate;
         q.Remarks = Trim(r.Remarks, 2000);
         q.TermsAndConditions = Trim(r.TermsAndConditions, 4000);
-        q.PreparedBy = Trim(r.PreparedBy, 100);
-        q.VerifiedBy = Trim(r.VerifiedBy, 100);
+        // PV-1 (Round 50): Prepared by / Verified by are set by StampNamesAsync from who made and saved it, not from the PC.
         q.PackingForwardingPercent = r.PackingForwardingPercent is > 0 ? r.PackingForwardingPercent : null;
         q.PackingForwarding = r.PackingForwarding;
         q.SubtotalDiscountPercent = r.SubtotalDiscountPercent is > 0 ? Math.Min(r.SubtotalDiscountPercent.Value, 100m) : null;
@@ -1043,6 +1044,37 @@ public sealed class QuotationService(
     {
         foreach (var l in lines) l.Link = links.For(l.ProductId);
         return lines;
+    }
+
+    /// <summary>
+    /// PV-1 (Round 50): "Prepared by" is the display name of the user who made the quotation; "Verified by" the last OTHER
+    /// user who changed and saved it (the maker editing their own quotation leaves it as it is). What the PC sends is not used.
+    /// </summary>
+    private async Task StampNamesAsync(QuotationHeader q, UserContext user, bool isNew, CancellationToken ct)
+    {
+        var maker = OwnerOf(q) ?? (string.Equals(user.UserName, GmailUserName, StringComparison.OrdinalIgnoreCase) ? null : user.UserName);
+        q.PreparedBy = maker is null ? "" : Trim(await DisplayNameAsync(maker, ct), 100);
+        if (isNew) q.VerifiedBy = "";
+        else if (maker is not null && !string.Equals(maker, user.UserName, StringComparison.OrdinalIgnoreCase))
+            q.VerifiedBy = Trim(await DisplayNameAsync(user.UserName, ct), 100);
+        else if (maker is null) q.VerifiedBy = "";
+    }
+
+    private async Task<string> DisplayNameAsync(string userName, CancellationToken ct)
+    {
+        var name = await db.Users.AsNoTracking().Where(u => u.Username == userName).Select(u => u.DisplayName).FirstOrDefaultAsync(ct);
+        return string.IsNullOrWhiteSpace(name) ? userName : name.Trim();
+    }
+
+    /// <summary>PV-1: the names for an existing quotation (one-time upgrade): maker, and the last saver when someone else.</summary>
+    internal static (string Prepared, string Verified) NamesOf(QuotationHeader q, IReadOnlyDictionary<string, string> displayNames)
+    {
+        string Name(string user) => displayNames.TryGetValue(user.ToLowerInvariant(), out var d) && !string.IsNullOrWhiteSpace(d) ? d.Trim() : user;
+        var maker = OwnerOf(q);
+        if (maker is null) return ("", "");
+        var verified = q.UpdatedBy is { Length: > 0 } by && !string.Equals(by, maker, StringComparison.OrdinalIgnoreCase)
+                       && !string.Equals(by, GmailUserName, StringComparison.OrdinalIgnoreCase) ? Name(by) : "";
+        return (Name(maker), verified);
     }
 
     public QuotationDto ToDto(QuotationHeader q)

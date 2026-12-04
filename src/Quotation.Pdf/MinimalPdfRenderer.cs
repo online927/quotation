@@ -102,7 +102,7 @@ public sealed class MinimalPdfRenderer
                 }
                 var who = !string.IsNullOrWhiteSpace(doc.PreparedBy) ? doc.PreparedBy.Trim() : doc.Printed?.User;
                 Line(g, Left, FooterTop, RightEdge, FooterTop);
-                if (!string.IsNullOrWhiteSpace(who)) Text(g, Left, FooterTop + 5, "Prepared by " + who, 6.5, color: Label);
+                if (!string.IsNullOrWhiteSpace(who)) Text(g, Left, FooterTop + 5, "Prepared by " + who + ModernPdfRenderer.VerifiedPart(doc), 6.5, color: Label); // PV-1
                 var note = string.IsNullOrWhiteSpace(doc.Company.FooterText) ? "This is a Computer Generated Document" : doc.Company.FooterText.Trim();
                 Text(g, PageW / 2 - g.MeasureString(note, F(6.5)).Width / 2, FooterTop + 5, note, 6.5, color: Label);
                 Text(g, RightEdge, FooterTop + 5, pages.Count == 1 ? "1" : $"Page {p + 1} of {pages.Count}", 6.5, color: Label, right: true);

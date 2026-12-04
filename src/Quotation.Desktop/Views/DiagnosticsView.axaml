@@ -6,6 +6,18 @@
              x:Class="Quotation.Desktop.Views.DiagnosticsView"
              x:DataType="vm:DiagnosticsViewModel">
   <UserControl.Styles>
+    <!-- DL-1 (Round 50): the small spinning circle on "Making ZIP…" -->
+    <Style Selector="Arc.spin">
+      <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
+    <Style Selector="Arc.spin[IsVisible=True]">
+      <Style.Animations>
+        <Animation Duration="0:0:0.9" IterationCount="INFINITE">
+          <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
     <Style Selector="ToggleButton.pilltoggle">
       <Setter Property="CornerRadius" Value="999" />
       <Setter Property="Padding" Value="14,6" />
@@ -122,20 +134,36 @@
             <TextBlock Classes="h2" Text="PDFs of a month" />
             <StackPanel Orientation="Horizontal" Spacing="16">
               <TextBlock Text="Month" VerticalAlignment="Center" />
-              <ComboBox Name="ZipMonthBox" ItemsSource="{Binding Months}" SelectedItem="{Binding ZipMonth}" MinWidth="190" />
+              <ComboBox Name="ZipMonthBox" ItemsSource="{Binding Months}" SelectedItem="{Binding ZipMonth}" MinWidth="190" IsEnabled="{Binding ZipIdle}" />
               <!-- Round 39 (TB-1): two pill buttons — blue with ✓ goes in the ZIP -->
-              <ToggleButton Name="ZipQuotationsBox" Classes="pilltoggle" IsChecked="{Binding ZipQuotations}" VerticalAlignment="Center">
+              <ToggleButton Name="ZipQuotationsBox" Classes="pilltoggle" IsChecked="{Binding ZipQuotations}" IsEnabled="{Binding ZipIdle}" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="tick" Text="✓" /><TextBlock Text="Quotations" /></StackPanel>
               </ToggleButton>
-              <ToggleButton Name="ZipProformaBox" Classes="pilltoggle" IsChecked="{Binding ZipProforma}" VerticalAlignment="Center">
+              <ToggleButton Name="ZipProformaBox" Classes="pilltoggle" IsChecked="{Binding ZipProforma}" IsEnabled="{Binding ZipIdle}" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="tick" Text="✓" /><TextBlock Text="Proforma invoices" /></StackPanel>
               </ToggleButton>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Name="DownloadZipButton" Classes="primary" ctl:ButtonIcon.Kind="download" Content="Download ZIP" Command="{Binding DownloadMonthZipCommand}" />
+              <!-- DL-1 (Round 50): greyed with a spinning circle while the ZIP is made and downloaded -->
+              <Button Name="DownloadZipButton" Classes="primary" Command="{Binding DownloadMonthZipCommand}" IsEnabled="{Binding ZipIdle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <ctl:StrokeIcon Kind="download" Width="14" Height="14" Foreground="White" IsVisible="{Binding ZipIdle}" VerticalAlignment="Center" />
+                  <Arc Name="ZipSpinner" Classes="spin" IsVisible="{Binding ZipBusy}" Width="14" Height="14" StartAngle="0" SweepAngle="270"
+                       Stroke="White" StrokeThickness="2" StrokeLineCap="Round" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding ZipButtonText}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
               <Border Classes="info" VerticalAlignment="Center" ToolTip.Tip="The approved PDFs of that month in one ZIP file, saved in Documents (e.g. Quotations-2026-11.zip with 'TSQ2627-101 Sonepar India.pdf' …)."><Path Classes="infoicon" /></Border>
             </StackPanel>
-            <TextBlock Name="ZipInfoText" Foreground="{DynamicResource OkBrush}" Text="{Binding InfoMessage}" IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" />
+            <StackPanel Name="ZipProgressPanel" Spacing="6" IsVisible="{Binding ZipBusy}">
+              <TextBlock Name="ZipStageText" Text="{Binding ZipStage}" />
+              <ProgressBar Name="ZipProgressBar" Height="4" MinHeight="4" Minimum="0" Maximum="100" Value="{Binding ZipPercent}"
+                           IsVisible="{Binding ZipDownloading}" MaxWidth="420" HorizontalAlignment="Left" Width="420" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Name="ZipInfoText" Foreground="{DynamicResource OkBrush}" Text="{Binding InfoMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <Button Name="OpenZipFolderButton" Content="Open folder" Command="{Binding OpenZipFolderCommand}" IsVisible="{Binding HasZip}" />
+            </StackPanel>
           </StackPanel>
         </Border>
       </TabItem>

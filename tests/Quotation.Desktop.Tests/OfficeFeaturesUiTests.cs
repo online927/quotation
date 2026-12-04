@@ -96,7 +96,7 @@ public class OfficeFeaturesUiTests
         Assert.True(editor.IsFinal);                                  // approved with all checks
         var name = Assert.Single(ctx.Files.Saved);
         Assert.Equal($"{editor.Number} Sonepar India Private Limited.pdf", name);
-        Assert.Contains("Saved to", editor.InfoMessage);
+        Assert.Contains("approved · PDF copied", editor.InfoMessage); // Round 50 (AC-1): saved, then copied
 
         // With the seal: asks for the PIN in the window; a wrong PIN saves nothing.
         await UiHelpers.WaitUntil(() => editor.CanSeal);
@@ -115,6 +115,11 @@ public class OfficeFeaturesUiTests
         ctx.Shell.AnswerDialogCommand.Execute(true);
         await saving;
         Assert.Equal(2, ctx.Files.Saved.Count);
+        Assert.Contains("Sealed and saved", editor.InfoMessage);
+
+        // Round 50 (SS-2): the PIN is asked once while the quotation is open
+        await editor.SaveAsPdfCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(20));
+        Assert.Equal(3, ctx.Files.Saved.Count);
         Assert.Contains("Sealed and saved", editor.InfoMessage);
     }
 

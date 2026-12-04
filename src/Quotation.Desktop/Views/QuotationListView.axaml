@@ -9,6 +9,33 @@
     <KeyBinding Gesture="Ctrl+P" Command="{Binding PrintSelectedCommand}" />
   </UserControl.KeyBindings>
   <UserControl.Styles>
+    <!-- SM-2 (Round 50): the stamp button of the list header, like the quotation page's Seal (grey off, accent on) -->
+    <Style Selector="Button.liststamp">
+      <Setter Property="Width" Value="34" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="MinWidth" Value="34" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.liststamp /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.liststamp.sealon /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.liststamp Path">
+      <Setter Property="Height" Value="17" />
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.7" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.liststamp.sealon Path"><Setter Property="Stroke" Value="White" /></Style>
     <Style Selector="TextBlock.won"><Setter Property="Foreground" Value="{DynamicResource GreenBrush}" /></Style>
     <Style Selector="TextBlock.lost"><Setter Property="Foreground" Value="{DynamicResource BadBrush}" /></Style>
     <!-- Each line's text in the middle of the row, level with the buttons -->
@@ -60,6 +87,11 @@
             <Path Data="M20,11 A8,8 0 1 0 17.7,16.6 M20,4 L20,11 L13,11" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
             <TextBlock Text="Refresh" />
           </StackPanel>
+        </Button>
+        <!-- SM-2 (Round 50): Seal on = Print / Copy PDF / WhatsApp from this list give your sealed PDF (your own approved ones) -->
+        <Button Name="ListSealButton" Classes="liststamp" Classes.sealon="{Binding SealOn}" Command="{Binding ToggleSealCommand}"
+                IsVisible="{Binding CanSeal}" ToolTip.Tip="Seal (Alt+S)">
+          <Path Data="M9,3 H15 V8 C15,10 13,10 13,12 H19 V16 H5 V12 H11 C11,10 9,10 9,8 Z M5,19 H19" />
         </Button>
         <!-- N10: every row of this list (with the search and filters) as an Excel file -->
         <Button Name="ExportExcelButton" Classes="excel" Command="{Binding ExportExcelCommand}" ToolTip.Tip="Export to Excel">

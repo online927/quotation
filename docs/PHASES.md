@@ -1266,3 +1266,29 @@ Claude AI: if AI is used, check Settings → Claude AI still shows the model (ne
    bring it back for a few minutes).
 
 Server update needed: YES (numbers are given by the server). Tally is not touched. Phone: uninstall the old app first.
+
+### Round 50 (Windows and Mac)
+
+1. No Approve button on the quotation page (AB-3): the green Save approves first (all the usual checks), then saves
+   the PDF. Ctrl+Enter and the middle click do the same as Save.
+2. Approved quotation with no changes (DL-2): no green Save; a Download icon between Copy and WhatsApp saves the PDF.
+   Change anything and Save comes back.
+3. Copy PDF when approved (AC-1): right after approval the PDF is on the clipboard, ready for Ctrl+V. My Settings →
+   "Copy PDF when approved" (this PC, on at first).
+4. Seal (SM-1, SS-2): with the Seal button on, the PDF after approval, WhatsApp and Ctrl+P are all sealed; the seal PIN
+   is asked once while the quotation is open. The Seal button still starts off on every quotation.
+5. Seal button on Quotation History, Today's, Drafts and Proformas (SM-2): Print, Copy PDF and WhatsApp from the list
+   give your sealed PDF (only your own approved quotations). Alt+S works there too.
+6. Prepared by / Verified by (PV-1): Prepared by is the user who made the quotation, Verified by the last other user
+   who changed and saved it, in the Tally, Zoho and Minimal PDFs. Old quotations get these names once. The fixed
+   names in Settings are gone; the boxes on the quotation page only show the names.
+7. Folded customer line (CI-2): the person icon opens the customer's history card; the ⓘ shows only the customer's
+   details (address, GSTIN with Copy, state, contact, phone, e-mail).
+8. A quotation opened from a list keeps that list highlighted in the side menu (HL-1).
+9. No number next to Follow-ups in the side menu (FC-1).
+10. "In the list" line editing (IL-1): Enter goes to the next box (Qty → Rate → Disc. % → Description → Delivery); Enter
+    in the last box updates the line.
+11. PDFs of a month (DL-1): "Making ZIP…" with a spinning circle, "Making the PDFs of …", then "Downloading… x of y MB"
+    with a bar; "Open folder" when saved.
+
+Server update needed: YES (Prepared by / Verified by are set by the server). Tally is not touched.

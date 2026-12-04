@@ -141,6 +141,14 @@
         </StackPanel>
       </Border>
 
+      <!-- AC-1 (Round 50): the approved PDF goes on the clipboard right after approval (this PC, on by default) -->
+      <Border Classes="card" Name="CopyOnApproveCard">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="h2" Text="Copy PDF when approved" VerticalAlignment="Center" />
+          <ToggleSwitch Grid.Column="1" Name="CopyPdfOnApproveSwitch" IsChecked="{Binding CopyPdfOnApprove}" OnContent="" OffContent="" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
       <Border Classes="card" Name="ItemRowsCard">
         <StackPanel Spacing="8">
           <TextBlock Classes="h2" Text="Item rows (this PC)" />

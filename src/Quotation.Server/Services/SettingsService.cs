@@ -138,6 +138,7 @@ public sealed class SettingsService(IServiceScopeFactory scopes, ISecretProtecto
     public const string UpgradeSyncLastRateKey = "state:upgrade.sync3h.lastrate";
     public const string UpgradeRound40Key = "state:upgrade.r40.gst.pf";
     public const string UpgradeRound41Key = "state:upgrade.r41.zohoseal";
+    public const string UpgradeRound50Key = "state:upgrade.r50.names";
 
     internal sealed class UpgradeDone
     {
@@ -202,6 +203,26 @@ public sealed class SettingsService(IServiceScopeFactory scopes, ISecretProtecto
                 await SaveAsync(CompanyKey, company, "system", ct);
             }
             await SaveAsync(UpgradeRound41Key, new UpgradeDone { Done = true }, "system", ct);
+        }
+
+        // Round 50 (PV-1): "Prepared by" = the user who made the quotation, "Verified by" = another user who changed and
+        // saved it (the fixed names in Settings are no longer used). Old quotations get the real names once.
+        if (!Get<UpgradeDone>(UpgradeRound50Key).Done)
+        {
+            using (var scope = scopes.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<QuotationDbContext>();
+                var names = await db.Users.AsNoTracking().ToDictionaryAsync(u => u.Username.ToLowerInvariant(), u => u.DisplayName, ct);
+                var all = await db.Quotations.ToListAsync(ct);
+                foreach (var q in all)
+                {
+                    var (prepared, verified) = QuotationService.NamesOf(q, names);
+                    q.PreparedBy = prepared;
+                    q.VerifiedBy = verified;
+                }
+                await db.SaveChangesAsync(ct);
+            }
+            await SaveAsync(UpgradeRound50Key, new UpgradeDone { Done = true }, "system", ct);
         }
     }
 

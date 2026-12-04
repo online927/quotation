@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 49 (NS-1, numbers continue in a new financial year; shared-dictionary fix) shipped on "Do for mac and android too" as version 0.9.131 (run 131 = workflow_dispatch; commit 728a199; all tests passed on Linux and Windows; Windows, Mac and Android built — run 127 failed one test and run 129 was cancelled, do not use them). On the list: AC-1 (copy PDF when approved), DL-1 (month ZIP progress), CI-2 (person icon = history, ⓘ = customer details), SM-1 (Approve gives the sealed PDF when Seal is on; missing button = SL-3, kept), SM-2 (seal button on History / Today lists), PV-1 (Prepared by = creator, Verified by = other editor; server update), AB-3 (Approve button removed, Save does it), SS-2 (WhatsApp + Ctrl+P sealed, PIN once), HL-1 (side menu highlight for an opened quotation), DL-2 (no Save on approved, Download icon), FC-1 (no count on the Follow-ups menu entry), IL-1 (Enter moves to the next box when editing in the list). Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). After dispatching, pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 50 (AC-1, DL-1, CI-2, SM-1, SM-2, PV-1, AB-3, SS-2, HL-1, DL-2, FC-1, IL-1) shipped on "Do for mac too not for android" as version 0.9.135 (run 135 = workflow_dispatch, id 47329907350; commit cbf9f1f; all 804 tests passed on Linux and Windows; Windows and Mac built, no phone). SERVER UPDATE NEEDED (Prepared by / Verified by). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT
@@ -91,7 +91,7 @@ Where things usually are:
   4.3 Commit (title "Round <n>: <short summary>", body = one "- " line per change, then "Server update needed …" if
       so, then the system's attribution lines). Push: `git push -u origin claude/tallyprime-quotation-automation-agxx3n`
       (retry up to 4 times on network errors).
-  4.4 Start the builds with the GitHub MCP tool mcp__github__actions_run_trigger: method run_workflow, owner online927,
+  4.4 Start the builds (when the GitHub MCP tool is missing: gh api, see "Last updated") with mcp__github__actions_run_trigger: method run_workflow, owner online927,
       repo quotation, workflow_id ci.yml, ref = the branch, inputs {"mac": true, "android": true}. Find the new
       workflow_dispatch run (actions_list list_workflow_runs) → its id and run_number. Version = 0.9.<run_number>.
   4.5 Schedule a check with send_later (about 20 minutes). When it fires: if the run failed, read the failed job's log

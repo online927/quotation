@@ -772,10 +772,30 @@
                           </ctl:SearchPicker.ItemTemplate>
                         </ctl:SearchPicker>
                         <TextBox Name="InlineDescriptionBox" ctl:SpellCheck.IsEnabled="True" Text="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).EntryDescription}" Watermark="Description (Shift+Enter for next line)"
-                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="36" TabIndex="4" ctl:TitleCase.Enabled="True"
+                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="44" VerticalContentAlignment="Top" TabIndex="4" ctl:TitleCase.Enabled="True"
                                  MaxHeight="{x:Static vm:QuotationEditorViewModel.DescriptionMaxHeight}" ScrollViewer.VerticalScrollBarVisibility="Auto" />
                         <TextBox Name="InlineDeliveryBox" Text="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).EntryDueOn}" Watermark="Delivery (none)" Width="170" HorizontalAlignment="Left"
-                                 TabIndex="5" IsVisible="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).ShowDeliveryBox}" />
+                                 TabIndex="5" IsVisible="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).ShowDeliveryBox}">
+                          <!-- XP-1 (Round 51): the same ▾ list of delivery times as the Delivery box below -->
+                          <TextBox.InnerRightContent>
+                            <Button Name="InlineDeliveryPickButton" Classes="round" Width="24" Height="24" Margin="0,0,4,0" Focusable="False" ToolTip.Tip="Pick a delivery time">
+                              <Path Data="M6,9 L12,15 L18,9" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.8" Width="10" Stretch="Uniform"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+                              <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                  <ItemsControl ItemsSource="{x:Static vm:QuotationEditorViewModel.AllDeliveryChoices}" MinWidth="150">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate x:DataType="x:String">
+                                        <Button Classes="link" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding}"
+                                                Click="OnInlineDeliveryPicked" />
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                </Flyout>
+                              </Button.Flyout>
+                            </Button>
+                          </TextBox.InnerRightContent>
+                        </TextBox>
                       </StackPanel>
                       <NumericUpDown Grid.Column="5" Name="InlineQtyBox" Value="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).EntryQuantity}" Minimum="0" FormatString="0.###" TabIndex="1"
                                      VerticalAlignment="Top" ShowButtonSpinner="False" HorizontalContentAlignment="Right" />

@@ -79,12 +79,12 @@ public partial class QuotationEditorView : UserControl
             if (e.Container.GetVisualDescendants().OfType<SearchPicker>().FirstOrDefault(p => p.Name == "InlineProductBox") is { } inline)
             {
                 Wire(inline);
-                WireDelivery(e.Container);
+                WireInlineBoxes(e.Container);
             }
             else e.Container.Loaded += (_, _) =>
             {
                 if (e.Container.GetVisualDescendants().OfType<SearchPicker>().FirstOrDefault(p => p.Name == "InlineProductBox") is { } later) Wire(later);
-                WireDelivery(e.Container);
+                WireInlineBoxes(e.Container);
             };
         };
         LinesList.PointerReleased += (_, _) => EndDrag();
@@ -842,12 +842,39 @@ public partial class QuotationEditorView : UserControl
         PasteIntoColumn(vm, box, text, kind);
     }
 
-    /// <summary>Round 41 (PD-2): the Delivery box inside a row being changed in the list pastes a column too.</summary>
-    private void WireDelivery(Control row)
+    /// <summary>
+    /// Round 41 (PD-2) / XP-1 (Round 51): the boxes of a row being changed in the list paste an Excel column like the
+    /// boxes below: Qty, Rate (price column), Disc. %, Description (spread only from Excel) and Delivery, from that line down.
+    /// </summary>
+    private void WireInlineBoxes(Control row)
     {
-        if (row.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(b => b.Name == "InlineDeliveryBox") is not { } box || box.Tag is "pd2") return;
-        box.Tag = "pd2";
-        box.AddHandler(TextBox.PastingFromClipboardEvent, OnDeliveryPasting, RoutingStrategies.Bubble);
+        void Hook(string name, EventHandler<RoutedEventArgs> handler)
+        {
+            if (row.GetVisualDescendants().OfType<Control>().FirstOrDefault(b => b.Name == name) is not { } box || box.Tag is "xp1") return;
+            box.Tag = "xp1";
+            box.AddHandler(TextBox.PastingFromClipboardEvent, handler, RoutingStrategies.Bubble);
+        }
+        Hook("InlineQtyBox", OnQtyPasting);
+        Hook("InlineRateBox", OnRatePasting);
+        Hook("InlineDiscountBox", OnDiscountPasting);
+        Hook("InlineDescriptionBox", OnDescriptionPasting);
+        Hook("InlineDeliveryBox", OnDeliveryPasting);
+    }
+
+    /// <summary>XP-1: a delivery time picked from the ▾ list of a line changed in the list; the cursor stays in its box.</summary>
+    private void OnInlineDeliveryPicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Content: string choice } || Vm is not { } vm) return;
+        vm.PickDeliveryCommand.Execute(choice);
+        if (vm.EditingLine is not { } line) return;
+        var at = vm.Lines.IndexOf(line);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (LinesList.ContainerFromIndex(at)?.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(b => b.Name == "InlineDeliveryBox") is not { } box) return;
+            box.FindDescendantOfType<Button>()?.Flyout?.Hide();
+            box.Focus();
+            box.CaretIndex = box.Text?.Length ?? 0;
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>Round 41 (PD-2): Ctrl+V in Delivery: a column from Excel fills the lines down; anything else pastes as usual.</summary>

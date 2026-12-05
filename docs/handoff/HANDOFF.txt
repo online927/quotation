@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 50 (AC-1, DL-1, CI-2, SM-1, SM-2, PV-1, AB-3, SS-2, HL-1, DL-2, FC-1, IL-1) shipped on "Do for mac too not for android" as version 0.9.135 (run 135 = workflow_dispatch, id 47329907350; commit cbf9f1f; all 804 tests passed on Linux and Windows; Windows and Mac built, no phone). SERVER UPDATE NEEDED (Prepared by / Verified by). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 50 (AC-1, DL-1, CI-2, SM-1, SM-2, PV-1, AB-3, SS-2, HL-1, DL-2, FC-1, IL-1) shipped on "Do for mac too not for android" as version 0.9.135 (run 135 = workflow_dispatch, id 47329907350; commit cbf9f1f; all 804 tests passed on Linux and Windows; Windows and Mac built, no phone). SERVER UPDATE NEEDED (Prepared by / Verified by). On the list: XP-1 (list mode = all features of the box mode: Excel paste, delivery list, description height). Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT
@@ -146,6 +146,12 @@ Where things usually are:
 
 7. STATE AT THE END OF ROUND 34
 --------------------------------
+Round 51 notes (where things are):
+  * XP-1: QuotationEditorView.axaml.cs WireInlineBoxes (replaces WireDelivery; Tag "xp1") hooks OnQtyPasting /
+    OnRatePasting / OnDiscountPasting / OnDescriptionPasting / OnDeliveryPasting on the inline boxes; InlineDeliveryBox
+    has InlineDeliveryPickButton (flyout bound to the static QuotationEditorViewModel.AllDeliveryChoices — a pop-up in a
+    row cannot reach the page) → OnInlineDeliveryPicked; InlineDescriptionBox MinHeight 44. Test: Round51UiTests.
+
 Round 50 notes (where things are):
   * AB-3 / DL-2 / AC-1 / SM-1 / SS-2: QuotationEditorViewModel — no ApproveButton in the view (ApproveCommand stays for
     the Formater hand-over and tests); Ctrl+Enter KeyBinding and the middle click → SaveAsPdfCommand; ShowSaveButton =
@@ -554,6 +560,34 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
  TO BUILD ON THE NEXT "Do": (nothing yet)
+ (Below: the Round 51 item — BUILT in Round 51, "Do for mac too, no android". As built the opened line STAYS open and
+ its boxes show the pasted values (exactly like the boxes below), instead of closing.)
+ XP-1 (user after Round 50: "Excel pasting in the list mode didn't work"): FOUND: with My Settings "Editing a line: In
+   the list" (IE-1), the boxes of a line opened in the list have NO Excel paste: QuotationEditorView.axaml.cs hooks
+   PastingFromClipboardEvent only on the boxes below (QtyBox, RateBox, DiscountBox, DescriptionBox, DeliveryBox) and, in
+   the list, only InlineDeliveryBox (WireDelivery) and the item search — InlineQtyBox, InlineRateBox, InlineDiscountBox
+   and InlineDescriptionBox have none, so Ctrl+V pastes the whole Excel column as text into that one box. Fix: wire the
+   same paste to those four inline boxes (OnQtyPasting / OnRatePasting / OnDiscountPasting / OnDescriptionPasting, in
+   the ContainerPrepared hook next to WireDelivery): an Excel column fills the lines down starting AT THE OPENED LINE
+   (PasteColumn already starts at EditingLine), same toast with Undo ("N rates pasted into Rate — lines a to b"); the
+   opened line closes showing the pasted values (no half-typed value left in its box). One cell / text from WhatsApp
+   pastes into the box as today. Test: list mode, open line 1, Ctrl+V a 2-cell Excel column in Rate → lines 1–2 get the
+   rates. PC/Mac app only; no server update; Tally not touched.
+   + (user: "Make sure it has exact all features like the box mode"): compared the line opened in the list
+   (QuotationEditorView "inlineedit": InlineQtyBox, InlineRateBox, InlineDiscountBox, InlineDescriptionBox,
+   InlineDeliveryBox) with the boxes below (QtyBox, RateBox, DiscountBox, DescriptionBox, DeliveryBox). Already the same:
+   maths in number boxes (MathBox on every NumericUpDown), spell check + Title Case + right-click menu in Description,
+   Description grows up to 4 lines, cursor at the end of Description (DS-1), Enter walks the boxes (IL-1), Ctrl+End,
+   Home → Product, Esc cancels, gear step modes, Excel paste into Delivery (PD-2), keeping the cursor after Alt+Tab (FB-1).
+   MISSING in the list, to add with XP-1 so both modes match exactly:
+   1. Excel column paste in Qty, Rate, Disc. % and Description (above), incl. Rate's price-column paste with Undo and
+      Description's "Put all in this box" (DX-1: spread only when the clipboard is from Excel and has 2+ cells).
+   2. The Delivery pick list: the boxes below have a ▾ round button inside the Delivery box (DeliveryPickButton →
+      flyout DeliveryChoiceList: (none), Ex-stock, 1 week, 2–3 weeks, 4–6 weeks; OnDeliveryPicked); the inline Delivery
+      box has none → add the same ▾ and list to InlineDeliveryBox (a pick fills the box and keeps the cursor there).
+   3. Description box height: the inline one starts at 36 px (boxes below 44) → MinHeight 44, text from the top, like
+      the boxes below (both still grow to 4 lines).
+   (Kept different on purpose: no ▲▼ spinner buttons in the narrow list columns.)
  (Below: the Round 50 items — BUILT in Round 50, "Do for mac too not for android".)
  AC-1 (user after Round 49: "Copy pdf automatically when approved, option in my settings, default on"): right after a
    quotation / proforma is APPROVED on the quotation page (Approve button, Ctrl+Enter, middle click), the approved PDF is

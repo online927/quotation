@@ -1292,3 +1292,11 @@ Server update needed: YES (numbers are given by the server). Tally is not touche
     with a bar; "Open folder" when saved.
 
 Server update needed: YES (Prepared by / Verified by are set by the server). Tally is not touched.
+
+### Round 51 (Windows and Mac)
+
+1. "In the list" line editing now has everything the boxes below have (XP-1): an Excel column pasted into Qty, Rate,
+   Disc. % or Description of the opened line fills the lines down from that line (with Undo; one cell pastes as usual),
+   the ▾ list of delivery times in its Delivery box, and the same Description box height.
+
+No server update needed (PC and Mac app only). Tally is not touched.

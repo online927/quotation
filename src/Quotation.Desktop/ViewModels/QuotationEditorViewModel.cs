@@ -750,6 +750,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     public const string NoDelivery = "(none)";
     public static readonly string[] StandardDeliveryTimes = ["Ex-stock", "1 week", "2–3 weeks", "4–6 weeks"];
+    /// <summary>XP-1: the same list for the ▾ of a line changed in the list (a pop-up there cannot bind to the page).</summary>
+    public static IReadOnlyList<string> AllDeliveryChoices { get; } = [NoDelivery, .. StandardDeliveryTimes];
 
     [RelayCommand]
     private void PickDelivery(string? value) => EntryDueOn = value is null or NoDelivery ? "" : value;

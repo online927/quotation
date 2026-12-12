@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 51 (XP-1: a line changed in the list has every feature of the boxes below) shipped on "Do for mac too, no android" as version 0.9.138 (run 138 = workflow_dispatch, id 47484167941; commit 07c8e43; all 805 tests passed on Linux and Windows; Windows and Mac built, no phone). No server update for Round 51 (Round 50 = 0.9.135 needed one). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
+Last updated: Round 51 (XP-1: a line changed in the list has every feature of the boxes below) shipped on "Do for mac too, no android" as version 0.9.138 (run 138 = workflow_dispatch, id 47484167941; commit 07c8e43; all 805 tests passed on Linux and Windows; Windows and Mac built, no phone). No server update for Round 51 (Round 50 = 0.9.135 needed one). On the list: GL-1 (gear same discount / delivery lost on the open line), DW-1 (mouse wheel changes the delivery), CA-1 (address line in customer suggestions). Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2).
 
 
 1. THE PROJECT
@@ -146,6 +146,13 @@ Where things usually are:
 
 7. STATE AT THE END OF ROUND 34
 --------------------------------
+Round 52 notes (where things are):
+  * GL-1: QuotationEditorViewModel ApplyDiscountToAll / ApplyDeliveryToAll set EntryDiscount / EntryDueOn when a line is
+    open (Undo of delivery puts the open box back). DW-1: StepDelivery(step) over AllDeliveryChoices; view
+    OnDeliveryWheel (tunnel PointerWheelChanged on DeliveryBox and, in WireInlineBoxes, InlineDeliveryBox; only with
+    IsKeyboardFocusWithin). CA-1: Controls/CustomerHitText (converter Line / Of / FirstLine) in the CustomerBox template.
+    Tests: Round52UiTests.
+
 Round 51 notes (where things are):
   * XP-1: QuotationEditorView.axaml.cs WireInlineBoxes (replaces WireDelivery; Tag "xp1") hooks OnQtyPasting /
     OnRatePasting / OnDiscountPasting / OnDescriptionPasting / OnDeliveryPasting on the inline boxes; InlineDeliveryBox
@@ -560,6 +567,33 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
  TO BUILD ON THE NEXT "Do": (nothing yet)
+ (Below: the Round 52 items — BUILT in Round 52, "Do for mac and android too".)
+ GL-1 (user after Round 51: "Is the gear icon options working in the list mode" → checked with a headless test, list
+   mode, 3 lines): WORK: Raise all rates by (open line keeps the raised rate, AfterPricesChanged syncs it), the step
+   modes (Next line / a column: after Update the next line opens in the list with the cursor in the chosen box),
+   Discount on subtotal (no line involved). BUG (both modes, any line open for change — in the list or in the boxes
+   below): "Same discount on all lines" (ApplyDiscountToAll) and "Same delivery on all lines" (ApplyDeliveryToAll) change
+   every line but NOT the open line's boxes (EntryDiscount / EntryDueOn stay old), so Update / Enter writes the OLD value
+   back: test: line 1 open, same discount 10 → line 1 = 10, entry empty; after Update line 1 = 0, line 2 = 10; same
+   delivery "1 week" → after Update line 1 empty. Fix: both commands sync the open line's boxes like AfterPricesChanged
+   (EntryDiscount = new % or empty for 0; EntryDueOn = new delivery), and their Undo puts the open line's boxes back too.
+   Test both modes. PC/Mac app only; no server update; Tally not touched.
+ CA-1 (user after Round 51: "view 1st line of address in suggestions when a customer name is searched, preview" →
+   previews/idea-CA1-customer-address.png (A / B) → "B but state gst address, preview" → previews/idea-CA1-option-B.png →
+   "Add to list"): the Customer box suggestions on the quotation page (QuotationEditorView CustomerBox ItemTemplate):
+   under the bold name, the ONE grey line becomes "State  GSTIN  ·  1st address line" (e.g. "Maharashtra
+   27AAACS1234F1ZS · Plot No. 12, MIDC Industrial Area"): first line of CustomerSummaryDto.Address (split on new lines,
+   trimmed); "·" and the address only when there is an address; a long line ends with "…" (TextTrimming); the ☆ star
+   and the starred headings stay. The address already comes with the search results → no server update. (Formater /
+   other customer pickers unchanged unless asked.) PC/Mac app only; Tally not touched.
+ DW-1 (user after Round 51: "Scroll to change option in delivery box in both mode"): the mouse wheel over the Delivery
+   box changes its value through the delivery list — (none) → Ex-stock → 1 week → 2–3 weeks → 4–6 weeks (wheel down =
+   next, wheel up = previous; stops at the ends, no wrap). Both modes: the boxes below (DeliveryBox) and a line changed
+   in the list (InlineDeliveryBox). Only while the cursor is IN that Delivery box (it has the keyboard); otherwise the
+   wheel scrolls the page as today, so scrolling past the box never changes a delivery by accident. A typed value not
+   in the list: the wheel starts from (none) / Ex-stock. Same as picking from the ▾ list (PickDeliveryCommand; "(none)"
+   = empty); the cursor stays in the box. Text selected / typing unaffected. PC/Mac app only; no server update; Tally
+   not touched.
  (Below: the Round 51 item — BUILT in Round 51, "Do for mac too, no android". As built the opened line STAYS open and
  its boxes show the pasted values (exactly like the boxes below), instead of closing.)
  XP-1 (user after Round 50: "Excel pasting in the list mode didn't work"): FOUND: with My Settings "Editing a line: In

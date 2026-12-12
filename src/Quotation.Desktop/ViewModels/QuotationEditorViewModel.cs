@@ -756,6 +756,19 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [RelayCommand]
     private void PickDelivery(string? value) => EntryDueOn = value is null or NoDelivery ? "" : value;
 
+    /// <summary>
+    /// DW-1 (Round 52): the mouse wheel in a Delivery box: the next (down) or previous (up) delivery time of the list,
+    /// stopping at the ends. A typed value not in the list starts from "(none)".
+    /// </summary>
+    public void StepDelivery(int step)
+    {
+        var current = string.IsNullOrWhiteSpace(EntryDueOn) ? NoDelivery : EntryDueOn.Trim();
+        var at = Array.FindIndex(AllDeliveryChoices.ToArray(), c => string.Equals(c, current, StringComparison.OrdinalIgnoreCase));
+        if (at < 0) at = 0;
+        var next = Math.Clamp(at + step, 0, AllDeliveryChoices.Count - 1);
+        PickDelivery(AllDeliveryChoices[next]);
+    }
+
 
     // ---------------------------------------------------------------- gear next to Items: line by line / column by column
 
@@ -973,6 +986,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             return;
         }
         foreach (var line in Lines) line.DiscountPercent = percent;
+        // GL-1 (Round 52): a line open for change shows the new discount too (else Update would put the old one back).
+        if (EditingLine is not null) EntryDiscount = percent == 0 ? null : percent;
         RecalculateTotals();
         IsDirty = true;
         _navigator.Toast(percent == 0
@@ -995,11 +1010,16 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         AllLinesDeliveryText = delivery;
         var old = Lines.Select(l => (Line: l, DueOn: l.DueOn)).ToList();
         foreach (var line in Lines) line.DueOn = delivery;
+        // GL-1 (Round 52): a line open for change shows the new delivery too (else Update would put the old one back).
+        var openWas = EditingLine is not null ? EntryDueOn : null;
+        if (EditingLine is not null) EntryDueOn = delivery;
         MarkDirty();
         var lines = Lines.Count == 1 ? "the line" : $"all {Lines.Count} lines";
         _navigator.Toast(delivery.Length == 0 ? $"Delivery cleared on {lines}." : $"Delivery \"{delivery}\" put on {lines}.", "Undo", () =>
         {
             foreach (var (line, was) in old) line.DueOn = was;
+            if (EditingLine is { } open && old.FirstOrDefault(o => o.Line == open) is { Line: not null } back) EntryDueOn = back.DueOn;
+            else if (openWas is not null && EditingLine is not null) EntryDueOn = openWas;
             MarkDirty();
         }, 12);
     }

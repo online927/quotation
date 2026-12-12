@@ -1300,3 +1300,14 @@ Server update needed: YES (Prepared by / Verified by are set by the server). Tal
    the ▾ list of delivery times in its Delivery box, and the same Description box height.
 
 No server update needed (PC and Mac app only). Tally is not touched.
+
+### Round 52 (Windows, Mac and phone)
+
+1. Gear "Same discount on all lines" and "Same delivery on all lines" also go into the line that is open for change, so
+   Update no longer puts the old value back (both editing modes) (GL-1).
+2. Mouse wheel in a Delivery box (below, or in a line changed in the list) goes through (none) → Ex-stock → 1 week →
+   2–3 weeks → 4–6 weeks, only while the cursor is in that box (DW-1).
+3. Customer suggestions: the grey line under the name shows "State  GSTIN  ·  1st address line" (CA-1).
+
+No server update needed (PC and Mac app; the phone app is rebuilt as asked, nothing changed in it). Tally is not
+touched. Phone: uninstall the old app first.

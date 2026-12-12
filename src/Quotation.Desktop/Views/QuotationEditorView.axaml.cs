@@ -69,6 +69,7 @@ public partial class QuotationEditorView : UserControl
         DiscountBox.AddHandler(TextBox.PastingFromClipboardEvent, OnDiscountPasting, RoutingStrategies.Bubble);
         DescriptionBox.AddHandler(TextBox.PastingFromClipboardEvent, OnDescriptionPasting, RoutingStrategies.Bubble);
         DeliveryBox.AddHandler(TextBox.PastingFromClipboardEvent, OnDeliveryPasting, RoutingStrategies.Bubble);
+        DeliveryBox.AddHandler(PointerWheelChangedEvent, OnDeliveryWheel, RoutingStrategies.Tunnel); // DW-1
         LinesList.PointerMoved += OnLinesPointerMoved;
         LinesList.AddHandler(PointerPressedEvent, OnLineRightClick, RoutingStrategies.Tunnel); // RM-1 (2)
         FoldedCustomerName.AddHandler(PointerPressedEvent, OnCustomerRightClick, RoutingStrategies.Tunnel); // RM-2 (C)
@@ -859,6 +860,25 @@ public partial class QuotationEditorView : UserControl
         Hook("InlineDiscountBox", OnDiscountPasting);
         Hook("InlineDescriptionBox", OnDescriptionPasting);
         Hook("InlineDeliveryBox", OnDeliveryPasting);
+        if (row.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(b => b.Name == "InlineDeliveryBox") is { } delivery && !_wheelHooked.Contains(delivery))
+        {
+            _wheelHooked.Add(delivery);
+            delivery.AddHandler(PointerWheelChangedEvent, OnDeliveryWheel, RoutingStrategies.Tunnel); // DW-1
+        }
+    }
+
+    private readonly HashSet<TextBox> _wheelHooked = [];
+
+    /// <summary>
+    /// DW-1 (Round 52): the mouse wheel in a Delivery box (below, or in a line changed in the list) goes through the
+    /// delivery times — only while the cursor is in that box; otherwise the wheel scrolls the page as usual.
+    /// </summary>
+    private void OnDeliveryWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (sender is not TextBox { IsKeyboardFocusWithin: true } box || Vm is not { CanEditContent: true } vm || e.Delta.Y == 0) return;
+        e.Handled = true;
+        vm.StepDelivery(e.Delta.Y < 0 ? 1 : -1);
+        box.CaretIndex = box.Text?.Length ?? 0;
     }
 
     /// <summary>XP-1: a delivery time picked from the ▾ list of a line changed in the list; the cursor stays in its box.</summary>

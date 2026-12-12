@@ -388,11 +388,9 @@
                       <Grid ColumnDefinitions="*,Auto">
                         <StackPanel>
                           <TextBlock Text="{Binding Customer.Name}" FontWeight="SemiBold" />
-                          <TextBlock FontSize="{DynamicResource FontSmall}" Foreground="{DynamicResource MutedBrush}">
-                            <Run Text="{Binding Customer.StateName, Mode=OneWay}" />
-                            <Run Text="  " />
-                            <Run Text="{Binding Customer.Gstin, Mode=OneWay}" />
-                          </TextBlock>
+                          <!-- CA-1 (Round 52): "State  GSTIN  ·  1st address line" on one grey line -->
+                          <TextBlock FontSize="{DynamicResource FontSmall}" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                     Text="{Binding Converter={x:Static ctl:CustomerHitText.Line}}" />
                         </StackPanel>
                         <Border Grid.Column="1" Classes="star" Classes.on="{Binding IsStarred}" ToolTip.Tip="Star: comes first when you search">
                           <Path Classes="staricon" />

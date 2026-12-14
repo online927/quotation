@@ -51,6 +51,7 @@ public partial class QuotationEditorView : UserControl
                 if (e.PropertyName == nameof(QuotationEditorViewModel.EditingLine) && vm.InListEditing)
                 {
                     // Round 39 (IE-1): in the list itself: the cursor in the line's Qty (or the gear's first column).
+                    if (vm.StepColumns.FirstOrDefault() == "Name" && vm.EditingLine is { } naming) naming.IsChangingItem = true; // GS-3
                     FocusInline(InlineName(vm.StepColumns.FirstOrDefault()) ?? "InlineQtyBox");
                     return;
                 }
@@ -110,7 +111,9 @@ public partial class QuotationEditorView : UserControl
         {
             if (e.Item is not ProductSearchHitDto hit || Vm is not { } vm) return;
             vm.ChangeEditingItem(hit.Product);
-            FocusInline("InlineQtyBox");
+            // GS-3 (Round 53): with the gear's "Item name" on, the next chosen box (or, as the last one, the next line).
+            if (vm.StepColumns.Contains("Name")) StepAfterInline(vm, "Name");
+            else FocusInline("InlineQtyBox");
         };
     }
 
@@ -122,6 +125,17 @@ public partial class QuotationEditorView : UserControl
         if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard || row.Value.Length == 0) return;
         await clipboard.SetTextAsync(row.Value);
         vm.ShowNotice($"{row.Label} copied.");
+    }
+
+    /// <summary>GS-3: after a chosen gear column of a line changed in the list: the next chosen box, or the next line.</summary>
+    private void StepAfterInline(QuotationEditorViewModel vm, string column)
+    {
+        if (vm.NextStepColumn(column) is { } next)
+        {
+            if (next == "Name" && vm.EditingLine is { } line) line.IsChangingItem = true;
+            FocusInline(InlineName(next) ?? "InlineQtyBox");
+        }
+        else vm.SaveLineCommand.Execute(null);
     }
 
     /// <summary>IL-1: the order Enter walks through the boxes of a line changed in the list.</summary>
@@ -350,6 +364,20 @@ public partial class QuotationEditorView : UserControl
             && source.GetSelfAndVisualAncestors().OfType<Grid>().Any(g => g.Classes.Contains("inlineedit")) && Vm is { InListEditing: true } inlineVm)
         {
             var inPicker = source.FindAncestorOfType<SearchPicker>(includeSelf: true);
+            // GS-3 (Round 53): the gear's chosen columns: Enter in a chosen box goes to the next chosen box of the line, after
+            // the last one it updates the line (the next line opens in the first chosen box), as in the boxes below.
+            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && inlineVm.StepColumns.Count > 0)
+            {
+                var names = source.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.Name).Where(n => n is not null).ToHashSet();
+                if (inlineVm.StepColumns.FirstOrDefault(k => InlineName(k) is { } n && names.Contains(n)) is { } gearColumn
+                    && (inPicker is null || (!inPicker.IsDropDownOpen && gearColumn == "Name")))
+                {
+                    if (gearColumn == "Name" && inlineVm.EditingLine is { } kept) kept.IsChangingItem = false; // Enter keeps the item
+                    StepAfterInline(inlineVm, gearColumn);
+                    e.Handled = true;
+                    return;
+                }
+            }
             if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && inPicker is null)
             {
                 // IL-1 (Round 50): Enter goes to the next box like the boxes below (Qty → Rate → Disc. % → Description →

@@ -748,11 +748,25 @@
                     <Grid Classes="inlineedit" ColumnDefinitions="50,*,Auto,Auto,0,84,112,Auto,78,130,Auto" IsVisible="{Binding IsInline}"
                           KeyboardNavigation.TabNavigation="Local">
                       <TextBlock Classes="td" Text="{Binding LineNo}" Margin="20,0,0,0" VerticalAlignment="Top" />
+                      <!-- LM-1 (Round 53): HSN / GST as on the other lines (hidden by the gear before the date), so the boxes stay under their headings -->
+                      <TextBlock Name="InlineHsnText" Classes="td" Grid.Column="2" Text="{Binding Hsn}" Width="80" VerticalAlignment="Top"
+                                 IsVisible="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).ShowHsn}" />
+                      <TextBlock Name="InlineGstText" Classes="td" Grid.Column="3" Text="{Binding GstText}" Width="50" VerticalAlignment="Top"
+                                 IsVisible="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).ShowGst}" />
                       <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
-                        <Button Name="InlineNameButton" Classes="link" Padding="0" HorizontalAlignment="Left" IsVisible="{Binding !IsChangingItem}"
-                                Command="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).StartChangeItemCommand}" ToolTip.Tip="Change the item (Shift+Tab from Qty)" Focusable="False">
-                          <TextBlock Text="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).ProductSearchText}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        </Button>
+                        <!-- LM-1 (Round 53): the item's picture and 🔗 link stay on a line opened in the list -->
+                        <DockPanel IsVisible="{Binding !IsChangingItem}">
+                          <ctl:ProductThumb DockPanel.Dock="Left" ProductId="{Binding ProductId}" Size="36" Margin="0,0,10,0" VerticalAlignment="Top" />
+                          <Button Name="InlineLinkButton" DockPanel.Dock="Right" Classes="linkicon" Click="OnOpenProductLink" IsVisible="{Binding HasLink}"
+                                  Margin="6,2,0,0" VerticalAlignment="Top">
+                            <Path Data="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+                                  Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeLineCap="Round" Width="12" Height="12" Stretch="Uniform" />
+                          </Button>
+                          <Button Name="InlineNameButton" Classes="link" Padding="0" HorizontalAlignment="Left"
+                                  Command="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).StartChangeItemCommand}" ToolTip.Tip="Change the item (Shift+Tab from Qty)" Focusable="False">
+                            <TextBlock Text="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).ProductSearchText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          </Button>
+                        </DockPanel>
                         <ctl:SearchPicker Name="InlineProductBox" IsVisible="{Binding IsChangingItem}" Search="{Binding $parent[UserControl].((vm:QuotationEditorViewModel)DataContext).ProductPopulator}"
                                           Watermark="Type another item…" SearchDelay="0:0:0.1" MaxDropDownHeight="360" MinDropDownWidth="520"
                                           NoMatchText="No matching product in Tally">

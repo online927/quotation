@@ -1311,3 +1311,16 @@ No server update needed (PC and Mac app only). Tally is not touched.
 
 No server update needed (PC and Mac app; the phone app is rebuilt as asked, nothing changed in it). Tally is not
 touched. Phone: uninstall the old app first.
+
+### Round 53 (Windows, Mac and phone)
+
+1. Gear switches next to Items work in "In the list" mode again (GS-3): with Quantity, Rate, Discount, Description or
+   Item name on (one or several), Enter goes through the chosen boxes, then opens the next line. Every gear option was
+   checked in both modes.
+2. With the gear on, Enter / Update on the LAST line goes to the Product box for a new item (GS-4), instead of leaving
+   nothing open.
+3. A line changed "In the list" now does everything the boxes below do (LM-1): checked one by one; added the HSN and GST
+   columns (so its boxes stay under their headings) and the item's picture and 🔗 link.
+
+No server update needed (PC and Mac app; the phone app is rebuilt as asked, nothing changed in it). Tally is not
+touched. Phone: uninstall the old app first.

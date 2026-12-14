@@ -1217,6 +1217,13 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             FocusEntry?.Invoke(FirstStepBox ?? "Quantity");
             return;
         }
+        if (editing is not null && StepModeOn)
+        {
+            // GS-4 (Round 53): with the gear on, after the last line the cursor goes to the Product box for a new item.
+            SelectedLine = null;
+            FocusEntry?.Invoke("Product");
+            return;
+        }
         if (editing is not null && index >= 0 && index < Lines.Count)
         {
             // Round 40 (ED-1): a changed line keeps the page where it is: the line stays highlighted (↓ / ↑ go on from it),

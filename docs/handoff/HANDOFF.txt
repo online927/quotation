@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 53 (GS-3 gear in list mode, GS-4 Product box after the last line, LM-1 list mode = boxes below) shipped on "Do for mac and Android too" as version 0.9.143 (run 143 = workflow_dispatch, id 49239267322; commit dbdbeb5; all 834 tests passed on Linux and Windows; Windows, Mac and Android built). No server update for Rounds 51–53 (Round 50 = 0.9.135 needed one). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1).
+Last updated: Round 54 (PW-1 P&F wheel, DA-1 datasheet card, ST-2 no Save hover, GM-1 gears moved, CL-1 credit line on F1, SR-1 red server ring, GD-1 A Help in My Settings + C "?" page tips, TN-2 Maroon, IC-1 centred icons, SP-1 no Spacing) shipped on "Do for mac too" as version 0.9.147 (run 147 = workflow_dispatch, id 50487407246; commit 34d89b7; all 843 tests passed on Linux; Windows and Mac built, no phone build). No server update for Rounds 51–54 (Round 50 = 0.9.135 needed one). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). TN-2 also renames the theme in the phone app; it shows there with the next phone build.
 
 
 1. THE PROJECT
@@ -146,6 +146,20 @@ Where things usually are:
 
 7. STATE AT THE END OF ROUND 34
 --------------------------------
+Round 54 notes (where things are):
+  * PW-1: QuotationEditorViewModel.StepPacking(step); view OnPackingWheel (tunnel PointerWheelChanged on PackingBox, only
+    with IsKeyboardFocusWithin and CanEditContent). DA-1: ProductsView DatasheetName (NoWrap, ellipsis) + DatasheetButtons.
+  * GM-1: ViewGearButton + ViewMenu (Hide GST/HSN/per, links, catalogues, Discount on subtotal = SubtotalDiscountBox) now
+    in ShellView top bar, DataContext EditorPage, IsVisible ShowPageGear (ShellViewModel). StepGearButton before DatePill.
+  * CL-1: ShellView CreditLineText on the F1 card. SR-1: StatusChip Classes.noserver + ModernStyles red ring.
+  * GD-1: Services/HelpContent.cs (topics, page tips by page key), Controls/HelpText.cs (**bold** and [Ctrl+S] key caps).
+    MySettingsViewModel Help members (HelpFolded, HelpOpen, HelpSearch, SelectedTopic, ShowTopic, OpenTopic, CloseHelp);
+    MySettingsView SettingsLayout (cards + HelpCard; narrow < 1000 px puts Help above), HelpView. ShellView PageTipsButton
+    + PageTipsCard (ShowPageTips, CurrentTips, OpenHelpCommand); Esc closes tips / Help (ShellView.OnPreviewKeyDown).
+  * IC-1: Round54IconCentreTests measures shape icons in icon-only buttons on every page (Frost + Midnight, 0.5 px).
+  * TN-2: ThemeNames "Maroon". SP-1: AppSession always applies AppDisplay.Comfortable; no Spacing row in My Settings.
+    Tests: Round54UiTests, Round54IconCentreTests.
+
 Round 53 notes (where things are):
   * GS-3: QuotationEditorView.axaml.cs inline Enter branch first checks vm.StepColumns (gearColumn → StepAfterInline:
     NextStepColumn → FocusInline(InlineName) or SaveLine); Enter in InlineProductBox with the list closed keeps the item;
@@ -312,7 +326,7 @@ Round 33 delivered the whole list (#97–#111), on PC, Mac and phone where it ap
     src/Quotation.Mobile.Android/*.cs against ~/.dotnet/packs/Microsoft.Android.Ref.36/*/ref/net10.0/*.dll and the
     compile dlls listed in src/Quotation.Mobile.Android/obj/project.assets.json (the SDK download is blocked here).
 
-Theme list now (visible names): Frost [start theme], Grass Green, Hatims Maroon, Parchment, Forest & Gold,
+Theme list now (visible names): Frost [start theme], Grass Green, Maroon, Parchment, Forest & Gold,
 Hero Light, Ocean, Midnight Stars, Tally. (+ Eid / Diwali festival looks, by themselves on the festival days.)
 
 DISCARDED by the user (never propose again unless asked): Taj Mahal theme; Maroon Mahal theme; discount by brand;
@@ -574,7 +588,8 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      list, suggested products, quotation lines, Products card, PDF). A quotation with no pictured items prints exactly
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
- TO BUILD ON THE NEXT "Do":
+ TO BUILD ON THE NEXT "Do": (nothing yet)
+ (Below: the Round 54 items — BUILT in Round 54, "Do for mac too".)
  PW-1 (user after Round 53: "Scroll with mouse on pnf box increase value in multiple of 10"): the mouse wheel over the
    P&F box (QuotationEditorView PackingBox, NumericUpDown → PackingForwarding) changes it in steps of ₹10: wheel up =
    +10, wheel down = −10, landing on multiples of 10 (125 → up 130 / down 120; empty = 0 → 10), never below 0 (down at

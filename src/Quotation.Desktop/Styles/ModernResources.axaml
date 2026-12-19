@@ -64,8 +64,8 @@
             <Grid ColumnDefinitions="Auto,*,Auto">
               <RepeatButton Name="PART_DecreaseButton" Classes="spin" IsVisible="{TemplateBinding ShowButtonSpinner}"
                             IsTabStop="False" ToolTip.Tip="Less">
-                <Path Data="M5,12 L19,12" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" StrokeLineCap="Round"
-                      Width="10" Height="2" Stretch="Fill" />
+                <Path Data="M0,1 L10,1" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" StrokeLineCap="Round"
+                      Width="10" Height="2" Stretch="None" />
               </RepeatButton>
               <ContentPresenter Grid.Column="1" Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                                 ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"

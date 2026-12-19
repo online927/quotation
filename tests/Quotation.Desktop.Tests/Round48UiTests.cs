@@ -46,7 +46,7 @@ public class Round48UiTests
         Assert.Contains(ctx.Window.GetVisualDescendants().OfType<Border>(), b => b.Name == "NavCount" && b.Classes.Contains("navcount"));
 
         // UX-1 (10): the discount box is wide enough for its hint
-        Assert.Equal(150, view.FindControl<TextBox>("SubtotalDiscountBox")!.FindAncestorOfType<Grid>()!.ColumnDefinitions[0].Width.Value);
+        Assert.Equal(150, ctx.Window.FindDescendantOfType<ShellView>()!.FindControl<TextBox>("SubtotalDiscountBox")!.FindAncestorOfType<Grid>()!.ColumnDefinitions[0].Width.Value);
 
         // RM-3: icons and key caps in the line menu
         var menu = view.BuildLineMenu(editor, editor.Lines[0]);

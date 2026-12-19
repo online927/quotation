@@ -241,6 +241,18 @@ public partial class ShellView : UserControl
             }
             return;
         }
+        if (e.Key == Key.Escape && Vm is { ShowPageTips: true } tips)
+        {
+            tips.ShowPageTips = false; // GD-1 C: Esc closes the page tips
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && Vm?.CurrentPage is MySettingsViewModel { HelpOpen: true } mine)
+        {
+            mine.CloseHelp(); // GD-1 A: Esc goes from Help back to My Settings
+            e.Handled = true;
+            return;
+        }
         if (Vm is { XoGame: not null } playing)
         {
             // While the game is open, Esc closes it; other keys do not reach the page behind.

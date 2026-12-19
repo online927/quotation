@@ -71,6 +71,7 @@ public partial class QuotationEditorView : UserControl
         DescriptionBox.AddHandler(TextBox.PastingFromClipboardEvent, OnDescriptionPasting, RoutingStrategies.Bubble);
         DeliveryBox.AddHandler(TextBox.PastingFromClipboardEvent, OnDeliveryPasting, RoutingStrategies.Bubble);
         DeliveryBox.AddHandler(PointerWheelChangedEvent, OnDeliveryWheel, RoutingStrategies.Tunnel); // DW-1
+        PackingBox.AddHandler(PointerWheelChangedEvent, OnPackingWheel, RoutingStrategies.Tunnel); // PW-1
         LinesList.PointerMoved += OnLinesPointerMoved;
         LinesList.AddHandler(PointerPressedEvent, OnLineRightClick, RoutingStrategies.Tunnel); // RM-1 (2)
         FoldedCustomerName.AddHandler(PointerPressedEvent, OnCustomerRightClick, RoutingStrategies.Tunnel); // RM-2 (C)
@@ -907,6 +908,16 @@ public partial class QuotationEditorView : UserControl
         e.Handled = true;
         vm.StepDelivery(e.Delta.Y < 0 ? 1 : -1);
         box.CaretIndex = box.Text?.Length ?? 0;
+    }
+
+    /// <summary>PW-1 (Round 54): the mouse wheel in the P&amp;F box changes it by ₹10 (round tens), only while the cursor is in it.</summary>
+    private void OnPackingWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (sender is not NumericUpDown { IsKeyboardFocusWithin: true } box || Vm is not { CanEditContent: true } vm || e.Delta.Y == 0) return;
+        e.Handled = true;
+        vm.StepPacking(e.Delta.Y > 0 ? 1 : -1);
+        if (box.GetVisualDescendants().OfType<TextBox>().FirstOrDefault() is { } input)
+            Dispatcher.UIThread.Post(() => input.CaretIndex = input.Text?.Length ?? 0, DispatcherPriority.Background);
     }
 
     /// <summary>XP-1: a delivery time picked from the ▾ list of a line changed in the list; the cursor stays in its box.</summary>

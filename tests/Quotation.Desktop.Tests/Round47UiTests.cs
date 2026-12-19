@@ -1,3 +1,5 @@
+using Avalonia.VisualTree;
+using Quotation.Desktop.Views;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -14,7 +16,7 @@ public class Round47UiTests
     {
         using var ctx = await Round46UiTests.SetupAsync();
         var (editor, view) = await Round46UiTests.NewWithLineAsync(ctx);
-        Assert.NotNull(view.FindControl<TextBox>("SubtotalDiscountBox"));
+        Assert.NotNull(ctx.Window.FindDescendantOfType<ShellView>()!.FindControl<TextBox>("SubtotalDiscountBox")); // GM-1: in the top-bar gear
         Assert.False(view.FindControl<Grid>("SubtotalDiscountRow")!.IsVisible);
         var subtotal = editor.Totals!.Subtotal;
 

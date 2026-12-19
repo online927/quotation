@@ -46,7 +46,7 @@ public class Round39UiTests
         var (editor, view) = await Round33UiTests.NewQuotationAsync(ctx);
         Assert.True(editor.HideGst && editor.HideHsn && editor.HidePer);
         Assert.False(editor.ShowPer);
-        Assert.NotNull(view.FindControl<Button>("ViewGearButton"));
+        Assert.NotNull(ctx.Window.GetVisualDescendants().OfType<Button>().SingleOrDefault(b => b.Name == "ViewGearButton" && b.IsEffectivelyVisible)); // GM-1: now on the top bar
         editor.HidePer = false;
         Assert.False(ctx.Session.Config.HidePer);
         Assert.True(editor.ShowPer);

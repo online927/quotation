@@ -29,9 +29,6 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
     /// <summary>0 Normal, 1 Large.</summary>
     [ObservableProperty] private int _textSizeIndex;
     public IReadOnlyList<string> TextSizeChoices { get; } = ["Normal", "Large"];
-    /// <summary>0 Comfortable, 1 Compact.</summary>
-    [ObservableProperty] private int _spacingIndex;
-    public IReadOnlyList<string> SpacingChoices { get; } = ["Comfortable", "Compact"];
     [ObservableProperty] private bool _reduceMotion;
 
     /// <summary>0 = "TSQ2627-5 Customer.pdf", 1 = "Customer TSQ2627-5.pdf" (saved with the login).</summary>
@@ -47,7 +44,94 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
     public IReadOnlyList<string> PdfLayoutChoices { get; } = Core.Domain.PdfLayouts.All;
     private static readonly string[] Themes = ThemeNames.All.Select(t => t.Theme).ToArray();
 
-    public string Title => "My Settings";
+    public string Title => HelpOpen ? "My Settings › Help" : "My Settings";
+
+    // ---------------------------------------------------------------- GD-1 A (Round 54): Help inside My Settings
+
+    /// <summary>Opens the F1 shortcuts card (the "Keyboard shortcuts" topic).</summary>
+    public Action? OpenShortcuts { get; init; }
+
+    /// <summary>The Help card starts folded every time My Settings opens.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HelpFoldArrow))] private bool _helpFolded = true;
+    public string HelpFoldArrow => HelpFolded ? "▾" : "▴";
+    /// <summary>Help shown instead of the settings cards (← My Settings / Esc go back).</summary>
+    [ObservableProperty] private bool _helpOpen;
+    [ObservableProperty] private string _helpSearch = "";
+    [ObservableProperty] private HelpTopic? _selectedTopic;
+
+    public IReadOnlyList<HelpTopic> HelpTopics => _helpTopics ??= HelpContent.TopicsFor(_session.IsAdmin);
+    private IReadOnlyList<HelpTopic>? _helpTopics;
+    public string HelpSummary => $"How to use every part of the app · {HelpTopics.Count} topics";
+
+    /// <summary>The topics matching the search box (all when it is empty).</summary>
+    public IReadOnlyList<HelpTopic> ShownTopics
+    {
+        get
+        {
+            var words = HelpSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return words.Length == 0 ? HelpTopics
+                : HelpTopics.Where(t => words.All(w => t.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
+        }
+    }
+
+    public bool NoTopicFound => ShownTopics.Count == 0;
+    public bool ShowSettingsCards => !HelpOpen;
+    public HelpTopic? NextTopic => SelectedTopic is { } t && HelpTopics.ToList().IndexOf(t) is var i and >= 0 && i + 1 < HelpTopics.Count ? HelpTopics[i + 1] : null;
+    public string NextTopicText => NextTopic is { } n ? $"Next topic: {n.Title} →" : "";
+    public bool HasNextTopic => NextTopic is not null;
+
+    partial void OnHelpSearchChanged(string value)
+    {
+        OnPropertyChanged(nameof(ShownTopics));
+        OnPropertyChanged(nameof(NoTopicFound));
+        if (value.Trim().Length > 0) HelpFolded = false;
+    }
+
+    partial void OnHelpOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(ShowSettingsCards));
+    }
+
+    partial void OnSelectedTopicChanged(HelpTopic? value)
+    {
+        OnPropertyChanged(nameof(NextTopic));
+        OnPropertyChanged(nameof(NextTopicText));
+        OnPropertyChanged(nameof(HasNextTopic));
+    }
+
+    [RelayCommand]
+    private void ToggleHelpFold() => HelpFolded = !HelpFolded;
+
+    /// <summary>A topic from the card or the Help list; "Keyboard shortcuts" opens the F1 card instead.</summary>
+    [RelayCommand]
+    private void ShowTopic(HelpTopic? topic)
+    {
+        topic ??= ShownTopics.FirstOrDefault() ?? HelpTopics[0];
+        if (topic.Id == HelpContent.KeysTopic && OpenShortcuts is not null)
+        {
+            OpenShortcuts();
+            return;
+        }
+        SelectedTopic = topic;
+        HelpOpen = true;
+    }
+
+    /// <summary>Opens Help at a topic by its id (the "?" card's "Open Help →").</summary>
+    public void OpenTopic(string id)
+    {
+        SelectedTopic = HelpTopics.FirstOrDefault(t => t.Id == id) ?? HelpTopics[0];
+        HelpOpen = true;
+    }
+
+    [RelayCommand]
+    private void ShowNextTopic()
+    {
+        if (NextTopic is { } next) ShowTopic(next);
+    }
+
+    [RelayCommand]
+    public void CloseHelp() => HelpOpen = false;
     public string UserName => _session.Api.CurrentUser?.DisplayName ?? "";
     /// <summary>The Quotation Server this PC uses (changed in the server box on the sign-in screen).</summary>
     public string ServerAddress => _session.Config.ServerUrl;
@@ -78,7 +162,6 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
         UsdRateText = me.UsdRate > 0 ? me.UsdRate.ToString("0.00##", System.Globalization.CultureInfo.InvariantCulture) : "";
         ThemeIndex = Math.Max(0, Array.IndexOf(Themes, AppTheme.Normalize(me.Theme)));
         TextSizeIndex = me.TextSize == AppDisplay.Large ? 1 : 0;
-        SpacingIndex = me.Spacing == AppDisplay.Compact ? 1 : 0;
         ReduceMotion = me.ReduceMotion;
         PdfFileOrderIndex = me.PdfFileOrder == PdfFileOrders.CustomerFirst ? 1 : 0;
         OpenPdfAfterSave = me.OpenPdfAfterSave;
@@ -138,12 +221,6 @@ public sealed partial class MySettingsViewModel : ViewModelBase, ITitledPage, IR
     {
         if (_loading) return;
         _ = RunAsync(() => _session.SetDisplayAsync(textSize: value == 1 ? AppDisplay.Large : AppDisplay.Normal));
-    }
-
-    partial void OnSpacingIndexChanged(int value)
-    {
-        if (_loading) return;
-        _ = RunAsync(() => _session.SetDisplayAsync(spacing: value == 1 ? AppDisplay.Compact : AppDisplay.Comfortable));
     }
 
     partial void OnWithoutGstNextChanged(bool value)

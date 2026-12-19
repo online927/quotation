@@ -351,7 +351,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
             items.Add(new NavItem("tally", "Tally Connection", "", () => new TallyViewModel(_session), "System"));
             items.Add(new NavItem("gmail", "Gmail Connection", "", () => new GmailViewModel(_session, this)));
         }
-        items.Add(new NavItem("mysettings", "My Settings", "", () => new MySettingsViewModel(_session), viewOnly ? "System" : ""));
+        items.Add(new NavItem("mysettings", "My Settings", "", () => new MySettingsViewModel(_session) { OpenShortcuts = () => ShowShortcuts = true }, viewOnly ? "System" : ""));
         // Round 37: Settings only for the administrator (users could only read it); users keep My Settings.
         if (_session.IsAdmin) items.Add(new NavItem("settings", "Settings", "", () => new SettingsViewModel(_session, this)));
         if (_session.IsAdmin) items.Add(new NavItem("health", "Health", "", () => new HealthViewModel(_session, this))); // N11
@@ -915,10 +915,53 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
         }
     }
 
+    // ---------------------------------------------------------------- GD-1 C (Round 54): "?" quick tips of the page
+
+    [ObservableProperty] private bool _showPageTips;
+
+    /// <summary>The tips of the page on the screen (the quotation page by its own key, lists by theirs).</summary>
+    public PageTips CurrentTips => HelpContent.TipsFor(CurrentPage switch
+    {
+        QuotationEditorViewModel => "quotation",
+        DashboardViewModel => "dashboard",
+        FormaterViewModel => "formater",
+        _ => _current?.NavKey,
+    }) ?? (CurrentPage is QuotationListViewModel ? HelpContent.TipsFor("history")! : HelpContent.TipsFor("dashboard")!);
+
+    public string PageTipsTitle => $"On this page: {CurrentTips.PageName}";
+    public string PageTipsCount => $"{CurrentTips.Tips.Count} quick tips · press F1 for all keys";
+
+    [RelayCommand]
+    private void TogglePageTips()
+    {
+        OnPropertyChanged(nameof(CurrentTips));
+        OnPropertyChanged(nameof(PageTipsTitle));
+        OnPropertyChanged(nameof(PageTipsCount));
+        ShowPageTips = !ShowPageTips;
+    }
+
+    /// <summary>GD-1: "Open Help →" on the tips card: Help inside My Settings at the page's topic.</summary>
+    [RelayCommand]
+    private async Task OpenHelpAsync(string? topic)
+    {
+        ShowPageTips = false;
+        topic ??= CurrentTips.TopicId;
+        if (CurrentPage is not MySettingsViewModel && NavItems.FirstOrDefault(n => n.Key == "mysettings") is { } item)
+            await OpenAsync(item.Key, item.Factory);
+        if (CurrentPage is MySettingsViewModel mine) mine.OpenTopic(topic);
+    }
+
+    /// <summary>GM-1 (Round 54): the quotation / proforma page on the screen (its screen / PDF gear is in the top bar).</summary>
+    public QuotationEditorViewModel? EditorPage => CurrentPage as QuotationEditorViewModel;
+    public bool ShowPageGear => EditorPage is not null;
+
     partial void OnCurrentPageChanged(ViewModelBase? oldValue, ViewModelBase? newValue)
     {
         _ = RefreshMenuCountsAsync();
         OnPropertyChanged(nameof(ShowGlobalSearch));
+        OnPropertyChanged(nameof(EditorPage));
+        OnPropertyChanged(nameof(ShowPageGear));
+        ShowPageTips = false;
         if (oldValue is not null) oldValue.PropertyChanged -= OnPagePropertyChanged;
         if (newValue is not null) newValue.PropertyChanged += OnPagePropertyChanged;
         // A quotation counts as open (for "… also has this open") only while it is on the screen, not while it waits for Back

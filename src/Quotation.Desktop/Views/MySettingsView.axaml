@@ -2,14 +2,29 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="using:Quotation.Desktop.Controls"
              xmlns:vm="using:Quotation.Desktop.ViewModels"
+             xmlns:svc="using:Quotation.Desktop.Services"
              x:Class="Quotation.Desktop.Views.MySettingsView"
              x:DataType="vm:MySettingsViewModel">
+  <UserControl.Styles>
+    <!-- GD-1: plain rows in the Help card (no button look; a soft tint when pointed at) -->
+    <Style Selector="Button.helprow /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Button.helprow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+  </UserControl.Styles>
   <ScrollViewer>
-    <StackPanel Margin="24,12,24,24" Spacing="16" MaxWidth="820" HorizontalAlignment="Left">
-      <StackPanel>
-        <ctl:PageTitle Text="My Settings" Icon="mysettings" />
-      </StackPanel>
-      <ctl:ErrorBanner Text="{Binding ErrorMessage}" />
+   <StackPanel Margin="24,12,24,24" Spacing="16">
+    <StackPanel IsVisible="{Binding ShowSettingsCards}">
+      <ctl:PageTitle Text="My Settings" Icon="mysettings" />
+    </StackPanel>
+    <ctl:ErrorBanner Text="{Binding ErrorMessage}" />
+    <!-- GD-1 A (Round 54): the settings cards on the left and the Help card on the right (above them on a narrow window) -->
+    <Grid Name="SettingsLayout" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding ShowSettingsCards}" HorizontalAlignment="Stretch" MaxWidth="1292">
+    <StackPanel Name="SettingsCards" Spacing="16" MaxWidth="820" HorizontalAlignment="Stretch">
 
 
       <Border Classes="card">
@@ -63,14 +78,12 @@
         <StackPanel Spacing="8">
           <TextBlock Classes="h2" Text="Appearance" />
           <StackPanel Classes="help" Orientation="Horizontal" Spacing="6" ><TextBlock Text="Just for you, and saved with your login, so it follows you to every PC." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /><Border Classes="info" ToolTip.Tip="Just for you, and saved with your login, so it follows you to every PC. The moon/sun button at the top goes on to the next theme. PDFs are always printed white."><Path Classes="infoicon" /></Border></StackPanel>
-          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="8">
             <TextBlock Classes="label" Text="Theme" />
             <ComboBox Grid.Column="1" Name="ThemeBox" ItemsSource="{Binding ThemeChoices}" SelectedIndex="{Binding ThemeIndex}" Width="200" />
             <TextBlock Grid.Row="1" Classes="label" Text="Text size" />
             <ComboBox Grid.Row="1" Grid.Column="1" Name="TextSizeBox" ItemsSource="{Binding TextSizeChoices}" SelectedIndex="{Binding TextSizeIndex}" Width="200" />
-            <TextBlock Grid.Row="2" Classes="label" Text="Spacing" />
-            <ComboBox Grid.Row="2" Grid.Column="1" Name="SpacingBox" ItemsSource="{Binding SpacingChoices}" SelectedIndex="{Binding SpacingIndex}" Width="200"
-                      ToolTip.Tip="Compact fits more on a small laptop screen" />
+            <!-- SP-1 (Round 54): no Spacing choice; always Comfortable -->
           </Grid>
         </StackPanel>
       </Border>
@@ -175,5 +188,98 @@
         </StackPanel>
       </Border>
     </StackPanel>
+    <!-- Help card: folded by default (book, "Help", a line and ▾); opened it has search and the topic list -->
+    <Border Name="HelpCard" Classes="card" Grid.Column="1" Width="450" Margin="22,0,0,0" VerticalAlignment="Top">
+      <StackPanel Spacing="10">
+        <Button Name="HelpFoldButton" Classes="helprow" Command="{Binding ToggleHelpFoldCommand}" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch" Padding="0" Background="Transparent" BorderThickness="0">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+              <Path Data="M4,5 C7,3.5 10,3.5 12,5 C14,3.5 17,3.5 20,5 L20,19 C17,17.5 14,17.5 12,19 C10,17.5 7,17.5 4,19 Z M12,5 L12,19"
+                    Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Help" FontWeight="Bold" FontSize="15" />
+              <TextBlock Name="HelpSummaryText" Text="{Binding HelpSummary}" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Grid.Column="2" Name="HelpFoldArrow" Text="{Binding HelpFoldArrow}" FontSize="14"
+                       VerticalAlignment="Center" Margin="8,0,4,0" Foreground="{DynamicResource MutedBrush}" />
+          </Grid>
+        </Button>
+        <StackPanel Name="HelpCardBody" Spacing="8" IsVisible="{Binding !HelpFolded}">
+          <TextBox Name="HelpSearchBox" Text="{Binding HelpSearch}" Watermark="Search help, e.g. “seal”" />
+          <TextBlock Text="Nothing found — try another word." IsVisible="{Binding NoTopicFound}" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" />
+          <ItemsControl Name="HelpCardTopics" ItemsSource="{Binding ShownTopics}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="svc:HelpTopic">
+                <Button Classes="helprow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+                        Command="{Binding $parent[UserControl].((vm:MySettingsViewModel)DataContext).ShowTopicCommand}" CommandParameter="{Binding}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Title}" FontSize="13" />
+                    <TextBlock Grid.Column="1" Text="{Binding MinutesText}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Name="HelpOpenButton" Classes="link" HorizontalAlignment="Right" FontWeight="SemiBold" Content="Open Help →"
+                  Command="{Binding ShowTopicCommand}" CommandParameter="{x:Null}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    </Grid>
+
+    <!-- Help itself, in place of the settings cards: topics on the left, the chosen topic on the right -->
+    <StackPanel Name="HelpView" Spacing="14" IsVisible="{Binding HelpOpen}" MaxWidth="1200" HorizontalAlignment="Left">
+      <Grid ColumnDefinitions="Auto,*">
+        <Button Name="HelpBackButton" Classes="link" Content="← My Settings" Command="{Binding CloseHelpCommand}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="Help" FontWeight="Bold" FontSize="22" Margin="16,0,0,0" VerticalAlignment="Center" />
+      </Grid>
+      <Grid ColumnDefinitions="300,24,*">
+        <StackPanel Spacing="8">
+          <TextBox Name="HelpViewSearch" Text="{Binding HelpSearch}" Watermark="Search help, e.g. “seal”" />
+          <TextBlock Text="Nothing found — try another word." IsVisible="{Binding NoTopicFound}" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" />
+          <ListBox Name="HelpTopicList" ItemsSource="{Binding ShownTopics}" SelectedItem="{Binding SelectedTopic}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="svc:HelpTopic">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Text="{Binding MinutesText}" FontSize="11.5" Margin="8,0,0,0" Foreground="{DynamicResource MutedBrush}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top" DataContext="{Binding SelectedTopic}" x:DataType="svc:HelpTopic">
+          <StackPanel Spacing="12">
+            <TextBlock Name="HelpArticleTitle" Text="{Binding Title}" FontWeight="Bold" FontSize="19" />
+            <ctl:HelpText Markup="{Binding Lead}" FontSize="13.5" TextWrapping="Wrap" />
+            <ItemsControl Name="HelpArticleSteps" ItemsSource="{Binding Steps}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock Text="•" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,10,0" />
+                    <ctl:HelpText Grid.Column="1" Markup="{Binding}" FontSize="13" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border CornerRadius="10" Padding="12,8" Background="{DynamicResource AccentSoftBrush}" IsVisible="{Binding Tip, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <Grid ColumnDefinitions="Auto,*">
+                <TextBlock Text="💡" Margin="0,0,8,0" />
+                <ctl:HelpText Grid.Column="1" Name="HelpArticleTip" Markup="{Binding Tip}" FontSize="12.5" TextWrapping="Wrap" />
+              </Grid>
+            </Border>
+            <Button Name="HelpNextButton" Classes="link" HorizontalAlignment="Right" FontWeight="SemiBold"
+                    Content="{Binding $parent[UserControl].((vm:MySettingsViewModel)DataContext).NextTopicText}"
+                    IsVisible="{Binding $parent[UserControl].((vm:MySettingsViewModel)DataContext).HasNextTopic}"
+                    Command="{Binding $parent[UserControl].((vm:MySettingsViewModel)DataContext).ShowNextTopicCommand}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+   </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -424,6 +424,11 @@
   <Style Selector="Button.round.onbar /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource TopBarFieldBrush}" />
   </Style>
+  <!-- SR-1 (Round 54): the signal button gets a thin red ring while the Quotation Server cannot be reached -->
+  <Style Selector="Button.round.onbar.noserver /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="#D32F2F" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
   <!-- The connection's signal bars (top bar): all three green when connected, two orange for a warning, one red when not -->
   <Style Selector="StackPanel.signal Border">
     <Setter Property="Width" Value="3.5" />

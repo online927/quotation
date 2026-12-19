@@ -769,6 +769,19 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         PickDelivery(AllDeliveryChoices[next]);
     }
 
+    /// <summary>
+    /// PW-1 (Round 54): the mouse wheel in the P&amp;F box: ₹10 up or down, landing on round tens (125 → 130 / 120),
+    /// never below 0 (0 = empty box).
+    /// </summary>
+    public void StepPacking(int step)
+    {
+        var current = PackingForwardingPercent is > 0 ? Totals?.PackingForwarding ?? 0 : PackingForwarding ?? 0;
+        var next = step > 0 ? Math.Floor(current / 10m) * 10m + 10m : Math.Ceiling(current / 10m) * 10m - 10m;
+        if (next < 0) next = 0;
+        PackingForwardingPercent = null;
+        PackingForwarding = next == 0 ? null : next;
+    }
+
 
     // ---------------------------------------------------------------- gear next to Items: line by line / column by column
 

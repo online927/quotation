@@ -108,18 +108,20 @@
           <!-- Round 36: the item's PDF datasheet -->
           <TextBlock Grid.Row="13" Classes="label" Text="Datasheet" VerticalAlignment="Top" Margin="0,10,0,0" />
           <StackPanel Grid.Row="13" Grid.Column="1" Spacing="8" Margin="0,10,0,0" Name="DatasheetPanel">
+            <!-- DA-1 (Round 54): the file name on its own line (one line, "…" when long), the buttons on a row under it -->
             <Border Background="{DynamicResource SubtleFillBrush}" CornerRadius="10" Padding="12,10" IsVisible="{Binding HasDatasheet}">
-              <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="8">
                 <StackPanel Spacing="2">
-                  <TextBlock Name="DatasheetName" Text="{Binding Datasheet.FileName, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <TextBlock Classes="muted" Text="{Binding DatasheetInfo}" FontSize="{DynamicResource FontSmall}" />
+                  <TextBlock Name="DatasheetName" Text="{Binding Datasheet.FileName, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="NoWrap"
+                             TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Datasheet.FileName, FallbackValue=''}" />
+                  <TextBlock Classes="muted" Text="{Binding DatasheetInfo}" FontSize="{DynamicResource FontSmall}" TextWrapping="Wrap" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <StackPanel Name="DatasheetButtons" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
                   <Button Name="OpenDatasheetButton" ctl:ButtonIcon.Kind="open" Content="Open" Command="{Binding OpenDatasheetCommand}" />
                   <Button Name="ReplaceDatasheetButton" ctl:ButtonIcon.Kind="upload" Content="Replace" Click="OnUploadDatasheet" IsVisible="{Binding IsAdmin}" />
                   <Button Name="RemoveDatasheetButton" ctl:ButtonIcon.Kind="trash" Content="Remove" Command="{Binding RemoveDatasheetCommand}" IsVisible="{Binding IsAdmin}" />
                 </StackPanel>
-              </Grid>
+              </StackPanel>
             </Border>
             <ToggleSwitch Name="DatasheetOnPdfBox" OnContent="Add to the quotation PDF when this item is quoted" OffContent="Add to the quotation PDF when this item is quoted" IsChecked="{Binding DatasheetOnPdf}"
                       IsVisible="{Binding HasDatasheet}" IsEnabled="{Binding IsAdmin}" />

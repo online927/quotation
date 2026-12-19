@@ -317,7 +317,7 @@ Hero Light, Ocean, Midnight Stars, Tally. (+ Eid / Diwali festival looks, by the
 
 DISCARDED by the user (never propose again unless asked): Taj Mahal theme; Maroon Mahal theme; discount by brand;
 "copy as WhatsApp text"; full quotation page redesign (A paper sheet / B total on the right / C spreadsheet); fixed
-phone signing key (no uninstall); Tailscale firewall rule; "See-through" selected-text option; SR-2 (HDT-LP200 product search, the "later list"); after Round 44 ("Discard all contrast and pictures themes, whatever I left"): the contrast themes Emerald & Orange, Black & Gold, Royal Purple, Steel & Orange (idea-CT1) and the picture themes Water, Waterfall, Earth, Winter (idea-PT1) — only Skyscraper (PT-5) was kept.
+phone signing key (no uninstall); Tailscale firewall rule; "See-through" selected-text option; SR-2 (HDT-LP200 product search, the "later list"); after Round 53: guide ideas GD-1 B ("Show me" tour) and GD-1 D ("What's new" card after updates); after Round 44 ("Discard all contrast and pictures themes, whatever I left"): the contrast themes Emerald & Orange, Black & Gold, Royal Purple, Steel & Orange (idea-CT1) and the picture themes Water, Waterfall, Earth, Winter (idea-PT1) — only Skyscraper (PT-5) was kept.
 
 
 8. ON THE LIST — NOT BUILT YET
@@ -574,7 +574,113 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      list, suggested products, quotation lines, Products card, PDF). A quotation with no pictured items prints exactly
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
- TO BUILD ON THE NEXT "Do": (nothing yet)
+ TO BUILD ON THE NEXT "Do":
+ PW-1 (user after Round 53: "Scroll with mouse on pnf box increase value in multiple of 10"): the mouse wheel over the
+   P&F box (QuotationEditorView PackingBox, NumericUpDown → PackingForwarding) changes it in steps of ₹10: wheel up =
+   +10, wheel down = −10, landing on multiples of 10 (125 → up 130 / down 120; empty = 0 → 10), never below 0 (down at
+   0 = empty/0). Like DW-1: only while the cursor is IN the P&F box (it has the keyboard); otherwise the wheel scrolls
+   the page, so scrolling past the box never changes P&F by accident. Totals update at once (same as typing); not on an
+   approved quotation / view-only (box locked). Tunnel PointerWheelChanged handler like OnDeliveryWheel. PC/Mac app
+   only; no server update; Tally not touched. (User: "Snap to round tens" — confirmed as written.)
+ DA-1 (user after Round 53: "Attachment, after added, attachment font name is listed irregular vertically"): Products
+   page → item details → "Datasheet" card (ProductsView.axaml ~l.111, DatasheetName): the file name shares one row with
+   the Open / Replace / Remove buttons (Grid "*,Auto", TextWrapping="Wrap"), so in the narrow details panel the name gets
+   only a few pixels and wraps letter by letter down the card. Fix: the file name on its own line across the full card
+   width (one line, ends with "…" when too long, full name as hover hint), the size/info line under it, then the Open ·
+   Replace · Remove buttons on a row below (left-aligned, 6 px gap). Check at 1366 px wide with a long file name (admin
+   and user). PC/Mac app only; no server update; Tally not touched. (User: "all good" — the Products Datasheet card is
+   the one meant.)
+ ST-2 (user after Round 53: "Grey text while hover over save button should be removed, as it mess up with saving"): the
+   green "Save" button on the quotation / proforma page (QuotationEditorView SaveAsPdfButton, ToolTip.Tip "Approve and
+   save the PDF (Ctrl+Enter)") loses its hover hint completely — nothing pops up over it while the mouse rests on it or
+   clicks it. Save, Ctrl+Enter, Ctrl+Shift+S and the middle click work as now; the F1 card / key bar keep "Ctrl+Enter
+   Save". + (user: "Yes, remove download hover too"): the round Download icon (DownloadPdfButton, ToolTip.Tip
+   "Download PDF") loses its hover hint too. Other buttons' hints (Seal, Copy PDF, WhatsApp, Cancel) unchanged. Fix any
+   UI test that checks those tooltips. PC/Mac app only; no server update; Tally not touched.
+ GM-1 (user after Round 53: "Move settings icon near the date to top bar, in between user and logout button, gear icon to
+   the place of settings icon"): both are the same gear drawing today.
+   1. The "settings" gear before the date pill (QuotationEditorView ViewGearButton, menu ViewMenu: Hide GST / Hide HSN /
+      Hide per, Product links on PDF, Attach catalogues, Discount on subtotal) moves to the TOP BAR (ShellView), a round
+      "onbar" button between the user's initial (UserMenuButton) and the red Log out button (LogoutButton); icon in
+      TopBarTextBrush like the theme button; same menu, same switches, opening downwards (BottomEdgeAlignedRight). Shown
+      only while the quotation / proforma page is shown (its choices belong to that page; the menu talks to the shown
+      editor), hidden on other pages (user confirmed: "Only quotation page"). Its keyboard / Tally-theme look follow the other top-bar round buttons.
+   2. The Items gear (StepGearButton next to "Items": Next line, Item name, Description, Qty, Rate, Discount, Same
+      discount / delivery on all lines, Raise all rates) moves to where the settings gear was: just before the date pill
+      in the quotation heading; its menu, the "on" colour (StepModeOn) and the "line 2 of 3" note unchanged. The Items
+      header keeps the Copy-from-Tally-invoice icon (CI-1).
+   Both editing modes (boxes below and In the list) keep working (LM-1); fix UI tests that find the buttons. PC/Mac app
+   only; no server update; Tally not touched.
+ CL-1 (user after Round 53: "Add the line 'Quotations• Inspired by Excel, Zoho books and tally' to somewhere, suggest me"
+   → places A–E previewed (previews/idea-CL1-A..E-*.png) → "E"): the F1 "Keyboard shortcuts" card (ShellView
+   ShortcutsPanel header StackPanel) gets a third line under "Press F1 any time · Esc closes this": "Quotations •
+   Inspired by Excel, Books and Tally" (user changed the text: "Zoho" left out) (MutedBrush, 12, placed as previewed in
+   idea-CL1-E-f1-card.png). Nowhere else (not
+   on the sign-in screen, not on PDFs). PC/Mac app only; no server update; Tally not touched.
+ SR-1 (user after Round 53: "Need a red ring around tower symbol if client is not connected to server, preview" →
+   previews/idea-SR1-server-ring.png (A / B / C) → "A"): the top-bar signal button (ShellView StatusChip, round onbar,
+   SignalBars) gets a thin 2 px red ring (BadBrush-like #D32F2F, round, same size as the button; no fill change, no glow)
+   ONLY while this PC cannot reach the Quotation Server (ShellViewModel.ServerReachable == false); the ring goes as soon
+   as the server answers again. Tally disconnected / warnings (one red or two orange bars) get NO ring (user confirmed:
+   "No, only server"). E.g. a Classes.noserver="{Binding !ServerReachable}" on StatusChip + style on its
+   PART_ContentPresenter (BorderBrush / BorderThickness 2). Tally theme: same ring, square corners like its buttons. All
+   themes readable (dark top bars too). PC/Mac app only; no server update; Tally not touched.
+ GD-1 C (user after Round 53: "Theres a lot of features in the app, so need a guide to use all, preview" → ideas A Guide
+   page, B Show-me tour, C "?" tips per page, D What's new (previews/idea-GD1-A..D-*.png) → "A but place it inside my
+   settings preview, also add c too"): ADDED = C. A "?" round button in the top bar (ShellView, left of the signal button
+   StatusChip, round onbar, accent "?") on every page; click opens a side card on the right (PopupBrush, 16 px corners,
+   shadow, ~380 wide, full height under the top bar; ✕ / Esc / click outside closes): "On this page: {page name}", "N
+   quick tips · press F1 for all keys", then ~6 short tips for THAT page (icon, bold title, one line, key caps), as in
+   idea-GD1-C-page-tips.png (Quotation page tips: find an item fast, sums in boxes, paste a column from Excel, gear, line
+   keys, Save / Ctrl+Enter / middle click). Tips for every page (Dashboard, New Quotation / proforma, Formater, AI Inbox,
+   Drafts, Today's, History, Follow-ups, Customers, Products, Invoices, Tally, Gmail, My Settings, Settings and admin
+   pages). Bottom: "Open the full guide →" (opens the A guide, see GD-1 A when added). No "Show me" (B not chosen).
+   Tip texts kept in the app (one file per page or one resource) — written for the features as they are at build time.
+   PC/Mac app only; no server update; Tally not touched.
+   GD-1 A (PREVIEWED, waiting for the user's answer): the Guide inside My Settings — previews
+   idea-GD1-A2-guide-card-in-my-settings.png (a "Guide" card in the empty right side of My Settings: search + 14 topics +
+   "Open the guide →") and idea-GD1-A3-guide-opened-in-my-settings.png (opened inside My Settings: "← My Settings" back,
+   breadcrumb My Settings › Guide, topics left, numbered steps right). Not added until the user says "Add".
+   → user: "Change guide to help, let it be minimized, preview" → previews idea-GD1-H1-help-folded.png (one-line "Help"
+   card, FOLDED by default, ▾), idea-GD1-H2-help-opened.png (▾ opens search + topics, ▴ folds), idea-GD1-H3-help-page.png
+   (a topic opens "Help" inside My Settings, breadcrumb My Settings › Help). → user: "Add it" = ADDED, build AS
+   PREVIEWED (H1–H3): My Settings (MySettingsView) gets a second column on wide windows: the "Help" card top right
+   (book icon, "Help", grey "How to use every part of the app · 14 topics", round ▾/▴), FOLDED every time My Settings
+   opens (not remembered); on narrow windows it sits above the other cards. Opened: "Search help" box (searches topic
+   titles and text, shows matching topics) + the 14 topics (Getting started, Make a quotation, Lines: add / change /
+   move, Paste from Excel / WhatsApp, Gear options, Save / seal / PDF / WhatsApp, Proforma invoices, Formater and AI
+   Inbox, Lists / search / history, Follow-ups / Won / Lost, Customers and products, Tally sync (F9), My Settings,
+   Keyboard shortcuts (opens the F1 card)) with minutes, "Open Help →". A topic (or Open Help) shows the Help view inside
+   My Settings: "← My Settings" button + Esc / Back return, breadcrumb "My Settings › Help", topic list left, the
+   topic right (title, one lead line, numbered steps with key caps, one 💡 tip, "Next topic →"). Texts written for the
+   features as built at that time (incl. this round's items); admin-only parts (Settings, Users, Health) only for
+   admins. C's "?" card button reads "Open Help →" and opens this view at the page's topic. Phone app: NOT wanted (user: "all
+   good" = PC/Mac only). B and D DISCARDED. PC/Mac app only; no server update; Tally not touched.
+ TN-2 (user after Round 53: "Change theme hatims maroon to marron"): the theme's VISIBLE name "Hatims Maroon"
+   (UiShared/Services/ThemeNames.cs, AppTheme.GlassMaroon) becomes "Maroon" (user confirmed the spelling: "Maroon"). Name only — the theme id GlassMaroon, its colours and pictures unchanged, so a user who chose
+   it keeps it. Shows in My Settings theme list, top-bar theme tooltip, phone theme list (shares ThemeNames). Fix tests
+   / docs that expect "Hatims Maroon" (handoff theme list line). PC/Mac + phone app; no server update; Tally not touched.
+ IC-1 (user after Round 53: "Make sure all buttons and icons are placed center, meaning the icon inside the buttons should
+   be centred exactly"): every button with an icon in the PC/Mac app (round / sq / onbar / rowbtn / linkicon / eye /
+   gear / seal / copy / download / WhatsApp / ✕ close / ▾ pick buttons / side-menu and Settings icons / toast ✕ / the
+   new GM-1, SR-1, GD-1 buttons …) gets its icon EXACTLY in the middle: (1) a headless audit test opens every page
+   (Dashboard, quotation incl. gear menus and inline edit, lists, Customers, Products, Invoices, Follow-ups, Tally,
+   Gmail, My Settings, Settings tabs, Diagnostics, Health, login, F1 card, pop-ups) at 1366×768 and in each theme
+   (Tally theme too), and for every Button / ToggleButton whose content is (or holds) a Path / Canvas / icon TextBlock
+   measures the DRAWN ink box (rendered pixels, not only the layout box) against the button's inner box; fails when
+   left/right or top/bottom gaps differ by more than 0.5 px; (2) fix each one: known causes are Stretch=Uniform with
+   Width AND Height on a non-square drawing (drawn at the top/left of the box, as #142 / SB-1), drawing data not centred
+   in its own coordinate box, odd/even pixel sizes (whole-pixel sizes and positions), padding / margins on one side,
+   glyph text icons (✕ ▾ ? i) sitting on the font baseline (use Paths or centre by glyph ink). Text + icon buttons
+   (Save, Add line …): the icon and label as a group centred, icon vertically centred with the text. Keep the test in
+   the suite so new buttons stay centred. Before/after pictures of the worst cases when built. PC/Mac app only (phone
+   buttons too if simple); no server update; Tally not touched.
+ SP-1 (user after Round 53: "Spacing always be comfortable, so remove option"): My Settings → Appearance: the "Spacing"
+   row (MySettingsView SpacingBox, MySettingsViewModel SpacingChoices / SpacingIndex) is REMOVED; the app always uses
+   Comfortable spacing for everyone — also users who had chosen Compact (the PC/Mac app ignores the saved Spacing value
+   and applies Comfortable, ThemeService). The saved value stays in the database, no longer read (no server change;
+   the server still accepts it from older apps). Appearance keeps Theme and Text size. Fix tests that set Compact.
+   PC/Mac app only (phone app has no spacing choice); no server update; Tally not touched.
  (Below: the Round 53 items — BUILT in Round 53, "Do for mac and Android too".)
  GS-3 (user after Round 52: "Gear icon options like qty, rate, when switched on, it didn't work"): FOUND with a headless
    test (3 lines, gear Quantity or Rate on, line 1 opened, Enter): boxes-below mode WORKS (Enter saves the line and opens

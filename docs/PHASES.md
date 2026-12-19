@@ -1324,3 +1324,26 @@ touched. Phone: uninstall the old app first.
 
 No server update needed (PC and Mac app; the phone app is rebuilt as asked, nothing changed in it). Tally is not
 touched. Phone: uninstall the old app first.
+
+### Round 54 (Windows and Mac)
+
+1. Mouse wheel on the P&F box (PW-1): while the box has the cursor, each wheel step goes up or down to the next round ten
+   (37 → 40 → 50; down 37 → 30), never below zero; a percent becomes an amount.
+2. Products: the attached datasheet's name stays on one line (cut with "…", the full name when pointing at it), with
+   Open, Replace and Remove in a row below it (DA-1).
+3. No grey hover text on the Save as PDF and Download buttons (ST-2), so it no longer gets in the way of saving.
+4. Gears moved (GM-1): the columns and PDF gear is on the top bar between the user button and Log out (only on the
+   quotation page); the Enter-steps gear is where that gear was, before the date.
+5. The F1 card ends with "Quotations • Inspired by Excel, Books and Tally" (CL-1).
+6. A thin red ring round the signal button while this PC cannot reach the Quotation Server (SR-1; not for Tally).
+7. Help (GD-1 A): a folded "Help" card on the right of My Settings; opened, it has a search box and 14 topics (one more
+   for admins); a topic opens Help in place of the settings, with steps, key caps, a tip and "Next topic". "← My
+   Settings" or Esc goes back. "Keyboard shortcuts" opens the F1 card.
+8. "?" on the top bar (GD-1 C): a few quick tips for the page on screen, with "Open Help →" at the matching topic; ✕ or
+   Esc closes it.
+9. The theme "Hatims Maroon" is now called "Maroon" (TN-2).
+10. The icons inside buttons are exactly in the middle (IC-1): the search, log out, calendar, footer and "−" icons were
+    moved by up to 2 px; a check now measures every icon button on every page in a light and a dark theme.
+11. My Settings has no Spacing choice any more; the app always uses Comfortable spacing (SP-1).
+
+No server update needed (PC and Mac app only). Tally is not touched.

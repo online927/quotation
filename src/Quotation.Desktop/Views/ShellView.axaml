@@ -70,10 +70,11 @@
             <TextBox.InnerRightContent>
               <!-- GS-2: drawn at its real size (a ring and a handle on whole pixels), 10 px from the right end -->
               <Button Name="GlobalSearchIcon" Classes="searchicon" Command="{Binding SearchCommand}" Focusable="False" Cursor="Hand"
-                      Background="Transparent" BorderThickness="0" Padding="4,0,2,0" Margin="0,0,10,0" VerticalAlignment="Center">
+                      Background="Transparent" BorderThickness="0" Padding="3,0,3,0" Margin="0,0,11,0" VerticalAlignment="Center">
                 <Canvas Width="16" Height="16" Opacity="0.85">
-                  <Ellipse Canvas.Left="1.5" Canvas.Top="1.5" Width="11" Height="11" StrokeThickness="1.6" Stroke="{DynamicResource TopBarTextBrush}" />
-                  <Line StartPoint="11.2,11.2" EndPoint="14.6,14.6" StrokeThickness="1.8" StrokeLineCap="Round" Stroke="{DynamicResource TopBarTextBrush}" />
+                  <!-- IC-1 (Round 54): ring and handle together exactly in the middle -->
+                  <Ellipse Canvas.Left="1" Canvas.Top="1" Width="11" Height="11" StrokeThickness="1.6" Stroke="{DynamicResource TopBarTextBrush}" />
+                  <Line StartPoint="10.7,10.7" EndPoint="14.1,14.1" StrokeThickness="1.8" StrokeLineCap="Round" Stroke="{DynamicResource TopBarTextBrush}" />
                 </Canvas>
               </Button>
             </TextBox.InnerRightContent>
@@ -134,7 +135,12 @@
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <!-- Status: a round button with signal bars (3 green = connected, 2 orange = a warning, 1 red = not connected); the
                  words and details when pointing at it or clicking -->
-            <Button Name="StatusChip" Classes="round onbar" ToolTip.Tip="{Binding HealthDetails}">
+            <!-- GD-1 C (Round 54): "?" = quick tips for the page on screen -->
+            <Button Name="PageTipsButton" Classes="round onbar" Command="{Binding TogglePageTipsCommand}" ToolTip.Tip="Tips for this page">
+              <TextBlock Text="?" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Button>
+            <!-- SR-1 (Round 54): a thin red ring while this PC cannot reach the Quotation Server (not for Tally) -->
+            <Button Name="StatusChip" Classes="round onbar" Classes.noserver="{Binding !ServerReachable}" ToolTip.Tip="{Binding HealthDetails}">
               <StackPanel Name="SignalBars" Classes="signal" Classes.ok="{Binding HealthOk}" Classes.warn="{Binding HealthWarn}"
                           Classes.bad="{Binding HealthBad}" Orientation="Horizontal" Spacing="2" Height="13"
                           HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -190,10 +196,71 @@
                 </MenuFlyout>
               </Button.Flyout>
             </Button>
+            <!-- GM-1 (Round 54): the quotation page's screen / PDF gear (GR-1 / GR-2), only while a quotation page is shown -->
+            <Button Name="ViewGearButton" Classes="round onbar" DataContext="{Binding EditorPage}" IsVisible="{Binding $parent[UserControl].((vm:ShellViewModel)DataContext).ShowPageGear}"
+              ToolTip.Tip="Columns on screen and PDF choices">
+              <Path Data="M12,8.6 A3.4,3.4 0 1 1 11.99,8.6 Z M12,2.5 L13.6,2.5 L14.1,5 C14.8,5.2 15.4,5.5 16,5.9 L18.2,4.6 L19.4,5.8 L18.1,8 C18.5,8.6 18.8,9.2 19,9.9 L21.5,10.4 L21.5,12 L21.5,13.6 L19,14.1 C18.8,14.8 18.5,15.4 18.1,16 L19.4,18.2 L18.2,19.4 L16,18.1 C15.4,18.5 14.8,18.8 14.1,19 L13.6,21.5 L12,21.5 L10.4,21.5 L9.9,19 C9.2,18.8 8.6,18.5 8,18.1 L5.8,19.4 L4.6,18.2 L5.9,16 C5.5,15.4 5.2,14.8 5,14.1 L2.5,13.6 L2.5,12 L2.5,10.4 L5,9.9 C5.2,9.2 5.5,8.6 5.9,8 L4.6,5.8 L5.8,4.6 L8,5.9 C8.6,5.5 9.2,5.2 9.9,5 L10.4,2.5 Z"
+                    Stroke="{DynamicResource TopBarTextBrush}" StrokeThickness="1.4" Width="16" Height="16" Stretch="Uniform" />
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight">
+                  <StackPanel Name="ViewMenu" Spacing="1" Width="260" Margin="2" x:DataType="vm:QuotationEditorViewModel">
+                    <Border Classes="steprow" Classes.on="{Binding HideGst}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Hide GST" VerticalAlignment="Center" />
+                        <ToggleSwitch Name="HideGstSwitch" Grid.Column="1" Classes="bare" IsChecked="{Binding HideGst}" />
+                      </Grid>
+                    </Border>
+                    <Border Classes="steprow" Classes.on="{Binding HideHsn}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Hide HSN" VerticalAlignment="Center" />
+                        <ToggleSwitch Name="HideHsnSwitch" Grid.Column="1" Classes="bare" IsChecked="{Binding HideHsn}" />
+                      </Grid>
+                    </Border>
+                    <Border Classes="steprow" Classes.on="{Binding HidePer}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Hide per" VerticalAlignment="Center" />
+                        <ToggleSwitch Name="HidePerSwitch" Grid.Column="1" Classes="bare" IsChecked="{Binding HidePer}" />
+                      </Grid>
+                    </Border>
+                    <Border Classes="menusep" />
+                    <Border Classes="steprow" Classes.on="{Binding ProductLinksMine}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Product links on PDF" VerticalAlignment="Center" />
+                        <ToggleSwitch Name="ProductLinksSwitch" Grid.Column="1" Classes="bare" IsChecked="{Binding ProductLinksMine}" />
+                      </Grid>
+                    </Border>
+                    <Border Classes="steprow" Classes.on="{Binding AttachCataloguesMine}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Attach catalogues" VerticalAlignment="Center" />
+                        <ToggleSwitch Name="AttachCataloguesSwitch" Grid.Column="1" Classes="bare" IsChecked="{Binding AttachCataloguesMine}" />
+                      </Grid>
+                    </Border>
+                    <!-- SD-1: a discount on the subtotal: "5%" or "500"; 0 removes it (GST on the value after it) -->
+                    <Border Classes="menusep" />
+                    <StackPanel Margin="10,6,10,4" Spacing="6">
+                      <TextBlock Text="Discount on subtotal" FontWeight="SemiBold" />
+                      <Grid ColumnDefinitions="150,Auto,*">
+                        <TextBox Name="SubtotalDiscountBox" Text="{Binding SubtotalDiscountText}" HorizontalContentAlignment="Right" Watermark="5% or 500"
+                                 IsEnabled="{Binding CanEditContent}" ToolTip.Tip="5% = 5 % off the subtotal, 500 = ₹500 off; 0 removes it.">
+                          <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding ApplySubtotalDiscountCommand}" />
+                          </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Name="SubtotalDiscountButton" Grid.Column="2" Classes="primary" HorizontalAlignment="Right"
+                                ctl:ButtonIcon.Kind="check" Content="Apply" Command="{Binding ApplySubtotalDiscountCommand}"
+                                IsEnabled="{Binding CanEditContent}" />
+                      </Grid>
+                      <TextBlock Text="5% off · 500 = ₹500 off · 0 removes it" FontSize="{DynamicResource FontSmall}"
+                                 Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
             <!-- Log out: a small round light-red button (it still asks first) -->
             <Button Name="LogoutButton" Classes="round logout" Command="{Binding LogoutCommand}" ToolTip.Tip="Log out">
               <Path Data="M15,4 L18,4 A2,2 0 0 1 20,6 L20,18 A2,2 0 0 1 18,20 L15,20 M10,8 L6,12 L10,16 M6,12 L16,12" Stroke="{DynamicResource BadBrush}"
-                    StrokeThickness="1.9" StrokeLineCap="Round" StrokeJoin="Round" Width="16" Height="16" Stretch="Uniform" />
+                    StrokeThickness="1.9" StrokeLineCap="Round" StrokeJoin="Round" Width="14" Height="16" Stretch="Uniform" />
             </Button>
           </StackPanel>
         </Grid>
@@ -490,6 +557,39 @@
     </Border>
 
 
+    <!-- GD-1 C (Round 54): quick tips for this page, under the top bar on the right (✕ or Esc closes) -->
+    <Border Name="PageTipsCard" IsVisible="{Binding ShowPageTips}" Width="380" HorizontalAlignment="Right" VerticalAlignment="Top"
+            Margin="0,62,16,0" Padding="18,14,18,16" Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource HairlineBrush}"
+            BorderThickness="1" CornerRadius="16" BoxShadow="0 18 50 0 #40000000">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock Name="PageTipsTitleText" Text="{Binding PageTipsTitle}" FontWeight="Bold" FontSize="15" />
+            <TextBlock Text="{Binding PageTipsCount}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+          </StackPanel>
+          <Button Grid.Column="1" Name="PageTipsClose" Classes="toastclose" VerticalAlignment="Top" ToolTip.Tip="Close" Command="{Binding TogglePageTipsCommand}">
+            <Path Data="M6,6 L18,18 M18,6 L6,18" StrokeThickness="1.8" StrokeLineCap="Round" Width="9" Height="9" Stretch="Uniform" />
+          </Button>
+        </Grid>
+        <ItemsControl Name="PageTipsList" ItemsSource="{Binding CurrentTips.Tips}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="svc:PageTip">
+              <Grid ColumnDefinitions="28,*">
+                <TextBlock Text="{Binding Icon}" FontSize="15" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="1">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                  <ctl:HelpText Markup="{Binding Text}" FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Name="PageTipsOpenHelp" Classes="link" HorizontalAlignment="Right" FontWeight="SemiBold" Content="Open Help →"
+                Command="{Binding OpenHelpCommand}" />
+      </StackPanel>
+    </Border>
+
     <!-- F1: every keyboard shortcut on one card (Esc or F1 closes it) -->
     <Border Name="ShortcutsPanel" Background="#59141C2D" IsVisible="{Binding ShowShortcuts}">
       <Border Classes="question" Width="1060" Padding="24,20">
@@ -501,6 +601,9 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBlock Text="Keyboard shortcuts" FontSize="19" FontWeight="Bold" />
               <TextBlock Text="Press F1 any time · Esc closes this" />
+              <!-- CL-1 (Round 54) -->
+              <TextBlock Name="CreditLineText" Text="Quotations • Inspired by Excel, Books and Tally" FontSize="12"
+                         Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
             </StackPanel>
             <Button Grid.Column="2" Name="CloseShortcutsButton" Classes="round" Command="{Binding ToggleShortcutsCommand}" ToolTip.Tip="Close (Esc)">
               <Path Data="M6,6 L18,18 M18,6 L6,18" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" StrokeLineCap="Round" Width="12" Height="12" Stretch="Uniform" />

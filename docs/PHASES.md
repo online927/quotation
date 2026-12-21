@@ -1347,3 +1347,8 @@ touched. Phone: uninstall the old app first.
 11. My Settings has no Spacing choice any more; the app always uses Comfortable spacing (SP-1).
 
 No server update needed (PC and Mac app only). Tally is not touched.
+
+### After Round 54 (documents only)
+
+1. README.md rewritten short and plain (RD-1): what the software is, four points, links to the documents and the build
+   commands. No app build; no server update. Tally is not touched.

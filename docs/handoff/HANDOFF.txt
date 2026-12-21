@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 54 (PW-1 P&F wheel, DA-1 datasheet card, ST-2 no Save hover, GM-1 gears moved, CL-1 credit line on F1, SR-1 red server ring, GD-1 A Help in My Settings + C "?" page tips, TN-2 Maroon, IC-1 centred icons, SP-1 no Spacing) shipped on "Do for mac too" as version 0.9.147 (run 147 = workflow_dispatch, id 50487407246; commit 34d89b7; all 843 tests passed on Linux; Windows and Mac built, no phone build). No server update for Rounds 51–54 (Round 50 = 0.9.135 needed one). On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). TN-2 also renames the theme in the phone app; it shows there with the next phone build.
+Last updated: Round 54 (PW-1 P&F wheel, DA-1 datasheet card, ST-2 no Save hover, GM-1 gears moved, CL-1 credit line on F1, SR-1 red server ring, GD-1 A Help in My Settings + C "?" page tips, TN-2 Maroon, IC-1 centred icons, SP-1 no Spacing) shipped on "Do for mac too" as version 0.9.147 (run 147 = workflow_dispatch, id 50487407246; commit 34d89b7; all 843 tests passed on Linux; Windows and Mac built, no phone build). No server update for Rounds 51–54 (Round 50 = 0.9.135 needed one). After that RD-1 (README.md short and plain) was committed alone, docs only, no build. On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). TN-2 also renames the theme in the phone app; it shows there with the next phone build.
 
 
 1. THE PROJECT
@@ -589,6 +589,15 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
      as today (checked: same PDF text). Server update + PC/Mac app.
  LATER LIST (NOT to build on "Do" — waiting for the user):
  TO BUILD ON THE NEXT "Do": (nothing yet)
+ (Below: RD-1 — BUILT after Round 54 on "Do it": README.md rewritten, docs only, no app build.)
+ RD-1 (user after Round 54: "Readme file in github is so childish, keep it simple"): rewrite README.md short and plain,
+   about 25 lines: title "TS Quotation"; one line what it is (quotation software for T.SAIFUDDIN & CO. that works with
+   TallyPrime); 3–4 bullets (reads customers and items from Tally and never changes Tally; quotations and proforma
+   invoices as PDF; Windows, Mac and Android apps; one server keeps the numbering for every PC); a "Documents" list
+   (SETUP, ARCHITECTURE, PHASES = changes by round); a "Build" section (.NET 10 SDK; dotnet test / run commands).
+   DROP: the old status line (349 tests, 15 phases), the long folder table, sample-PDF links, bold words, arrows, the
+   login/password in the commands. No model names. Docs only: no app build needed for it alone, no server update,
+   Tally not touched.
  (Below: the Round 54 items — BUILT in Round 54, "Do for mac too".)
  PW-1 (user after Round 53: "Scroll with mouse on pnf box increase value in multiple of 10"): the mouse wheel over the
    P&F box (QuotationEditorView PackingBox, NumericUpDown → PackingForwarding) changes it in steps of ₹10: wheel up =

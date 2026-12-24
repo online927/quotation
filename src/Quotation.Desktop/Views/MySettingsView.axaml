@@ -66,7 +66,7 @@
           <TextBlock Classes="h2" Text="PDF layout and file name" />
           <ComboBox Name="PdfLayoutBox" ItemsSource="{Binding PdfLayoutChoices}" SelectedItem="{Binding PdfLayout}" Width="200" />
           <TextBlock Classes="label" Text="PDF file name" Margin="0,8,0,0" />
-          <StackPanel Classes="help" Orientation="Horizontal" Spacing="6" ><TextBlock Text="The order in the names of your PDF files (Approve, Save as PDF, Open PDF, WhatsApp)." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /><Border Classes="info" ToolTip.Tip="The order in the names of your PDF files (Approve, Save as PDF, Open PDF, WhatsApp). Saved with your login; files already saved keep their names."><Path Classes="infoicon" /></Border></StackPanel>
+          <StackPanel Classes="help" Orientation="Horizontal" Spacing="6" ><TextBlock Text="The order in the names of your PDF files (Approve, Save as PDF, Open PDF, WhatsApp)." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /></StackPanel>
           <ComboBox Name="PdfFileOrderBox" ItemsSource="{Binding PdfFileOrderChoices}" SelectedIndex="{Binding PdfFileOrderIndex}" Width="420" />
           <TextBlock Classes="fl" Text="After Save as PDF" Margin="0,6,0,0" />
           <ToggleSwitch Name="OpenPdfAfterSaveSwitch" IsChecked="{Binding OpenPdfAfterSave}"
@@ -77,7 +77,7 @@
       <Border Classes="card">
         <StackPanel Spacing="8">
           <TextBlock Classes="h2" Text="Appearance" />
-          <StackPanel Classes="help" Orientation="Horizontal" Spacing="6" ><TextBlock Text="Just for you, and saved with your login, so it follows you to every PC." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /><Border Classes="info" ToolTip.Tip="Just for you, and saved with your login, so it follows you to every PC. The moon/sun button at the top goes on to the next theme. PDFs are always printed white."><Path Classes="infoicon" /></Border></StackPanel>
+          <StackPanel Classes="help" Orientation="Horizontal" Spacing="6" ><TextBlock Text="Just for you, and saved with your login, so it follows you to every PC." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /></StackPanel>
           <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="8">
             <TextBlock Classes="label" Text="Theme" />
             <ComboBox Grid.Column="1" Name="ThemeBox" ItemsSource="{Binding ThemeChoices}" SelectedIndex="{Binding ThemeIndex}" Width="200" />
@@ -122,7 +122,7 @@
       <Border Classes="card" Name="TextSelectionCard">
         <StackPanel Spacing="8">
           <TextBlock Classes="h2" Text="Selected text (this PC)" />
-          <StackPanel Classes="help" Orientation="Horizontal" Spacing="6" ><TextBlock Text="How text looks when you select it in a box." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /><Border Classes="info" ToolTip.Tip="Soft blue, Blue sketch and Yellow highlighter change the letters so they stay easy to read. Theme colour only tints the background in the theme's own colour: the letters keep their own colour."><Path Classes="infoicon" /></Border></StackPanel>
+          <StackPanel Classes="help" Orientation="Horizontal" Spacing="6" ><TextBlock Text="How text looks when you select it in a box." TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center" /></StackPanel>
           <Border Classes="pillbar" HorizontalAlignment="Left">
             <StackPanel Orientation="Horizontal" Spacing="2">
               <RadioButton Name="SelectionSoftBlueRadio" Classes="seg" GroupName="TextSelection" Content="Soft blue" IsChecked="{Binding SelectionSoftBlue}" />

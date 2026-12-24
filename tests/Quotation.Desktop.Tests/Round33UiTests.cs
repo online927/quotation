@@ -338,8 +338,8 @@ public class Round33UiTests
         Assert.Contains("round", user.Classes);
         Assert.Equal(user.Bounds.Width, user.Bounds.Height, 1); // round: as wide as it is high
         Assert.Equal("R", shell.FindControl<TextBlock>("UserInitialsText")!.Text);
-        Assert.Equal("ravi · Standard", ToolTip.GetTip(user));
-        // The name is no longer written in the top bar (it is in the menu and when pointing at the initial)
+        Assert.Null(ToolTip.GetTip(user)); // HV-1 (Round 55): no hover text on the initial
+        // The name is no longer written in the top bar (it is in the menu)
         Assert.DoesNotContain(user.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is "ravi" or "Standard");
         Assert.NotNull(user.Flyout);
     }

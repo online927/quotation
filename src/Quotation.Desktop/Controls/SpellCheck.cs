@@ -90,6 +90,9 @@ public static class SpellCheck
         public override void Render(DrawingContext context)
         {
             if (!GetIsEnabled(_box)) return;
+            // SU-1 (Round 55): a hidden box (e.g. the boxes below while a line is changed in the list, bound to the same
+            // text) drew its red lines at its last place, over other text. Its presenter's layout passes redraw this.
+            if (!_box.IsEffectivelyVisible || !_presenter.IsEffectivelyVisible) return;
             var text = _box.Text;
             if (string.IsNullOrEmpty(text) || _presenter.TextLayout is not { } layout) return;
             // Only what is inside the box is drawn (the text may be scrolled).

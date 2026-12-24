@@ -208,14 +208,14 @@ public class Round50UiTests
         TextBox Input(string name) => Box(name) as TextBox ?? Box(name).GetVisualDescendants().OfType<TextBox>().First();
         Input("InlineQtyBox").Focus();
         await Pump();
-        foreach (var next in new[] { "InlineRateBox", "InlineDiscountBox", "InlineDescriptionBox", "InlineDeliveryBox" })
+        foreach (var next in new[] { "InlineRateBox", "InlineDiscountBox", "InlineDescriptionBox" })
         {
             ctx.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             await Pump();
             Assert.True(editor.InListEditing, "Enter before the last box must not update the line");
             Assert.True(Input(next).IsFocused, next);
         }
-        ctx.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);           // the last box updates the line
+        ctx.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);           // LE-1: Enter in Description updates the line (Delivery is skipped)
         await Pump();
         Assert.False(editor.InListEditing);
     }

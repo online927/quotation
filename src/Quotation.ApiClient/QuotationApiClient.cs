@@ -341,11 +341,12 @@ public partial class QuotationApiClient
         PostAsync<QuotationDto>($"api/quotations/{id}/convert-to-proforma", null, ct);
     public Task<QuotationDto> RegeneratePdfAsync(Guid id, CancellationToken ct = default) => PostAsync<QuotationDto>($"api/quotations/{id}/regenerate-pdf", null, ct);
     /// <summary>The PDF printed now, in the user's layout (My Settings) or in <paramref name="layout"/> (Tally / Zoho).</summary>
-    public Task<byte[]> QuotationPdfAsync(Guid id, CancellationToken ct = default, string? layout = null) =>
-        GetBytesAsync($"api/quotations/{id}/pdf" + (layout is null ? "" : $"?layout={layout}"), ct);
-    public async Task<byte[]> SealedPdfAsync(Guid id, string pin, CancellationToken ct = default, string? layout = null)
+    /// <remarks>PO-1 (Round 55): <paramref name="forPrinter"/> = only the quotation's own pages (no catalogues).</remarks>
+    public Task<byte[]> QuotationPdfAsync(Guid id, CancellationToken ct = default, string? layout = null, bool forPrinter = false) =>
+        GetBytesAsync($"api/quotations/{id}/pdf?x=1" + Q("layout", layout) + (forPrinter ? "&datasheets=false" : ""), ct);
+    public async Task<byte[]> SealedPdfAsync(Guid id, string pin, CancellationToken ct = default, string? layout = null, bool forPrinter = false)
     {
-        using var response = await SendRawAsync(HttpMethod.Post, $"api/quotations/{id}/pdf/sealed" + (layout is null ? "" : $"?layout={layout}"),
+        using var response = await SendRawAsync(HttpMethod.Post, $"api/quotations/{id}/pdf/sealed?x=1" + Q("layout", layout) + (forPrinter ? "&datasheets=false" : ""),
             new SealedPdfRequest(pin), ct);
         return await response.Content.ReadAsByteArrayAsync(ct);
     }
@@ -418,7 +419,8 @@ public partial class QuotationApiClient
 
 public partial class QuotationApiClient
 {
-    public Task<byte[]> PreviewPdfAsync(Guid id, CancellationToken ct = default) => GetBytesAsync($"api/quotations/{id}/preview", ct);
+    public Task<byte[]> PreviewPdfAsync(Guid id, CancellationToken ct = default, bool forPrinter = false) =>
+        GetBytesAsync($"api/quotations/{id}/preview" + (forPrinter ? "?datasheets=false" : ""), ct);
 
     /// <summary>The PDF of a quotation that is not saved yet (nothing is saved and no number is used).</summary>
     public async Task<byte[]> PreviewUnsavedPdfAsync(SaveQuotationRequest request, CancellationToken ct = default)

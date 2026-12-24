@@ -1044,6 +1044,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable, INaviga
             new("F11", "Preview", Avalonia.Input.Key.F11, N, editor || formater),
             new(ctrl + "+Shift+S", "Save PDF", Avalonia.Input.Key.S, C | S, editor),
             new(ctrl + "+Shift+C", "Copy PDF", Avalonia.Input.Key.C, C | S, editor),
+            new(ctrl + "+Shift+D", "Duplicate", Avalonia.Input.Key.D, C | S, editor),
             new(alt + "+S", "Seal", Avalonia.Input.Key.S, A, editor && page is QuotationEditorViewModel { CanSeal: true }),
             new(ctrl + "+O", "Open PDF", Avalonia.Input.Key.O, C, editor),
             new(ctrl + "+W", "WhatsApp", Avalonia.Input.Key.W, C, editor),

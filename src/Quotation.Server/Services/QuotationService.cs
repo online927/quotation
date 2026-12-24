@@ -565,10 +565,11 @@ public sealed class QuotationService(
     }
 
     /// <summary>Renders the current state with a DRAFT watermark (unapproved) without saving anything, in the user's layout.</summary>
-    public async Task<byte[]> PreviewPdfAsync(Guid id, PdfQuotationRenderer pdf, CancellationToken ct, UserContext? user = null)
+    public async Task<byte[]> PreviewPdfAsync(Guid id, PdfQuotationRenderer pdf, CancellationToken ct, UserContext? user = null, bool datasheets = true)
     {
         var q = await LoadAsync(id, ct);
         await ApplyPrintChoicesAsync(q, user, ct);
+        if (!datasheets) q.PrintCatalogues = false; // PO-1 (Round 55): printing on paper: only the quotation's own pages
         var stamp = user is null ? null : Stamp(user);
         var layout = FixedLayout(q) ?? (user is not null ? await LayoutOfAsync(user, ct) : PdfLayouts.Tally);
         if (q.Status is QuotationStatus.Generated or QuotationStatus.Approved)
@@ -581,12 +582,13 @@ public sealed class QuotationService(
     /// The PDF of an approved quotation as printed now by <paramref name="user"/> ("Printed on … By: …"), in their layout
     /// (or <paramref name="layout"/> when given). The copy archived at approval is used only if rendering fails.
     /// </summary>
-    public async Task<byte[]?> PrintPdfAsync(Guid id, UserContext user, CancellationToken ct, byte[]? seal = null, string? layout = null)
+    public async Task<byte[]?> PrintPdfAsync(Guid id, UserContext user, CancellationToken ct, byte[]? seal = null, string? layout = null, bool datasheets = true)
     {
         var q = await LoadAsync(id, ct);
         if (q.Status is not (QuotationStatus.Approved or QuotationStatus.Generated)) return null;
         if (!user.IsViewOnly || seal is not null) EnsureOwner(q, user); // RO-1: view-only users print / share plain PDFs of approved documents
         await ApplyPrintChoicesAsync(q, user, ct);
+        if (!datasheets) q.PrintCatalogues = false; // PO-1 (Round 55): printing on paper: only the quotation's own pages
         var chosen = await LayoutOfAsync(user, ct, layout);
         if (seal is not null)
         {

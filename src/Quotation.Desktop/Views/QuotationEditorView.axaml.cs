@@ -48,6 +48,7 @@ public partial class QuotationEditorView : UserControl
                     }, DispatcherPriority.Loaded);
                     return;
                 }
+                if (e.PropertyName == nameof(QuotationEditorViewModel.EditingLine)) WatchChangingItem(vm);
                 if (e.PropertyName == nameof(QuotationEditorViewModel.EditingLine) && vm.InListEditing)
                 {
                     // Round 39 (IE-1): in the list itself: the cursor in the line's Qty (or the gear's first column).
@@ -119,6 +120,38 @@ public partial class QuotationEditorView : UserControl
     }
 
     /// <summary>Round 39 (IE-1): a box of the line being changed in the list ("InlineQtyBox" …), focused with its text selected.</summary>
+    /// <summary>
+    /// NC-1 (Round 55): a click on the number ticket copies the number; right-click offers "Copy number". A provisional
+    /// number (not saved yet) is not final, so nothing is copied.
+    /// </summary>
+    private void OnNumberTicketReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (Vm is not { } vm || sender is not Control ticket) return;
+        if (e.InitialPressMouseButton == MouseButton.Right)
+        {
+            var menu = new ContextMenu();
+            menu.Items.Add(MenuKit.Item("Copy number", MenuKit.Icons.Copy, () => _ = CopyNumberAsync(vm), enabled: vm.Number is not null));
+            menu.Open(ticket);
+            e.Handled = true;
+            return;
+        }
+        if (e.InitialPressMouseButton != MouseButton.Left) return;
+        _ = CopyNumberAsync(vm);
+        e.Handled = true;
+    }
+
+    private async Task CopyNumberAsync(QuotationEditorViewModel vm)
+    {
+        if (vm.Number is not { Length: > 0 } number)
+        {
+            vm.ShowNotice("The number is given when you save");
+            return;
+        }
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
+        await clipboard.SetTextAsync(number);
+        vm.ShowNotice("Copied: " + number);
+    }
+
     /// <summary>CI-2 (Round 50): "Copy" beside the GSTIN in the customer details card.</summary>
     private async void OnCopyDetail(object? sender, RoutedEventArgs e)
     {
@@ -139,8 +172,28 @@ public partial class QuotationEditorView : UserControl
         else vm.SaveLineCommand.Execute(null);
     }
 
+    private QuotationLineViewModel? _watchedLine;
+
+    /// <summary>
+    /// IN-1 (Round 55): a click on the item's name (or Shift+Tab from Qty) of a line changed in the list opens the item
+    /// search with the name in it, selected, and the cursor there (it opened empty, so the name seemed gone).
+    /// </summary>
+    private void WatchChangingItem(QuotationEditorViewModel vm)
+    {
+        if (_watchedLine is not null) _watchedLine.PropertyChanged -= OnWatchedLineChanged;
+        _watchedLine = vm.InListEditing ? vm.EditingLine : null;
+        if (_watchedLine is not null) _watchedLine.PropertyChanged += OnWatchedLineChanged;
+    }
+
+    private void OnWatchedLineChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(QuotationLineViewModel.IsChangingItem) && sender is QuotationLineViewModel { IsChangingItem: true })
+            FocusInline("InlineProductBox");
+    }
+
     /// <summary>IL-1: the order Enter walks through the boxes of a line changed in the list.</summary>
-    private static readonly string[] InlineOrder = ["InlineQtyBox", "InlineRateBox", "InlineDiscountBox", "InlineDescriptionBox", "InlineDeliveryBox"];
+    // LE-1 (Round 55): Enter stops at Description (it updates the line), like the boxes below; Delivery is reached with Tab or the mouse.
+    private static readonly string[] InlineOrder = ["InlineQtyBox", "InlineRateBox", "InlineDiscountBox", "InlineDescriptionBox"];
 
     private bool FocusInline(string name)
     {
@@ -152,7 +205,14 @@ public partial class QuotationEditorView : UserControl
             var target = row.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c.Name == name);
             if (target is null) return;
             target.BringIntoView();
-            if (target is SearchPicker picker) { picker.InputBox.Focus(NavigationMethod.Tab); picker.InputBox.SelectAll(); return; }
+            if (target is SearchPicker picker)
+            {
+                // IN-1 (Round 55): the item's name stays in the box (all selected: typing replaces it and searches).
+                if (!string.IsNullOrEmpty(vm.ProductSearchText)) picker.Text = vm.ProductSearchText;
+                picker.InputBox.Focus(NavigationMethod.Tab);
+                picker.InputBox.SelectAll();
+                return;
+            }
             var input = target as TextBox ?? target.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
             if (input is null) { target.Focus(); return; }
             input.Focus(NavigationMethod.Tab);
@@ -379,10 +439,19 @@ public partial class QuotationEditorView : UserControl
                     return;
                 }
             }
+            // IN-1 (Round 55): Enter in the item search with the list closed and the name unchanged keeps the item.
+            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && inPicker is { HandlesEnter: false } && inlineVm.EditingLine is { IsChangingItem: true } same
+                && string.Equals(inPicker.Text?.Trim(), inlineVm.ProductSearchText?.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                same.IsChangingItem = false;
+                FocusInline("InlineQtyBox");
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && inPicker is null)
             {
-                // IL-1 (Round 50): Enter goes to the next box like the boxes below (Qty → Rate → Disc. % → Description →
-                // Delivery); Enter in the last box updates the line (Ctrl+End or Update do it from any box).
+                // IL-1 (Round 50) / LE-1 (Round 55): Enter goes to the next box like the boxes below (Qty → Rate → Disc. % →
+                // Description); Enter in Description (the last one) updates the line (Ctrl+End or Update do it from any box).
                 var at = source.GetSelfAndVisualAncestors().OfType<Control>().Select(c => Array.IndexOf(InlineOrder, c.Name)).FirstOrDefault(i => i >= 0, -1);
                 if (at >= 0 && at < InlineOrder.Length - 1 && FocusInline(InlineOrder[at + 1]))
                 {

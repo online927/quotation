@@ -37,8 +37,7 @@
         <Button ctl:ButtonIcon.Kind="db" Content="Backup database now" Command="{Binding BackupCommand}" />
         <Button ctl:ButtonIcon.Kind="export" Name="ExportButton" Content="Export everything" Command="{Binding ExportCommand}"
                 ToolTip.Tip="One file (.tsq) with the database, PDFs, seal and logo, saved in Documents. Use it to move the server to another PC." />
-        <Button ctl:ButtonIcon.Kind="upload" Name="RestoreButton" Content="Restore from backup file…" Click="OnRestoreClick"
-                ToolTip.Tip="Replace the server's data with a .tsq export or a .db backup (the current data is backed up first)." />
+        <Button ctl:ButtonIcon.Kind="upload" Name="RestoreButton" Content="Restore from backup file…" Click="OnRestoreClick" />
         <Button HotKey="F5" Command="{Binding LoadCommand}" ToolTip.Tip="Refresh (F5)">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <Path Data="M20,11 A8,8 0 1 0 17.7,16.6 M20,4 L20,11 L13,11" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" StrokeJoin="Round" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
@@ -94,8 +93,7 @@
             <ComboBox Name="ActivityUserBox" ItemsSource="{Binding ActivityUsers}" SelectedItem="{Binding ActivityUser}" MinWidth="160" />
             <ToggleSwitch Name="ActivityImportantSwitch" IsChecked="{Binding ActivityImportantOnly}" OnContent="Approvals and cancels only"
                           OffContent="Approvals and cancels only" VerticalAlignment="Center" Margin="6,0" />
-            <Button Name="SummaryButton" ctl:ButtonIcon.Kind="history" Content="Summary" Command="{Binding ShowSummaryCommand}"
-                    ToolTip.Tip="The day's summary: quotations and value, per user, won / lost, drafts, follow-ups" />
+            <Button Name="SummaryButton" ctl:ButtonIcon.Kind="history" Content="Summary" Command="{Binding ShowSummaryCommand}" />
           </StackPanel>
           <Border DockPanel.Dock="Top" Classes="card" Name="SummaryCard" Margin="0,0,0,8" IsVisible="{Binding HasSummary}" HorizontalAlignment="Left" MinWidth="420">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">

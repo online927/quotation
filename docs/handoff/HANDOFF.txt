@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 54 (PW-1 P&F wheel, DA-1 datasheet card, ST-2 no Save hover, GM-1 gears moved, CL-1 credit line on F1, SR-1 red server ring, GD-1 A Help in My Settings + C "?" page tips, TN-2 Maroon, IC-1 centred icons, SP-1 no Spacing) shipped on "Do for mac too" as version 0.9.147 (run 147 = workflow_dispatch, id 50487407246; commit 34d89b7; all 843 tests passed on Linux; Windows and Mac built, no phone build). No server update for Rounds 51–54 (Round 50 = 0.9.135 needed one). After that RD-1 (README.md short and plain) was committed alone, docs only, no build. On the list: nothing. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). TN-2 also renames the theme in the phone app; it shows there with the next phone build.
+Last updated: Round 54 (PW-1 P&F wheel, DA-1 datasheet card, ST-2 no Save hover, GM-1 gears moved, CL-1 credit line on F1, SR-1 red server ring, GD-1 A Help in My Settings + C "?" page tips, TN-2 Maroon, IC-1 centred icons, SP-1 no Spacing) shipped on "Do for mac too" as version 0.9.147 (run 147 = workflow_dispatch, id 50487407246; commit 34d89b7; all 843 tests passed on Linux; Windows and Mac built, no phone build). No server update for Rounds 51–54 (Round 50 = 0.9.135 needed one). After that RD-1 (README.md short and plain) was committed alone, docs only, no build. On the list: CQ-1 (copy items from an earlier quotation), PO-1 (print only the quotation) LE-1 (Enter skips Delivery in the list mode) IN-1 (item name stays when changing the item in the list) DU-1 (Duplicate icon on an opened quotation) HV-1 (remove 38 hover texts) NC-1 (copy the quotation number) SN-1 (number matches first in searches) DD-1 (half Description, Delivery beside it in the list mode) SU-1 (stray red spelling underline) and LN-2 (long customer names in the lists), added after Round 54; not built. Not added from the bug list: 1, 4, 5, 7, 10, 11, 13, 15, 17, 18. (EX-1, TP-1, DQ-1, KS-1, RV-1, MR-1 are only suggestions). The session may start on another branch: the user said "agxx3n" — work, commit and push only there. After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). TN-2 also renames the theme in the phone app; it shows there with the next phone build.
 
 
 1. THE PROJECT
@@ -336,6 +336,138 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
 
 8. ON THE LIST — NOT BUILT YET
 ------------------------------
+ TO BUILD ON THE NEXT "Do" (added after Round 54):
+ CQ-1 (user: "Need a option to get items from previous quotations with same/different company option without exiting,
+   like getting from tally, in that same option, invoice/quotation" → preview → "1A 2A 3A, add"). Pictures:
+   docs/handoff/previews/CQ1-a-quotation-this-customer.png, CQ1-b-quotation-any-customer.png, CQ1-c-tally-invoice-side.png.
+   The quotation page's "Copy items from a Tally invoice" window (QuotationEditorView InvoiceOverlay / InvoiceCard) becomes
+   "Copy items from" with a switch at the top right, before ✕: [Tally invoice | Quotation]. The page stays open behind it.
+   - Tally invoice side: exactly as today (period pills, invoices, ticked items, Today's rate / Invoice rate).
+   - Quotation side: pills [This customer | Any customer] + the same 1 / 3 / 6 / 12 months pills (3 at first).
+     This customer = the open quotation's customer's earlier quotations; Any customer = all customers, with a search box
+     (customer name, quotation number or item; same search as the History list). Table: QUOTATION, MADE BY (This
+     customer) / CUSTOMER (Any customer), DATE, STATUS chip (Approved / Won / Draft …), ITEMS, VALUE; newest first.
+     3A: ALL quotations are listed, drafts too (not the one open now; ONLY quotations, no proformas: user "Only quotations"). Click one → "Items of
+     <number> · <date or customer>": tick box, ITEM, QTY, QUOTED RATE, DISC., TODAY (+n% chip when changed); items no
+     longer in Tally greyed, unticked, "not in Tally now", "skipped" (like the invoice side). Bottom: tick box "Keep
+     discounts and descriptions" (2A: shown, ticked at first; copies the line's discount % and description), Rates:
+     Today's rate (default) / Quoted rate, Cancel, "Add N items". Items go into THIS quotation only; the other
+     quotation's customer, address and terms are NOT copied. Toast like the invoice one ("N items added from quotation
+     <number>").
+   - 1A: the round button (CopyInvoiceButton, tooltip "Copy items from an invoice or quotation") shows for EVERYONE who
+     can edit (CanEditContent), also with no customer chosen (then the Quotation side opens on Any customer and This
+     customer is greyed). The Tally invoice side follows the administrator switch "Copy from Tally invoice" as today
+     (switch off → the Tally invoice choice is not shown). The window opens on the side used last.
+   - Esc closes. Build for both line editing modes where it matters (adding lines only). View-only users: no button.
+   Server update: probably NO (the quotation list endpoint already filters by customerId, dates and search, and a
+   quotation's lines come from the existing get-quotation call); confirm when building. PC/Mac app. Tally only read.
+ PO-1 (user after Round 54: "Don't print the attachment files, print only the quotation"): PRINTING sends only the
+   quotation's own pages, without the items' datasheets / catalogues that "Attach catalogues" (GR-2, Round 36/39:
+   QuotationService.RenderAs → WithDatasheets → DatasheetService.Append) adds after them. Applies to every print:
+   quotation page Ctrl+P / Seal & Print (QuotationEditorViewModel.PrintShortcutAsync, approved and DRAFT), the lists'
+   row Print and Ctrl+P (QuotationListViewModel.PrintSelectedAsync / PrintCoreAsync), proformas too, and the phone if it
+   prints. NOT changed: Save as PDF, Download, Open PDF, Copy PDF, WhatsApp, e-mail — they keep the catalogues as today
+   (the "Attach catalogues" switch still decides those). User confirmed: "only when printing thru printer". Way: a "datasheets=false" choice on the PDF calls
+   (GET {id}/pdf, POST {id}/pdf/sealed, POST /preview, GET {id}/preview) → PrintPdfAsync / PreviewPdfAsync skip
+   WithDatasheets; the apps ask for it only when printing. An older server ignores it (prints as before).
+   Server update: YES (the server must make the PDF without the catalogues) + PC/Mac app. Tally only read.
+ LE-1 (user after Round 54: "In the list mode, pressing enter goes to delivery box, not required"): in the "In the list"
+   editing mode, Enter in the inline Description box UPDATES THE LINE instead of going to the Delivery box — the same as
+   the boxes below (Enter in DescriptionBox = SaveLine). Order becomes Qty → Rate → Disc. % → Description → update.
+   Where: QuotationEditorView.axaml.cs InlineOrder (drop "InlineDeliveryBox"; IL-1 comment). Delivery is still reached
+   with Tab or the mouse; Shift+Enter in Description is still a new line; if the user chose Delivery in the gear's
+   columns (GS-3 StepColumns) the gear order still goes there (not asked to change). Fix the IL-1 test that Enters into
+   Delivery (Round50UiTests line ~211). PC/Mac app only; NO server update.
+ IN-1 (user after Round 54: "Item name disappears in the list mode when clicked an added item"). Reproduced (scratch
+   ZzNameGone): a line opened in the list ("In the list" mode, Edit / Enter) shows its blue name (InlineNameButton); a
+   click on that name (or Shift+Tab from Qty) runs StartChangeItem → IsChangingItem = true → the name is hidden and the
+   EMPTY InlineProductBox "Type another item…" shows, so the name seems gone. Fix: the InlineProductBox opens WITH the
+   item's name in it, all selected (typing replaces it and searches; the list does not open until the user types), the
+   cursor in it. Esc keeps the old item (as today); Enter / Tab with the name unchanged keeps the item and goes on (as
+   GS-3's "Enter keeps the item"); clicking outside leaves the line with its old item. Same in the boxes below needs no
+   change (ProductBox already shows the name). Where: QuotationEditorView.axaml.cs (where IsChangingItem turns on /
+   FocusInline("InlineProductBox"): set the picker text silently to EntryProduct.Name and SelectAll), ViewModel
+   StartChangeItem. Test: open a line in the list, click the name → InlineProductBox text = the item name.
+   PC/Mac app only; NO server update.
+ DU-1 (user after Round 54: "Preview Duplicate in quotation history or today's quotation as icon" → list-row icon previewed
+   → "Not in the menu, when quotation is opened" → previews A (bottom bar) / B (top bar) → "A, add, let not the grey text
+   be a disturbance"). Pictures: docs/handoff/previews/DU1-duplicate-icon-bottom-bar.png, DU1-duplicate-icon-closeup.png.
+   On the QUOTATION PAGE of a saved quotation (Id not null: opened from Today's / History / Drafts …; never on the New
+   page), a square icon button (Classes "sq") in the LeftPill of the bottom action bar, LAST (after Copy PDF / Download /
+   WhatsApp). Icon: two pages with a + on the front one ("M9,9 H21 V21 H9 Z M5,16 H3 V3 H16 V5 M15,11.5 V18.5 M11.5,15
+   H18.5") so it differs from Copy PDF. Command: the existing QuotationEditorViewModel.DuplicateCommand (server duplicate →
+   opens the copy). Shown only to users who make quotations (MakesDocuments, like the list's CanDuplicate; not admin /
+   View only). Shortcut Ctrl+Shift+D (⌘⇧D) on the quotation page (Ctrl+D stays "copy the line below"); key bar + F1 card.
+   "No grey text disturbance": hover text only the short "Duplicate (Ctrl+Shift+D)", NO explaining line or grey hint
+   anywhere (user confirmed: "Hover text only, not the created by line" — the "Created by … · Approved by …" line stays). Unsaved changes: save first, like Make proforma (IsDirty → SaveAsync, stop if it fails).
+   The lists' row Duplicate button stays as today (user: "Not in the menu"). PC/Mac app only; NO server update.
+ HV-1 (user after Round 54: "List all the hover text with images" → page Hover-texts-PC-app.html (scratch, built by a Zz
+   test walking every page + docs; 89 photographed, 54 text only) → "2, 4, 5, 7, 31, 36, 37, 39, 40, 41, 42, 45, 49–64,
+   66, 67, 68, 70, 73, 75, 76, 86, 87, 100 - remove"). REMOVE the hover text (ToolTip.Tip) of these, everywhere the same
+   control appears (every list / every page), nothing else changes:
+     2 "?" page tips button "Tips for this page" (ShellView PageTipsButton) · 4 theme button "Next theme: …" (ThemeTip)
+     · 5 user initial "ravi · Standard" (UserTip) · 7 menu toggle "Hide the menu (icons only)" (SidebarToggleTip)
+     · 31 number ticket "Quotation No." / "Proforma Invoice No." (NumberLabel) · 36 reference date box "Type the date,
+     e.g. …" (RefDateBox) · 37 its "Calendar" button · 39 line grip "Drag up or down to move this item" · 40 line
+     "Remove this line" · 41 Add line "Enter" · 42 "Pick a delivery time" (DeliveryPickButton; also the inline one)
+     · 45 / 49 folded customer name (FoldedCustomerName, BuyerName tip) · 50 lists "Export to Excel" · 51 rows "Open
+     this quotation" · 52 rows Duplicate "A new quotation with the same customer and items" · 53 rows "Print (Ctrl+P)"
+     · 54 History "Show one month" · 55 "Show one day (F2)" · Formater: 56 Approve, 57 Preview, 58 Open in editor,
+     59 Example, 60/61/62 Tally / Zoho / Minimal layout, 63 Clear, 64 the ⓘ of its help line · 66 Products "Show DNU"
+     switch · My Settings ⓘ: 67 PDF file name order, 68 "Just for you …" (theme), 70 letter look (Soft blue …)
+     · 73 Tally "Open / fold" (RawDataToggle) · 75 / 76 number box spinner "Less" / "More" (ModernResources, all
+     NumericUpDowns) · 86 Diagnostics Restore · 87 Diagnostics "The day's summary …" · 100 lists To Follow Up row
+     WhatsApp "Follow up on WhatsApp: copies the PDF …" (FollowUpWhatsAppButton).
+   Where the hover text sat on an ⓘ icon (64, 67, 68, 70), remove the ⓘ icon too (it would show nothing); the short
+   grey line beside it stays. Keys shown in the key bar / F1 card stay. NOT removed: everything else in the list,
+   including the new DU-1 hover "Duplicate (Ctrl+Shift+D)". Tests that read these tips: update. PC/Mac app only;
+   NO server update.
+ NC-1 (user after Round 54: "Quotation number is not copyable in quotation page"): the number in the heading ticket
+   (QuotationEditorView NumberTicket / HeadingText, e.g. TSQ2627-142 or TSPI2627-5) can be copied:
+   - one click on the ticket copies the number (text only) and shows the corner message "Copied: TSQ2627-142" (as CT-2);
+     hand cursor on the ticket; NO hover text at all, not even "Click to copy" (user: "No hover text for the same"; HV-1 removed the old one);
+   - the number text is also selectable with the mouse (SelectableTextBlock, Ctrl+C) like the lines (CT-2);
+   - right-click on the ticket: "Copy number".
+   A PROVISIONAL number (new, not saved yet) is not final: the click then only shows "The number is given when you save"
+   and copies nothing (user confirmed: "No" to copying the provisional number). Also on proforma invoices. PC/Mac app only; NO server update.
+ SN-1 (user after Round 54: "Quotation searched with quotation number, if matches, should appear first"). Today every
+   search is ordered by date (newest first): the list search (QuotationEndpoints list → FilterAsync, OrderByDescending
+   Date) and Ctrl+F find (CatalogEndpoints find: docs … OrderByDescending(Date).Take(6), so with many matches the right
+   number may not even be in the 6). Fix (server): when the search text is a quotation / proforma number, the documents
+   whose NUMBER matches come FIRST, then everything else as today (newest first):
+     1. the exact number ("TSQ2627-142", any letter case, spaces / missing dash forgiven: "tsq2627 142", "TSQ2627142");
+     2. the same sequence in other years ("142" → TSQ2627-142, TSQ2526-142 …, newest year first; "-142" too);
+     3. numbers that only contain it (TSQ2627-1420 …), then the other matches (amounts, items, references …).
+   Ctrl+F find takes the number matches before the Take(6). Same in Today's / Drafts / History / Proformas lists and the
+   top search box. Paging (QH-1 LoadMore / counts) must keep this order. Tests: server search order + Ctrl+F.
+   Server update: YES (the server orders the results). PC/Mac app unchanged (phone gets it too, through the server).
+ DD-1 (user after Round 54: "Reduce the size of description box by 50 percent and move the delivery box to the right of
+   it in the edit in the list mode, preview" → A). Picture: docs/handoff/previews/DD1-description-half-delivery-beside.png.
+   Only the "In the list" mode (a line opened in the list, QuotationEditorView inline row, StackPanel Grid.Column=1):
+   InlineDescriptionBox and InlineDeliveryBox go side by side in one row (Grid "*,*"): Description = half the item column
+   width (column 0), Delivery (Width 170, with its ▾ list) right next to it, 8 px gap, top-aligned (Delivery stays at the
+   top when the Description grows to 4 lines, DH-1). The open line is one row shorter. Tab order Description → Delivery
+   unchanged; Enter in Description updates the line (LE-1). Boxes-below mode unchanged. PC/Mac app only; NO server update.
+ SU-1 (user after Round 54: "Add the red underline fix to list"). Seen in the DD-1 preview (scratch ZzDescHalf, picture
+   docs/handoff/previews/SU1-stray-red-underline.png): with a line open in the list ("In the list" mode) and a misspelt /
+   unknown word in its description ("Mitutoyo"), a short red wavy spelling line is drawn over "Remarks" of the folded
+   footer line ("Remarks: — · Terms: — · Prepared by: ravi"), where there is no text. Likely cause (check first): the
+   boxes-below DescriptionBox is bound to the same EntryDescription and is hidden in that mode, but its SpellCheck
+   adorner (Controls/SpellCheck.cs, AdornerLayer) still draws at its last place; or the inline box's adorner is not moved
+   when the row's layout changes. Fix: a spelling underline is drawn only for a TextBox that is effectively visible and
+   is redrawn / cleared when its box hides, moves or changes size. Test: list mode, open a line, type an unknown word in
+   the description → no red line outside the box (render and check pixels / adorner bounds). PC/Mac app only; NO server
+   update.
+ LN-2 (user after Round 54: "Add the customer name fix"; seen in the DU list preview, Today's Quotations: "APEX
+   ENTERPRISES PRIVATE LIMITED" ran under the TOTAL "19,647.00"). Cause: QuotationListView row (Grid.qrow, columns
+   118,72,94,*,110,…) puts the customer TextBlock in a horizontal StackPanel (with the notes chip), which gives it endless
+   width, so TextTrimming never cuts it and a long name draws over the Total column. Fix: the name and the notes chip in a
+   DockPanel (chip docked right) or a Grid "*,Auto", so the name ends in "…" inside its own column, with a 12 px gap
+   before the Total; the date column gets a small gap before the name too (the date touched the name). The whole name
+   is still found by search and shown when the quotation opens; NO hover text (user dislikes extra hover text, HV-1).
+   Same row template = all lists (Drafts, Today's, History, Proformas, To Follow Up). Test: a long customer name → the
+   name's right edge stays left of the Total. PC/Mac app only; NO server update.
+
  NOTHING LEFT TO BUILD after Round 41 (Z8 phone part, RD-5b, SL-2, PD-2 built on "Do, for Android and mac too").
  SR-1 and DB-1 below were BUILT in Round 42 ("Do only for windows").
  SG-1 was BUILT in Round 43 ("Do only for windows").

@@ -42,6 +42,9 @@ public sealed class ClientConfig
 
     /// <summary>Round 39 (IE-1), My Settings → "Editing a line": true = in the list itself; false = in the boxes below (old way).</summary>
     public bool EditLineInList { get; set; }
+
+    /// <summary>CQ-1 (Round 55): the "Copy items from" window opens on the side used last (Quotation = true).</summary>
+    public bool CopyFromQuotation { get; set; }
     /// <summary>
     /// Where the WhatsApp button opens the customer's chat on this PC: "App" (the WhatsApp program) or "Web" (WhatsApp Web in
     /// the browser).

@@ -140,8 +140,7 @@
         <StackPanel Spacing="8">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="h2" Text="🔬 Raw Tally data (for checking)" VerticalAlignment="Center" />
-            <ToggleButton Grid.Column="1" Name="RawDataToggle" Classes="round" IsChecked="{Binding RawDataOpen}" Width="28" Height="28" Padding="0"
-                          ToolTip.Tip="Open / fold">
+            <ToggleButton Grid.Column="1" Name="RawDataToggle" Classes="round" IsChecked="{Binding RawDataOpen}" Width="28" Height="28" Padding="0">
               <Path Data="M6,9 L12,15 L18,9" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.8" Width="11" Stretch="Uniform"
                     HorizontalAlignment="Center" VerticalAlignment="Center" />
             </ToggleButton>

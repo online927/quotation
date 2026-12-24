@@ -77,6 +77,7 @@ public static class HelpContent
             "**Save** (green) or [Ctrl+Enter] or the middle mouse button — approves and saves the PDF in your PDF folder.",
             "**Seal** — the stamp button or [Alt+S] puts your seal on the PDF (only on your own quotations).",
             "**Copy PDF** [Ctrl+Shift+C] — paste the file in WhatsApp, e-mail or a folder with [Ctrl+V].",
+            "**Duplicate** [Ctrl+Shift+D] (last icon, on a quotation you opened) — a new quotation with the same customer and items.",
             "**WhatsApp** [Ctrl+W] opens the customer's chat; the PDF is ready to paste.",
             "**Print** with [Ctrl+P]; a draft prints with a DRAFT mark.",
             "**Approved quotation** — Download, Copy and WhatsApp stay; change anything and Save comes back.",

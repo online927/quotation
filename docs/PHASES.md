@@ -1352,3 +1352,28 @@ No server update needed (PC and Mac app only). Tally is not touched.
 
 1. README.md rewritten short and plain (RD-1): what the software is, four points, links to the documents and the build
    commands. No app build; no server update. Tally is not touched.
+
+### Round 55 (Windows and Mac)
+
+1. Copy items from an earlier quotation (CQ-1): the round button beside Items opens "Copy items from" with a switch
+   [Tally invoice | Quotation] (the Tally side only when the administrator's "Copy from Tally invoice" is on). The
+   Quotation side lists This customer's or Any customer's quotations (drafts too, no proformas) of the last 1 / 3 / 6 /
+   12 months, with a search box for Any customer. Tick the items, keep discounts and descriptions or not, Today's rate
+   or Quoted rate, then "Add N items". Items no longer in Tally are skipped. The window opens on the side used last.
+   Everyone who can change the quotation has the button, even before a customer is chosen.
+2. Printing sends only the quotation's own pages, without the attached catalogues (PO-1). Save, Copy, WhatsApp and
+   e-mail still attach them.
+3. "In the list" editing: Enter in Description updates the line; Delivery is reached with Tab or the mouse (LE-1).
+4. "In the list" editing: clicking the item name to change it keeps the name in the box, all selected (IN-1).
+5. A Duplicate icon (two pages with a +) last in the bottom bar of an opened quotation, and Ctrl+Shift+D (DU-1). Not on
+   the New page. Unsaved changes are saved first.
+6. 38 hover texts removed (HV-1), with the ⓘ icons of the Formater and My Settings.
+7. A click on the quotation number copies it ("Copied: …"); right-click has "Copy number". A provisional number is not
+   copied (NC-1).
+8. Searching a quotation number shows that quotation first, then the same number of other years, then numbers that
+   contain it; also in Ctrl+F (SN-1). A number typed without its dash is found too.
+9. "In the list" editing: Description is half as wide with Delivery beside it (DD-1).
+10. The stray red spelling line that showed over "Remarks" while a line was open in the list is gone (SU-1).
+11. Long customer names in Today's Quotations, Drafts and History end with "…" and no longer push the columns (LN-2).
+
+Server update needed (for printing without catalogues and the number search order). Tally is not touched.

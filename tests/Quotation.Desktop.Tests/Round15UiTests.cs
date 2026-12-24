@@ -81,7 +81,7 @@ public class Round15UiTests
 
         // The Edit and remove buttons on the lines never keep the keyboard: Space after Edit cannot press "remove" on line 2.
         var rowButtons = view.GetVisualDescendants().OfType<Button>()
-            .Where(b => b.Content as string == "Edit" || ToolTip.GetTip(b) as string == "Remove this line").ToList();
+            .Where(b => b.Content as string == "Edit" || ReferenceEquals(b.Command, editor.RemoveLineCommand)).ToList();
         Assert.NotEmpty(rowButtons);
         Assert.All(rowButtons, b => Assert.False(b.Focusable));
 

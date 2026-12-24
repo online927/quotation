@@ -440,6 +440,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         OnPropertyChanged(nameof(ShowDownload));
         OnPropertyChanged(nameof(ShowOpenPdf));
         OnPropertyChanged(nameof(ShowCopyPdf));
+        OnPropertyChanged(nameof(ShowDuplicate));
         OnPropertyChanged(nameof(ShowLeftPill));
         OnPropertyChanged(nameof(ShowPillLine));
     }
@@ -1380,9 +1381,9 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (CanSeal) SealPdf = !SealPdf;
     }
     /// <summary>AB-2: the left pill (Approve · Save | Seal · Copy · WhatsApp) and the right one (Clear / Cancel / Delete).</summary>
-    public bool ShowLeftPill => ShowSaveButton || ShowDownload || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || CanRegeneratePdf || CanSeal;
+    public bool ShowLeftPill => ShowSaveButton || ShowDownload || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || CanRegeneratePdf || CanSeal || ShowDuplicate;
     public bool ShowRightPill => ShowClear || ShowCancel || CanDelete;
-    public bool ShowPillLine => ShowSaveButton && (CanSeal || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp);
+    public bool ShowPillLine => ShowSaveButton && (CanSeal || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || ShowDuplicate);
     /// <summary>
     /// The green Save button (saves the PDF in the PDF folder). VO-1 (Round 48): View-only users get it too, on an approved
     /// document with its PDF (it only saves that PDF; it never changes the quotation).
@@ -1666,6 +1667,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private void NotifyState()
     {
         OnPropertyChanged(nameof(ShowCopyInvoice));
+        OnPropertyChanged(nameof(ShowCopyItems));
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(CanEditContent));
         OnPropertyChanged(nameof(ShowLineEntry));
@@ -1701,6 +1703,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         OnPropertyChanged(nameof(CanSaveAsPdf));
         OnPropertyChanged(nameof(ShowSealButton));
         OnPropertyChanged(nameof(ShowCopyPdf));
+        OnPropertyChanged(nameof(ShowDuplicate));
         OnPropertyChanged(nameof(ShowLeftPill));
         OnPropertyChanged(nameof(ShowRightPill));
         OnPropertyChanged(nameof(ShowPillLine));
@@ -2080,10 +2083,15 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
 
     /// <summary>"⎘ Copy from Tally invoice" beside Items: the administrator's switch is on, a Tally customer is chosen, and the page can be changed.</summary>
     public bool ShowCopyInvoice => _settings.Quotation.CopyFromTallyInvoice && CustomerId is not null && CanEditContent;
+    /// <summary>CQ-1 (Round 55): the round "Copy items from" button: everyone who can change the page (an invoice or a quotation).</summary>
+    public bool ShowCopyItems => CanEditContent;
+    /// <summary>CQ-1: the Tally invoice side follows the administrator's switch "Copy from Tally invoice".</summary>
+    public bool CanCopyFromTally => _settings.Quotation.CopyFromTallyInvoice;
 
     partial void OnCustomerIdChanged(int? value)
     {
         OnPropertyChanged(nameof(ShowCopyInvoice));
+        OnPropertyChanged(nameof(HasCopyCustomer));
         OnPropertyChanged(nameof(ShowHistoryIcon));
         IsHistoryOpen = false;
     }
@@ -2152,14 +2160,22 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [RelayCommand]
     public async Task OpenInvoicesAsync()
     {
-        if (!ShowCopyInvoice || CustomerId is null) return;
+        if (!ShowCopyItems) return;
         InvoiceUseTodayRate = true;
+        QuoteUseTodayRate = true;
+        QuoteKeepDetails = true;
+        // CQ-1: the side used last; the Tally side only with the switch on and a Tally customer chosen
+        _copyFromQuotation = _session.Config.CopyFromQuotation || !ShowCopyInvoice;
+        if (!HasCopyCustomer) _quoteAnyCustomer = true;
+        NotifyCopySide();
         IsInvoiceOpen = true;
-        await LoadInvoicesAsync();
+        if (CopyFromQuotation) await LoadPastQuotationsAsync();
+        else await LoadInvoicesAsync();
     }
 
     private async Task LoadInvoicesAsync()
     {
+        if (CopyFromQuotation) { await LoadPastQuotationsAsync(); return; }
         if (CustomerId is not { } customer) return;
         Invoices.Clear();
         SelectedInvoice = null;
@@ -2191,6 +2207,241 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         IsInvoiceOpen = false;
         SelectedInvoice = null;
         Invoices.Clear();
+        SelectedPastQuotation = null;
+        PastQuotations.Clear();
+    }
+
+    // ================================================================= CQ-1 (Round 55): copy items from an earlier quotation
+
+    private bool _copyFromQuotation;
+    private bool _quoteAnyCustomer;
+
+    /// <summary>The window's switch: [Tally invoice | Quotation]; the side used last opens next time.</summary>
+    public bool CopyFromQuotation
+    {
+        get => _copyFromQuotation;
+        set
+        {
+            if (_copyFromQuotation == value || (!value && !ShowCopyInvoice)) { OnPropertyChanged(); return; }
+            _copyFromQuotation = value;
+            _session.Config.CopyFromQuotation = value;
+            try { _session.Config.Save(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            NotifyCopySide();
+            if (IsInvoiceOpen) _ = value ? LoadPastQuotationsAsync() : LoadInvoicesAsync();
+        }
+    }
+    public bool CopyFromTally { get => !CopyFromQuotation; set => CopyFromQuotation = !value; }
+    /// <summary>The Tally invoice choice of the switch: the administrator's switch is on (greyed without a Tally customer).</summary>
+    public bool ShowCopySwitch => CanCopyFromTally;
+    public bool CanPickTallySide => ShowCopyInvoice;
+    public string CopyTitle => CopyFromQuotation ? "Copy items from a quotation" : "Copy items from a Tally invoice";
+    public bool HasCopyCustomer => CustomerId is not null || !string.IsNullOrWhiteSpace(BuyerName);
+
+    /// <summary>[This customer | Any customer]; Any customer shows a search box.</summary>
+    public bool QuoteAnyCustomer
+    {
+        get => _quoteAnyCustomer;
+        set
+        {
+            if (!value && !HasCopyCustomer) { OnPropertyChanged(); return; }
+            if (_quoteAnyCustomer == value) return;
+            _quoteAnyCustomer = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(QuoteThisCustomer));
+            if (IsInvoiceOpen && CopyFromQuotation) _ = LoadPastQuotationsAsync();
+        }
+    }
+    public bool QuoteThisCustomer { get => !QuoteAnyCustomer; set => QuoteAnyCustomer = !value; }
+
+    [ObservableProperty] private string _quoteSearch = "";
+    private CancellationTokenSource? _quoteSearchDelay;
+    partial void OnQuoteSearchChanged(string value)
+    {
+        _quoteSearchDelay?.Cancel();
+        var delay = _quoteSearchDelay = new CancellationTokenSource();
+        _ = Task.Delay(300, delay.Token).ContinueWith(t =>
+        {
+            if (!t.IsCanceled) Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (IsInvoiceOpen && CopyFromQuotation) _ = LoadPastQuotationsAsync(); });
+        }, TaskScheduler.Default);
+    }
+
+    private void NotifyCopySide()
+    {
+        OnPropertyChanged(nameof(CopyFromQuotation));
+        OnPropertyChanged(nameof(CopyFromTally));
+        OnPropertyChanged(nameof(CopyTitle));
+        OnPropertyChanged(nameof(ShowCopySwitch));
+        OnPropertyChanged(nameof(CanPickTallySide));
+        OnPropertyChanged(nameof(QuoteAnyCustomer));
+        OnPropertyChanged(nameof(QuoteThisCustomer));
+        OnPropertyChanged(nameof(HasCopyCustomer));
+    }
+
+    /// <summary>The earlier quotations (drafts too; no proformas; not the one open), newest first.</summary>
+    public ObservableCollection<PastQuotationRow> PastQuotations { get; } = [];
+    [ObservableProperty] private PastQuotationRow? _selectedPastQuotation;
+    public ObservableCollection<PastItemViewModel> PastItems { get; } = [];
+    [ObservableProperty] private bool _pastItemsLoading;
+    /// <summary>Today's rate from Tally (true, at first) or the rate on the earlier quotation.</summary>
+    [ObservableProperty] private bool _quoteUseTodayRate = true;
+    public bool QuoteUseQuotedRate { get => !QuoteUseTodayRate; set => QuoteUseTodayRate = !value; }
+    partial void OnQuoteUseTodayRateChanged(bool value) => OnPropertyChanged(nameof(QuoteUseQuotedRate));
+    /// <summary>2A: "Keep discounts and descriptions" (ticked at first).</summary>
+    [ObservableProperty] private bool _quoteKeepDetails = true;
+    private string _pastCurrency = "";
+    public bool HasSelectedPastQuotation => SelectedPastQuotation is not null;
+    public string PastItemsTitle { get; private set; } = "";
+    public int PastAddCount => PastItems.Count(i => i.IsTicked && i.InTally);
+    public string PastAddText => PastAddCount == 1 ? "Add 1 item" : $"Add {PastAddCount} items";
+    public bool HasPastQuotations => PastQuotations.Count > 0;
+
+    private int _pastLoad;
+    private async Task LoadPastQuotationsAsync()
+    {
+        var mine = ++_pastLoad;
+        PastQuotations.Clear();
+        SelectedPastQuotation = null;
+        InvoiceMessage = null;
+        InvoiceLoading = true;
+        OnPropertyChanged(nameof(HasPastQuotations));
+        try
+        {
+            var from = DateOnly.FromDateTime(DateTime.Today).AddMonths(-InvoiceMonths);
+            var any = QuoteAnyCustomer || !HasCopyCustomer;
+            var search = any ? (QuoteSearch ?? "").Trim() : null;
+            int? customer = any ? null : CustomerId;
+            // a customer typed by hand (no Tally ledger): its quotations are found by the name
+            if (!any && customer is null) search = BuyerName.Trim();
+            var rows = await _session.Api.QuotationsAsync(string.IsNullOrEmpty(search) ? null : search, from: from, customerId: customer,
+                take: 200, type: DocumentType.Quotation);
+            if (mine != _pastLoad) return;
+            foreach (var r in rows.Where(r => r.Id != Id))
+                if (any || customer is not null || string.Equals(r.CustomerName.Trim(), BuyerName.Trim(), StringComparison.OrdinalIgnoreCase))
+                    PastQuotations.Add(new PastQuotationRow(r, any));
+            if (PastQuotations.Count == 0)
+                InvoiceMessage = any ? $"No quotations in the {InvoicePeriodText}." : $"No earlier quotations for this customer in the {InvoicePeriodText}.";
+        }
+        catch (ApiException ex)
+        {
+            if (mine == _pastLoad) InvoiceMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            if (mine == _pastLoad) InvoiceMessage = "The server could not be reached: " + ex.Message;
+        }
+        finally
+        {
+            if (mine == _pastLoad) InvoiceLoading = false;
+            OnPropertyChanged(nameof(HasPastQuotations));
+        }
+    }
+
+    partial void OnSelectedPastQuotationChanged(PastQuotationRow? value)
+    {
+        foreach (var old in PastItems) old.PropertyChanged -= OnPastItemChanged;
+        PastItems.Clear();
+        PastItemsTitle = value is null ? "" : $"Items of {value.Number} · " + (value.ShowsCustomer ? value.Customer : value.DateText);
+        OnPropertyChanged(nameof(PastItemsTitle));
+        OnPropertyChanged(nameof(HasSelectedPastQuotation));
+        NotifyPastCount();
+        if (value is not null) _ = LoadPastItemsAsync(value);
+    }
+
+    private async Task LoadPastItemsAsync(PastQuotationRow row)
+    {
+        PastItemsLoading = true;
+        try
+        {
+            var q = await _session.Api.QuotationAsync(row.Id);
+            if (SelectedPastQuotation != row) return;
+            _pastCurrency = q.Currency;
+            var ids = q.Lines.Where(l => l.ProductId is not null).Select(l => l.ProductId!.Value).Distinct().ToList();
+            var products = new Dictionary<int, ProductDetailDto?>();
+            foreach (var id in ids)
+            {
+                try
+                {
+                    var p = await _session.Api.ProductAsync(id);
+                    products[id] = p.IsDeleted || p.Hidden ? null : p;
+                }
+                catch (ApiException)
+                {
+                    products[id] = null;
+                }
+            }
+            if (SelectedPastQuotation != row) return;
+            var sameCurrency = Currencies.IsUsd(q.Currency) == IsUsd;
+            foreach (var line in q.Lines.OrderBy(l => l.LineNo))
+            {
+                var product = line.ProductId is { } pid ? products.GetValueOrDefault(pid) : null;
+                var item = new PastItemViewModel(line, product, InQuotationCurrency(product?.Rate), sameCurrency);
+                item.PropertyChanged += OnPastItemChanged;
+                PastItems.Add(item);
+            }
+            if (!sameCurrency) QuoteUseTodayRate = true;
+            OnPropertyChanged(nameof(PastSameCurrency));
+            NotifyPastCount();
+        }
+        catch (ApiException ex)
+        {
+            InvoiceMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            InvoiceMessage = "The server could not be reached: " + ex.Message;
+        }
+        finally
+        {
+            PastItemsLoading = false;
+        }
+    }
+
+    /// <summary>A quoted rate in another currency (₹ / $) cannot be used: today's rate only.</summary>
+    public bool PastSameCurrency => PastItems.Count == 0 || PastItems[0].SameCurrency;
+
+    private void OnPastItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => NotifyPastCount();
+    private void NotifyPastCount()
+    {
+        OnPropertyChanged(nameof(PastAddCount));
+        OnPropertyChanged(nameof(PastAddText));
+    }
+
+    /// <summary>Adds the ticked items (those still in Tally) to THIS quotation; the other quotation's customer and terms are not copied.</summary>
+    [RelayCommand]
+    public void AddPastItems()
+    {
+        if (SelectedPastQuotation is not { } from || !CanEditContent) return;
+        var add = PastItems.Where(i => i.IsTicked && i.InTally).ToList();
+        var skipped = PastItems.Count(i => !i.InTally);
+        var todayRate = QuoteUseTodayRate || !PastSameCurrency;
+        foreach (var i in add)
+        {
+            var p = i.Product!;
+            Lines.Add(new QuotationLineViewModel
+            {
+                ProductId = p.Id,
+                ItemName = p.Name,
+                PartNumber = p.PartNumber,
+                Hsn = p.Hsn,
+                GstRate = p.GstRate,
+                Unit = p.Unit,
+                TallyRate = p.Rate,
+                Quantity = i.Quantity,
+                Rate = todayRate ? i.TodayRate ?? i.QuotedRate : i.QuotedRate,
+                DiscountPercent = QuoteKeepDetails ? i.Line.DiscountPercent : 0,
+                Description = QuoteKeepDetails ? i.Line.Description.Trim() : (p.Description ?? "").Trim(),
+                ZeroGst = WithoutGst,
+            });
+        }
+        CloseInvoices();
+        if (add.Count == 0) return;
+        Renumber();
+        MarkDirty();
+        RecalculateTotals();
+        OnPropertyChanged(nameof(CanApprove));
+        OnPropertyChanged(nameof(CanSaveAsPdf));
+        var what = add.Count == 1 ? "1 item" : $"{add.Count} items";
+        _navigator.Toast($"{what} added from quotation {from.Number}" + (skipped > 0 ? $" ({skipped} skipped: not in Tally now)." : "."));
     }
 
     /// <summary>TI-1 (Invoices page → "Copy items to a new quotation"): this new quotation gets the invoice's customer and items.</summary>
@@ -3024,12 +3275,12 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private string? _sealPinOnce;
 
     /// <summary>The approved PDF: plain (pin null) or sealed; a refused PIN is forgotten so it is asked again next time.</summary>
-    private async Task<byte[]> PdfBytesAsync(Guid id, string? pin)
+    private async Task<byte[]> PdfBytesAsync(Guid id, string? pin, bool forPrinter = false)
     {
-        if (pin is null) return await _session.Api.QuotationPdfAsync(id);
+        if (pin is null) return await _session.Api.QuotationPdfAsync(id, forPrinter: forPrinter);
         try
         {
-            return await _session.Api.SealedPdfAsync(id, pin.Trim());
+            return await _session.Api.SealedPdfAsync(id, pin.Trim(), forPrinter: forPrinter);
         }
         catch (ApiException)
         {
@@ -3163,7 +3414,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             string name;
             if (approvedPdf && Id is { } id)
             {
-                pdf = await PdfBytesAsync(id, pin);
+                pdf = await PdfBytesAsync(id, pin, forPrinter: true); // PO-1 (Round 55): paper gets no catalogues
                 name = PdfFileName();
             }
             else
@@ -3212,13 +3463,23 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (HasPdf) await OpenPdfCoreAsync();
     });
 
+    /// <summary>
+    /// DU-1 (Round 55): the Duplicate icon (last in the bottom bar) and Ctrl+Shift+D on a saved quotation that was opened
+    /// (not on the New page), for its maker; a new quotation with the same customer and items opens.
+    /// </summary>
+    public bool ShowDuplicate => Id is not null && !_startedNew && CanAct;
+
     [RelayCommand]
-    private Task DuplicateAsync() => RunAsync(async () =>
+    private async Task DuplicateAsync()
     {
-        if (Id is null) return;
-        var copy = await _session.Api.DuplicateQuotationAsync(Id.Value);
-        _navigator.OpenQuotation(copy.Id);
-    });
+        if (Id is null || !ShowDuplicate) return;
+        if (IsDirty && !await SaveAsync()) return; // unsaved changes are saved first (like Make proforma)
+        await RunAsync(async () =>
+        {
+            var copy = await _session.Api.DuplicateQuotationAsync(Id!.Value);
+            _navigator.OpenQuotation(copy.Id);
+        });
+    }
 
     /// <summary>Creates a proforma invoice from this quotation (own TSPI number) and opens it.</summary>
     [RelayCommand]
@@ -3306,6 +3567,61 @@ public sealed partial class InvoiceItemViewModel : ObservableObject
     /// <summary>"+4%" when today's rate is higher than the invoice's (orange), "−3%" when lower.</summary>
     public string ChangeText => TodayRate is { } r && InvoiceRate > 0 && r != InvoiceRate
         ? (r > InvoiceRate ? "+" : "−") + Math.Abs(Math.Round((r - InvoiceRate) * 100 / InvoiceRate, 0)).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%"
+        : "";
+    public bool HasChange => ChangeText.Length > 0;
+
+    [ObservableProperty] private bool _isTicked;
+}
+
+/// <summary>CQ-1 (Round 55): one earlier quotation in the "Copy items from a quotation" window.</summary>
+public sealed class PastQuotationRow(QuotationSummaryDto s, bool showsCustomer)
+{
+    public Guid Id { get; } = s.Id;
+    public string Number { get; } = s.Number ?? "Draft";
+    public string DateText { get; } = s.Date.ToString("dd-MMM-yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    public bool ShowsCustomer { get; } = showsCustomer;
+    public string Customer { get; } = s.CustomerName;
+    /// <summary>MADE BY (This customer) or CUSTOMER (Any customer).</summary>
+    public string Who { get; } = showsCustomer ? s.CustomerName : (s.Owner ?? s.CreatedBy);
+    public string Status { get; } = s.Status is QuotationStatus.Approved or QuotationStatus.Generated
+        ? s.Outcome switch { QuotationOutcome.Won => "Won", QuotationOutcome.Lost => "Lost", _ => "Approved" }
+        : s.Status == QuotationStatus.PendingReview ? "Pending review" : s.Status.ToString();
+    public bool IsGood => Status is "Won" or "Approved";
+    public bool IsBad => Status is "Lost" or "Cancelled";
+    public bool IsPlain => !IsGood && !IsBad;
+    public int Items { get; } = s.LineCount;
+    public string ValueText { get; } = s.TotalText;
+}
+
+/// <summary>CQ-1: one line of an earlier quotation, with a tick.</summary>
+public sealed partial class PastItemViewModel : ObservableObject
+{
+    public PastItemViewModel(QuotationLineDto line, ProductDetailDto? product, decimal? todayRate, bool sameCurrency)
+    {
+        Line = line;
+        Product = product;
+        TodayRate = todayRate;
+        SameCurrency = sameCurrency;
+        _isTicked = product is not null;
+    }
+
+    public QuotationLineDto Line { get; }
+    public ProductDetailDto? Product { get; }
+    public bool SameCurrency { get; }
+    public string ItemName => Line.ItemName;
+    public decimal Quantity => Line.Quantity;
+    public string QuantityText => $"{Line.Quantity:0.###} {Line.Unit}".Trim();
+    public decimal QuotedRate => Line.Rate;
+    public decimal? TodayRate { get; }
+    public bool InTally => Product is not null;
+    public bool NotInTally => Product is null;
+    public double RowOpacity => InTally ? 1 : 0.55;
+    public string QuotedRateText => IndianFormat.Amount(QuotedRate);
+    public string DiscountText => Line.DiscountPercent == 0 ? "—" : $"{Line.DiscountPercent:0.##}%";
+    public string TodayRateText => NotInTally ? "skipped" : TodayRate is { } r ? IndianFormat.Amount(r) : "—";
+    /// <summary>"+4%" when today's rate is higher than the quoted one, "−3%" when lower (same currency only).</summary>
+    public string ChangeText => SameCurrency && TodayRate is { } r && QuotedRate > 0 && r != QuotedRate
+        ? (r > QuotedRate ? "+" : "−") + Math.Abs(Math.Round((r - QuotedRate) * 100 / QuotedRate, 0)).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%"
         : "";
     public bool HasChange => ChangeText.Length > 0;
 

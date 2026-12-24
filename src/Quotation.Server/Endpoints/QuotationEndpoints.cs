@@ -28,8 +28,7 @@ public static class QuotationEndpoints
         {
             var notesOn = settings.Quotation.InternalNotes; // Round 39 (Z8): search, count and newest note only while on
             var query = await FilterAsync(db, q, status, source, from, to, customerId, type, outcome, followUpDue, sequence, fy, notesOn, ct);
-            var rows = await query
-                .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedUtc)
+            var rows = await NumberFirst(query, q)
                 .Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 100, 1, 20000))
                 .Select(x => new QuotationSummaryDto(x.Id, x.Number, x.Date, x.Status, x.Source, x.Buyer.Name, x.Buyer.Gstin,
                     x.Lines.OrderBy(l => l.LineNo).Select(l => l.ItemName).FirstOrDefault() ?? "", x.Lines.Count, x.GrandTotal,
@@ -94,21 +93,22 @@ public static class QuotationEndpoints
                 return svc.ToDto(q);
             }));
 
-        g.MapGet("/{id:guid}/pdf", async (Guid id, string? layout, QuotationDbContext db, QuotationService svc, PdfStorage storage, AuditService audit,
+        // PO-1 (Round 55): datasheets=false = for a printer: without the items' catalogues (an older app never sends it).
+        g.MapGet("/{id:guid}/pdf", async (Guid id, string? layout, bool? datasheets, QuotationDbContext db, QuotationService svc, PdfStorage storage, AuditService audit,
             HttpContext ctx, CancellationToken ct) =>
         {
             var q = await db.Quotations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
             var path = storage.FullPath(q?.PdfPath);
             if (q is null || path is null) return Results.NotFound(new ApiError("No PDF has been generated for this quotation."));
             // Printed fresh, so it shows who printed it and when (as Tally does).
-            var bytes = await svc.PrintPdfAsync(id, User(ctx), ct, layout: Layout(layout));
+            var bytes = await svc.PrintPdfAsync(id, User(ctx), ct, layout: Layout(layout), datasheets: datasheets ?? true);
             if (bytes is null) return Results.NotFound(new ApiError("No PDF has been generated for this quotation."));
             await audit.WriteAsync(ctx.User.UserName(), ctx.Machine(), "PdfDownloaded", "Quotation", id.ToString(), q.Number ?? "", ct);
             return Results.File(bytes, "application/pdf", Path.GetFileName(path));
         });
 
         // The PDF with the user's own seal and their 4-digit seal PIN (administrators do not seal).
-        g.MapPost("/{id:guid}/pdf/sealed", async (Guid id, string? layout, SealedPdfRequest r, QuotationService svc, SealService seal,
+        g.MapPost("/{id:guid}/pdf/sealed", async (Guid id, string? layout, bool? datasheets, SealedPdfRequest r, QuotationService svc, SealService seal,
             SettingsService settings, QuotationDbContext db, HttpContext ctx, CancellationToken ct) =>
         {
             try
@@ -116,7 +116,7 @@ public static class QuotationEndpoints
                 var user = User(ctx);
                 var account = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Username == user.UserName, ct);
                 var image = seal.Authorize(user, account, r.Pin, settings.Quotation.SealPin);
-                var bytes = await svc.PrintPdfAsync(id, user, ct, image, Layout(layout));
+                var bytes = await svc.PrintPdfAsync(id, user, ct, image, Layout(layout), datasheets ?? true);
                 return bytes is null
                     ? Results.Json(new ApiError("Only an approved quotation can be sealed: approve it first.", null, ApiErrorCodes.InvalidState), statusCode: 409)
                     : Results.File(bytes, "application/pdf");
@@ -140,11 +140,11 @@ public static class QuotationEndpoints
             }
         });
 
-        g.MapGet("/{id:guid}/preview", async (Guid id, QuotationService svc, PdfQuotationRenderer pdf, HttpContext ctx, CancellationToken ct) =>
+        g.MapGet("/{id:guid}/preview", async (Guid id, bool? datasheets, QuotationService svc, PdfQuotationRenderer pdf, HttpContext ctx, CancellationToken ct) =>
         {
             try
             {
-                return Results.File(await svc.PreviewPdfAsync(id, pdf, ct, User(ctx)), "application/pdf", "preview.pdf");
+                return Results.File(await svc.PreviewPdfAsync(id, pdf, ct, User(ctx), datasheets ?? true), "application/pdf", "preview.pdf");
             }
             catch (QuotationException ex)
             {
@@ -329,6 +329,28 @@ public static class QuotationEndpoints
     }
 
     /// <summary>The quotations matching the list's search and filters (shared by the list and its counts).</summary>
+    /// <summary>
+    /// SN-1 (Round 55): a search for a quotation number shows the matches first: the exact number (spaces, dashes and
+    /// case forgiven), then the same number part in other years, then numbers that contain it; the rest follow, newest first.
+    /// Only a one-word search with a digit is a number search; otherwise the order stays newest first.
+    /// </summary>
+    internal static IQueryable<Quotation.Data.Entities.QuotationHeader> NumberFirst(IQueryable<Quotation.Data.Entities.QuotationHeader> query, string? q)
+    {
+        var text = (q ?? "").Trim();
+        if (text.Length == 0 || text.Any(char.IsWhiteSpace) || !text.Any(char.IsDigit))
+            return query.OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedUtc);
+        var exact = new string(text.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        var digits = new string(text.Reverse().TakeWhile(char.IsDigit).Reverse().ToArray());
+        int? sequence = digits.Length is > 0 and <= 9 ? int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) : null;
+        var like = "%" + text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+        return query
+            .OrderBy(x => x.Number == null ? 3
+                : x.Number.Replace("-", "").Replace(" ", "").Replace("/", "").ToUpper() == exact ? 0
+                : sequence != null && x.Sequence == sequence ? 1
+                : EF.Functions.Like(x.Number, like, "\\") ? 2 : 3)
+            .ThenByDescending(x => x.Date).ThenByDescending(x => x.CreatedUtc);
+    }
+
     private static async Task<IQueryable<Quotation.Data.Entities.QuotationHeader>> FilterAsync(QuotationDbContext db, string? q, QuotationStatus? status, QuotationSource? source,
         DateOnly? from, DateOnly? to, int? customerId, DocumentType? type, QuotationOutcome? outcome, bool? followUpDue, int? sequence,
         FinancialYearService fy, bool notesOn, CancellationToken ct)
@@ -397,6 +419,8 @@ public static class QuotationEndpoints
                         EF.Functions.Like(x.DispatchedThrough, like, "\\") ||
                         EF.Functions.Like(x.Destination, like, "\\") ||
                         EF.Functions.Like(x.Number!, like, "\\") ||
+                        // SN-1 (Round 55): a number typed without its dash or with spaces ("tsq2627 142") is found too
+                        (compactLike != null && x.Number != null && EF.Functions.Like(x.Number.Replace("-", "").Replace(" ", "").Replace("/", ""), compactLike)) ||
                         EF.Functions.Like(x.Buyer.Name, like, "\\") ||
                         EF.Functions.Like(x.Buyer.Gstin, like, "\\") ||
                         EF.Functions.Like(x.Buyer.ContactPerson, like, "\\") ||

@@ -136,7 +136,7 @@ public static class CatalogEndpoints
                 docs = docs.Where(x => (x.Number != null && EF.Functions.Like(x.Number, like, "\\")) || x.Sequence == sequence);
             else
                 docs = docs.Where(x => (x.Number != null && EF.Functions.Like(x.Number, like, "\\")) || EF.Functions.Like(x.Buyer.Name, like, "\\"));
-            var found = await docs.OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedUtc).Take(6)
+            var found = await QuotationEndpoints.NumberFirst(docs, text).Take(6) // SN-1 (Round 55): number matches first
                 .Select(x => new QuotationSummaryDto(x.Id, x.Number, x.Date, x.Status, x.Source, x.Buyer.Name, x.Buyer.Gstin,
                     "", x.Lines.Count, x.GrandTotal, x.CreatedBy, x.CreatedUtc, x.ApprovedBy, x.PdfPath != null, x.DocType, x.Outcome, x.FollowUpDate,
                     x.Owner, x.Currency))

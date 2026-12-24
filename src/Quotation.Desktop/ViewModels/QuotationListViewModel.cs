@@ -457,12 +457,12 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
         return (true, _sealPinOnce);
     }
 
-    private async Task<byte[]> ApprovedPdfAsync(Guid id, string? pin)
+    private async Task<byte[]> ApprovedPdfAsync(Guid id, string? pin, bool forPrinter = false)
     {
-        if (pin is null) return await _session.Api.QuotationPdfAsync(id);
+        if (pin is null) return await _session.Api.QuotationPdfAsync(id, forPrinter: forPrinter);
         try
         {
-            return await _session.Api.SealedPdfAsync(id, pin);
+            return await _session.Api.SealedPdfAsync(id, pin, forPrinter: forPrinter);
         }
         catch (Quotation.ApiClient.ApiException)
         {
@@ -562,7 +562,8 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
 
     private async Task PrintCoreAsync(QuotationRow row, string? pin)
     {
-        var bytes = row.IsFinal ? await ApprovedPdfAsync(row.Id, pin) : await _session.Api.PreviewPdfAsync(row.Id);
+        // PO-1 (Round 55): paper gets only the quotation's own pages (no catalogues)
+        var bytes = row.IsFinal ? await ApprovedPdfAsync(row.Id, pin, forPrinter: true) : await _session.Api.PreviewPdfAsync(row.Id, forPrinter: true);
         var name = (row.IsFinal ? "" : "DRAFT ") + row.Number + " " + row.Customer;
         try
         {

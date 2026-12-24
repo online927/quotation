@@ -63,7 +63,7 @@
                   MinHeight="{TemplateBinding MinHeight}">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <RepeatButton Name="PART_DecreaseButton" Classes="spin" IsVisible="{TemplateBinding ShowButtonSpinner}"
-                            IsTabStop="False" ToolTip.Tip="Less">
+                            IsTabStop="False">
                 <Path Data="M0,1 L10,1" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" StrokeLineCap="Round"
                       Width="10" Height="2" Stretch="None" />
               </RepeatButton>
@@ -72,7 +72,7 @@
                                 HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
               <RepeatButton Grid.Column="2" Name="PART_IncreaseButton" Classes="spin" IsVisible="{TemplateBinding ShowButtonSpinner}"
-                            IsTabStop="False" ToolTip.Tip="More">
+                            IsTabStop="False">
                 <Path Data="M12,5 L12,19 M5,12 L19,12" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" StrokeLineCap="Round"
                       Width="10" Height="10" Stretch="Fill" />
               </RepeatButton>

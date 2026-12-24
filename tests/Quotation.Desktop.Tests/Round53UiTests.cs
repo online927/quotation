@@ -109,7 +109,8 @@ public class Round53UiTests
         editor.ChooseStepModeCommand.Execute("Line");
         editor.EditLineCommand.Execute(editor.Lines[0]);
         await Pump(20);
-        var boxes = inList ? new[] { "Quantity", "Rate", "Discount", "Description", "Delivery" } : ["Quantity", "Rate", "Discount", "Description"];
+        // LE-1 (Round 55): in the list too, Enter in Description goes on (Delivery is reached with Tab or the mouse)
+        string[] boxes = ["Quantity", "Rate", "Discount", "Description"];
         for (var line = 0; line < 3; line++)
         {
             Assert.Same(editor.Lines[line], editor.EditingLine);

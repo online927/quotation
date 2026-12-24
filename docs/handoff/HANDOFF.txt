@@ -146,6 +146,27 @@ Where things usually are:
 
 7. STATE AT THE END OF ROUND 34
 --------------------------------
+Round 55 notes (where things are):
+  * CQ-1: QuotationEditorViewModel "CQ-1 (Round 55)" block after CloseInvoices: CopyFromQuotation / CopyFromTally (switch,
+    remembered per PC in ClientConfig.CopyFromQuotation), QuoteAnyCustomer / QuoteThisCustomer, QuoteSearch (300 ms delay),
+    PastQuotations (PastQuotationRow), PastItems (PastItemViewModel, today's rate from ProductAsync per item), QuoteKeepDetails,
+    QuoteUseTodayRate, AddPastItems. ShowCopyItems = CanEditContent (the round CopyInvoiceButton); the InvoiceOverlay now holds
+    DockPanels TallySide and QuotationSide; months pills shared (InvoiceMonths). No server change. A quoted rate in the
+    other currency (₹/$) is not offered (PastSameCurrency).
+  * PO-1: server PrintPdfAsync / PreviewPdfAsync(datasheets:false) set q.PrintCatalogues=false; endpoints GET {id}/pdf,
+    POST {id}/pdf/sealed, GET {id}/preview take ?datasheets=false; ApiClient QuotationPdfAsync / SealedPdfAsync /
+    PreviewPdfAsync(forPrinter:true). Used only in editor PrintShortcutAsync and list PrintCoreAsync. POST /preview never had them.
+  * SN-1: QuotationEndpoints.NumberFirst(query, q) (one word with a digit: exact 0, same sequence 1, contains 2, rest 3,
+    then newest) used by the list and by /api/find; the filter also matches the number without dashes/spaces (compactLike).
+  * DU-1: DuplicateButton (Classes sq, last in LeftPill), ShowDuplicate = Id != null && !_startedNew && CanAct; KeyBinding
+    Ctrl+Shift+D (works when focus is inside the page, like Ctrl+Shift+C); key bar + F1 card row + Help line.
+  * NC-1: NumberTicket PointerReleased → OnNumberTicketReleased / CopyNumberAsync. LE-1: InlineOrder without Delivery.
+    IN-1: FocusInline puts ProductSearchText in the picker, WatchChangingItem. DD-1: Grid InlineDescriptionRow "*,*".
+    SU-1: SpellCheck SquiggleAdorner.Render skips a box that is not effectively visible. LN-2: RowCustomerText in a DockPanel.
+  * HV-1: tips removed in Shell, Editor, List, Formater (+ ⓘ), Products, My Settings (3 ⓘ), Tally, Diagnostics,
+    ModernResources Less/More, all "Export to Excel" buttons.
+  * Tests: Desktop Round55UiTests (5), Server Round55Tests (2); Round15/33/50/53 tests updated. 852 tests pass.
+
 Round 54 notes (where things are):
   * PW-1: QuotationEditorViewModel.StepPacking(step); view OnPackingWheel (tunnel PointerWheelChanged on PackingBox, only
     with IsKeyboardFocusWithin and CanEditContent). DA-1: ProductsView DatasheetName (NoWrap, ellipsis) + DatasheetButtons.
@@ -336,7 +357,9 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
 
 8. ON THE LIST — NOT BUILT YET
 ------------------------------
- TO BUILD ON THE NEXT "Do" (added after Round 54):
+ NOTHING LEFT TO BUILD after Round 55.
+ ALL 11 ITEMS BELOW (CQ-1, PO-1, LE-1, IN-1, DU-1, HV-1, NC-1, SN-1, DD-1, SU-1, LN-2) were BUILT in Round 55 ("Do for mac
+ too") — kept as the record.
  CQ-1 (user: "Need a option to get items from previous quotations with same/different company option without exiting,
    like getting from tally, in that same option, invoice/quotation" → preview → "1A 2A 3A, add"). Pictures:
    docs/handoff/previews/CQ1-a-quotation-this-customer.png, CQ1-b-quotation-any-customer.png, CQ1-c-tally-invoice-side.png.

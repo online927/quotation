@@ -1406,6 +1406,7 @@ Phone:
 10. The same animations as on the PC where the phone has the same thing (MP-1).
 
 11. Right Alt shortcuts (Right Alt + P …): the letter the key may type never lands in the box, also on a slow PC.
+12. A pasted list: an item whose look-up fails for a moment is looked up once more, instead of showing "not found".
 
 "Reduce animations" in My Settings switches all of them off, on the phone too. Nothing waits for an animation.
 

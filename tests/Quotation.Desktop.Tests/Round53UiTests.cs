@@ -32,6 +32,7 @@ public class Round53UiTests
         var (editor, view) = await Round33UiTests.NewQuotationAsync(ctx);
         Assert.True(await editor.OpenPastedListAsync("187-901-10 x 1\n530-104 x 2\n112-201 x 3"));
         await UiHelpers.WaitUntil(() => !editor.PasteStillSearching);
+        Assert.True(editor.PasteAddCount == 3, string.Join(" | ", editor.PasteRows.Select(r => $"{r.Query}: {r.State} {r.Selected?.Product.Name}")));
         editor.AddPastedLinesCommand.Execute(null);
         await Pump();
         Assert.Equal(3, editor.Lines.Count);

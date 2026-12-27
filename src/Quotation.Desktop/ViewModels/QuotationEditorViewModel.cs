@@ -2615,20 +2615,27 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             await gate.WaitAsync();
             try
             {
-                IReadOnlyList<ProductSearchHitDto> hits;
-                try { hits = await _session.Api.SearchProductsAsync(row.Query, 8); }
-                catch (Exception) { hits = []; }
+                var hits = await LookUpAsync(row.Query);
                 // An Excel part number the item list does not know: try the row's item name
                 if (hits.Count == 0 && row.NameQuery is { Length: > 0 } name)
                 {
-                    try { hits = await _session.Api.SearchProductsAsync(name, 8); }
-                    catch (Exception) { hits = []; }
+                    hits = await LookUpAsync(name);
                 }
                 row.SetResults(hits);
             }
             finally { gate.Release(); }
         }));
         OnPasteRowsChanged();
+    }
+
+    /// <summary>One item of the pasted list. A look-up that fails is tried once more, so a short hiccup of the network or the
+    /// server does not show the item as "not found".</summary>
+    private async Task<IReadOnlyList<ProductSearchHitDto>> LookUpAsync(string query)
+    {
+        try { return await _session.Api.SearchProductsAsync(query, 8); }
+        catch (Exception) { await Task.Delay(300); }
+        try { return await _session.Api.SearchProductsAsync(query, 8); }
+        catch (Exception) { return []; }
     }
 
     private void OnPasteRowsChanged()

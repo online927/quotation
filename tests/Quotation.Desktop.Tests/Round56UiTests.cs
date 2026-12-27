@@ -394,6 +394,34 @@ public class Round56UiTests
         }
     }
 
+    /// <summary>The first look-up of one item fails (a network hiccup).</summary>
+    private sealed class Hiccup : DelegatingHandler
+    {
+        public int Failed;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            request.RequestUri!.ToString().Contains("530-104") && Interlocked.Increment(ref Failed) == 1
+                ? throw new HttpRequestException("hiccup") : base.SendAsync(request, ct);
+    }
+
+    [AvaloniaFact]
+    public async Task A_pasted_list_keeps_every_item_when_one_look_up_fails_once()
+    {
+        using var ctx = await Round33UiTests.StartAsync();
+        var hiccup = new Hiccup();
+        var session = new AppSession(new ClientConfig { FilePath = Path.Combine(ctx.Server.DataDirectory, "h.json") },
+            _ => new Quotation.ApiClient.QuotationApiClient(ctx.Server.CreateDefaultClient(hiccup)));
+        await session.Api.LoginAsync("ravi", "ravi-pass");
+        using var shell = new ShellViewModel(session, () => { });
+        shell.Navigate("new");
+        var editor = Assert.IsType<QuotationEditorViewModel>(shell.CurrentPage);
+        await UiHelpers.WaitUntil(() => editor.NumberText.Contains("provisional"));
+        Assert.True(await editor.OpenPastedListAsync("187-901-10 x 1\n530-104 x 2\n112-201 x 3"));
+        editor.AddPastedLinesCommand.Execute(null);
+        Assert.Equal(2, hiccup.Failed);
+        Assert.Equal([1m, 2m, 3m], editor.Lines.Select(l => l.Quantity));
+        editor.IsDirty = false;
+    }
+
     // ------------------------------------------------------------------ the Dashboard
 
     [AvaloniaFact]

@@ -1405,6 +1405,8 @@ Phone:
    edited (PQ-1). Leaving with unsaved work asks first.
 10. The same animations as on the PC where the phone has the same thing (MP-1).
 
+11. Right Alt shortcuts (Right Alt + P …): the letter the key may type never lands in the box, also on a slow PC.
+
 "Reduce animations" in My Settings switches all of them off, on the phone too. Nothing waits for an animation.
 
 No server update needed. Tally is not touched. The old phone app must be uninstalled before the new one is installed.

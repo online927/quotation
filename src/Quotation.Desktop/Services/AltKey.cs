@@ -13,17 +13,26 @@ public static class AltKey
 
     /// <summary>
     /// After an AltGr shortcut the layout may still type a letter (AltGr+P is "ö" on US-International): the letter that
-    /// follows straight away is dropped, so it does not land in the box the shortcut moved to.
+    /// belongs to this key press is dropped, so it does not land in the box the shortcut moved to. It comes before the key
+    /// is let go or another one is pressed; no clock, so a slow PC makes no difference.
     /// </summary>
     public static void SwallowTypedLetter(Interactive within, KeyModifiers modifiers)
     {
         if (modifiers != (KeyModifiers.Alt | KeyModifiers.Control)) return;
-        var until = DateTime.UtcNow.AddMilliseconds(250);
-        void Drop(object? sender, TextInputEventArgs e)
+        void Stop()
         {
             within.RemoveHandler(InputElement.TextInputEvent, (EventHandler<TextInputEventArgs>)Drop);
-            if (DateTime.UtcNow <= until) e.Handled = true;
+            within.RemoveHandler(InputElement.KeyDownEvent, (EventHandler<KeyEventArgs>)Over);
+            within.RemoveHandler(InputElement.KeyUpEvent, (EventHandler<KeyEventArgs>)Over);
         }
+        void Drop(object? sender, TextInputEventArgs e)
+        {
+            Stop();
+            e.Handled = true;
+        }
+        void Over(object? sender, KeyEventArgs e) => Stop();
         within.AddHandler(InputElement.TextInputEvent, (EventHandler<TextInputEventArgs>)Drop, RoutingStrategies.Tunnel);
+        within.AddHandler(InputElement.KeyDownEvent, (EventHandler<KeyEventArgs>)Over, RoutingStrategies.Tunnel, handledEventsToo: true);
+        within.AddHandler(InputElement.KeyUpEvent, (EventHandler<KeyEventArgs>)Over, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 }

@@ -393,9 +393,17 @@ public class Round33UiTests
                 Assert.True(packing.IsFocused);
                 if (keys == RawInputModifiers.Alt) continue;
                 // A letter the AltGr key may still type (AltGr+P is "ö" on some layouts) does not land in the box
+                // … also when the PC is slow (Round 56)
+                await Task.Delay(400);
                 ctx.Window.KeyTextInput("ö");
                 Dispatcher.UIThread.RunJobs();
                 Assert.DoesNotContain("ö", packing.Text ?? "");
+                // The key is let go without a letter: the next typing is kept
+                ctx.Window.KeyPressQwerty(PhysicalKey.P, keys);
+                ctx.Window.KeyReleaseQwerty(PhysicalKey.P, keys);
+                ctx.Window.KeyTextInput("7");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains("7", packing.Text ?? "");
             }
         }
         finally

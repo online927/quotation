@@ -30,6 +30,7 @@ public partial class ShellView : UserControl
     private void OnShellChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(ShellViewModel.CurrentPage)) return;
+        Dispatcher.UIThread.Post(GlideMenu, DispatcherPriority.Normal);
         Dispatcher.UIThread.Post(ShowChosenPage, DispatcherPriority.Loaded);
     }
 
@@ -38,6 +39,29 @@ public partial class ShellView : UserControl
         var chosen = NavScroller.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("nav") && b.Classes.Contains("selected"));
         chosen?.BringIntoView();
     }
+
+    /// <summary>AN-9: the highlight of the side menu glides to the page chosen (names or icons only, any way a page opens).</summary>
+    private void GlideMenu()
+    {
+        var chosen = NavList.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("nav") && b.Classes.Contains("selected"));
+        var before = _chosenNav;
+        _chosenNav = chosen;
+        if (before is null || chosen is null || before == chosen || before.GetVisualRoot() is null) return;
+        if (PillSlide.PartOf(before) is { } from && PillSlide.PartOf(chosen) is { } to) PillSlide.Glide(NavList, from, to);
+    }
+
+    private Button? _chosenNav;
+
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        GlideMenu(); // remembers the first page
+        if (_opened) return;
+        _opened = true;
+        SignInMotion.AppOpens(this, Sidebar, TopBar, PageHost); // LA-6
+    }
+
+    private bool _opened;
 
     public ShellView()
     {

@@ -20,6 +20,9 @@ public static class PhoneIcons
     public const string Search = "M10.5,4 A6.5,6.5 0 1 0 10.51,4 Z M15.5,15.5 L20,20";
     public const string Share = "M18,3.5 A2.5,2.5 0 1 0 18.01,3.5 Z M6,9.5 A2.5,2.5 0 1 0 6.01,9.5 Z M18,15.5 A2.5,2.5 0 1 0 18.01,15.5 Z M8.2,10.8 L15.8,6.7 M8.2,13.2 L15.8,17.3";
     public const string Paste = "M9,3.5 L15,3.5 L15,6.5 L9,6.5 Z M9,5 L6,5 L6,21 L18,21 L18,5 L15,5";
+    public const string Next = "M9,5 L16,12 L9,19";
+    public const string Pencil = "M4,20 L5,15.5 L16,4.5 L19.5,8 L8.5,19 Z M13.5,7 L17,10.5";
+    public const string Trash = "M4,7 L20,7 M9,7 L9,4 L15,4 L15,7 M6,7 L7,21 L17,21 L18,7";
     public const string Plus = "M12,5 L12,19 M5,12 L19,12";
     public const string Camera = "M3,8 L7,8 L9,5 L15,5 L17,8 L21,8 L21,19 L3,19 Z M12,9.5 A3.5,3.5 0 1 0 12.01,9.5 Z";
     public const string Mic = "M9,6 A3,3 0 0 1 15,6 L15,11 A3,3 0 0 1 9,11 Z M5.5,11 A6.5,6.5 0 0 0 18.5,11 M12,17.5 L12,21 M9,21 L15,21";

@@ -23,6 +23,7 @@ public partial class QuotationEditorView : UserControl
     public QuotationEditorView()
     {
         InitializeComponent();
+        WireMotion();
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnMiddleClick, RoutingStrategies.Tunnel);
         ProductBox.ItemPicked += (_, e) =>
@@ -1122,6 +1123,7 @@ public partial class QuotationEditorView : UserControl
         if (sender is not Control { DataContext: QuotationLineViewModel line } || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         _dragLine = line;
         line.IsDragging = true;
+        LiftLine(e.GetPosition(LinesList).Y);
         // The list keeps the pointer while the rows are rebuilt in their new order.
         e.Pointer.Capture(LinesList);
         e.Handled = true;
@@ -1133,17 +1135,20 @@ public partial class QuotationEditorView : UserControl
         var y = e.GetPosition(LinesList).Y;
         for (var i = 0; i < vm.Lines.Count; i++)
         {
-            if (LinesList.ContainerFromIndex(i) is not Control row || row.TranslatePoint(new Point(0, 0), LinesList) is not { } top) continue;
-            if (y < top.Y || y >= top.Y + row.Bounds.Height) continue;
+            // the row's own place, not where an animation draws it just now
+            if (LinesList.ContainerFromIndex(i) is not Control row || Ghost.RectOn(row, LinesList) is not { } place) continue;
+            if (y < place.Y || y >= place.Bottom) continue;
             if (vm.Lines[i] != _dragLine && vm.MoveLine(_dragLine, i)) LinesList.UpdateLayout();
             break;
         }
+        CarryLine(y);
     }
 
     private void EndDrag()
     {
         if (_dragLine is null) return;
         _dragLine.IsDragging = false;
+        PutLineDown(_dragLine);
         _dragLine = null;
     }
 

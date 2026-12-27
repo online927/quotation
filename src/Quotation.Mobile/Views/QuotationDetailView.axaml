@@ -107,6 +107,12 @@
           </StackPanel>
         </Border>
 
+        <Button Name="EditButton" HorizontalAlignment="Stretch" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="icon" Data="{x:Static m:PhoneIcons.Pencil}" />
+            <TextBlock Text="Edit" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
         <Grid ColumnDefinitions="*,10,*">
           <Button Name="PreviewButton" HorizontalAlignment="Stretch" Command="{Binding PreviewCommand}">
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -127,8 +133,7 @@
             <TextBlock Text="Share (Gmail, Drive …)" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <Button Name="ApproveButton" Classes="primary" HorizontalAlignment="Stretch" Command="{Binding ApproveCommand}" IsVisible="{Binding CanApprove}"
-                IsEnabled="{Binding !IsBusy}">
+        <Button Name="ApproveButton" Classes="primary" HorizontalAlignment="Stretch" Command="{Binding ApproveCommand}" IsVisible="{Binding CanApprove}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Path Classes="icon" Data="{x:Static m:PhoneIcons.Check}" />
             <TextBlock Text="Approve" VerticalAlignment="Center" />

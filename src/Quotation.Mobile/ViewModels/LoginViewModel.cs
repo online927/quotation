@@ -82,9 +82,16 @@ public sealed partial class LoginViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    /// <summary>Round 56: how the last sign-in ended, and the screen that shows it (the tick; nothing waits long for it).</summary>
+    public SignInResult LastResult { get; private set; }
+    public Func<SignInResult, Task>? Answered { get; set; }
+    public bool IsAsking { get; private set; }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task LoginAsync()
     {
+        if (IsBusy) return;
+        LastResult = SignInResult.Other;
         ErrorMessage = null;
         if (PhoneSettings.NormalizeServer(ServerAddress).Length == 0)
         {
@@ -98,10 +105,13 @@ public sealed partial class LoginViewModel : ObservableObject
             return;
         }
         _session.UseServer(ServerAddress);
+        IsAsking = true;
         IsBusy = true;
         try
         {
             await _session.SignInAsync(Username.Trim(), Password);
+            LastResult = SignInResult.Ok;
+            if (Answered is { } show) await show(LastResult);
             Password = "";
             ShowServer = false;
             Refresh();
@@ -109,16 +119,20 @@ public sealed partial class LoginViewModel : ObservableObject
         }
         catch (ApiException ex)
         {
+            if (ex.IsUnauthorized) LastResult = SignInResult.WrongPassword;
+            if (Answered is { } show) await show(LastResult);
             ErrorMessage = ex.IsConnectionFailure ? "The Quotation Server cannot be reached. Is the phone on the office Wi-Fi?" : ex.Message;
             if (ex.IsConnectionFailure) ShowServer = true;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
+            if (Answered is { } show) await show(LastResult);
             ErrorMessage = "The Quotation Server cannot be reached. Is the phone on the office Wi-Fi?";
             ShowServer = true;
         }
         finally
         {
+            IsAsking = false;
             IsBusy = false;
         }
     }

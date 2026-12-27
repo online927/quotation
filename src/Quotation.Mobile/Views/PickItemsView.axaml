@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Quotation.Mobile.ViewModels"
+             xmlns:views="using:Quotation.Mobile.Views"
+             xmlns:m="using:Quotation.Mobile"
+             xmlns:svc="using:Quotation.Desktop.Services"
+             x:Class="Quotation.Mobile.Views.PickItemsView"
+             x:DataType="vm:PickItemsViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="pagehead" Padding="12,12,18,8">
+      <Grid ColumnDefinitions="Auto,*">
+        <Button Name="BackButton" Classes="round" Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).BackCommand}">
+          <Path Classes="icon" Data="{x:Static m:PhoneIcons.Back}" />
+        </Button>
+        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+          <TextBlock Classes="h1" FontSize="21" Text="Add items" />
+          <TextBlock Classes="muted" Text="From Tally" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="2" MinHeight="2" Margin="18,0" />
+    <TextBox DockPanel.Dock="Top" Name="SearchBox" Text="{Binding Search}" Watermark="Name, part number, brand…" Margin="16,0,16,8">
+      <TextBox.InnerLeftContent>
+        <Path Classes="icon" Data="{x:Static m:PhoneIcons.Search}" Stroke="{DynamicResource MutedBrush}" Margin="14,0,0,0" />
+      </TextBox.InnerLeftContent>
+    </TextBox>
+    <Border DockPanel.Dock="Bottom" Classes="bottomnav" Padding="16,10,16,14">
+      <Button Name="DoneButton" Classes="primary" HorizontalAlignment="Stretch" Command="{Binding DoneCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path Classes="icon" Data="{x:Static m:PhoneIcons.Check}" />
+          <TextBlock Text="{Binding DoneText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Border>
+    <ScrollViewer>
+      <StackPanel Margin="16,4,16,20" Spacing="10">
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ItemsControl Name="ProductPicks" ItemsSource="{Binding Items}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ProductPick">
+              <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" FontWeight="Bold" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Sub}" />
+                    <TextBlock Text="{Binding RateText}" FontWeight="SemiBold" Margin="0,4,0,0" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Name="AddButton" Classes="round primary" VerticalAlignment="Center" Margin="10,0,0,0" IsVisible="{Binding NotAdded}"
+                          Command="{Binding $parent[ItemsControl].((vm:PickItemsViewModel)DataContext).MoreCommand}" CommandParameter="{Binding}">
+                    <Path Classes="icon" Data="{x:Static m:PhoneIcons.Plus}" />
+                  </Button>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0" IsVisible="{Binding IsAdded}">
+                    <Button Name="LessButton" Classes="step" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:PickItemsViewModel)DataContext).LessCommand}">
+                      <Border Width="15" Height="2.2" CornerRadius="1" Background="{DynamicResource AccentBrush}" />
+                    </Button>
+                    <TextBlock Text="{Binding QuantityText}" FontWeight="Bold" FontSize="16" MinWidth="36" TextAlignment="Center" VerticalAlignment="Center" />
+                    <Button Name="MoreButton" Classes="step" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:PickItemsViewModel)DataContext).MoreCommand}">
+                      <Path Classes="icon" Data="{x:Static m:PhoneIcons.Plus}" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="muted" Text="Nothing found" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+        <Button Name="UseTypedButton" Classes="cardbtn" Command="{Binding UseTypedCommand}" IsVisible="{Binding CanUseTyped}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock TextWrapping="Wrap"><Run Text="Use “" /><Run Text="{Binding TypedText, Mode=OneWay}" FontWeight="Bold" /><Run Text="” as typed" /></TextBlock>
+            <Path Grid.Column="1" Classes="icon" Data="{x:Static m:PhoneIcons.Next}" Stroke="{DynamicResource MutedBrush}" Width="12" Height="12" Margin="8,0,0,0" />
+          </Grid>
+        </Button>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

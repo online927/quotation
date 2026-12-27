@@ -8,7 +8,7 @@
     <Border DockPanel.Dock="Top" Classes="pagehead" Padding="18,14,18,8">
     <Grid ColumnDefinitions="*,Auto,Auto">
       <TextBlock Classes="h1" Text="Quotations" VerticalAlignment="Center" />
-      <Button Grid.Column="1" Name="NewFromMessageButton" Classes="round primary" Margin="0,0,8,0" Command="{Binding NewFromMessageCommand}"
+      <Button Grid.Column="1" Name="NewQuotationButton" Classes="round primary" Margin="0,0,8,0" Command="{Binding NewCommand}"
               IsVisible="{Binding MakesDocuments}">
         <Path Classes="icon" Data="{x:Static m:PhoneIcons.Plus}" Width="16" Height="16" />
       </Button>

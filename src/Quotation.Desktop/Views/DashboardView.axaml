@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="using:Quotation.Desktop.Services"
              xmlns:ctl="using:Quotation.Desktop.Controls"
              xmlns:vm="using:Quotation.Desktop.ViewModels"
              xmlns:c="using:Quotation.Contracts"
@@ -143,36 +144,37 @@
         </StackPanel>
       </Border>
 
-      <!-- Four number tiles over the band's lower edge -->
+      <!-- Four number tiles over the band's lower edge. DB-4 (Round 56): the number has the whole width of its tile; the small
+           graph stands beside the line under it -->
       <Grid ColumnDefinitions="*,14,*,14,*,14,*" Margin="20,-46,20,0">
         <Border Classes="kpi">
           <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
             <TextBlock Classes="muted" FontSize="12.5" Text="{Binding ValueLabel}" />
-            <TextBlock Grid.Row="1" Name="ValueTile" Classes="kpinum" Text="{Binding ValueText}" />
+            <svc:MotionText Grid.Row="1" Grid.ColumnSpan="2" Name="ValueTile" Classes="kpinum" Text="{Binding ValueText}" />
             <TextBlock Grid.Row="2" Classes="up" Classes.down="{Binding !ValueUp}" Text="{Binding ValueChange}" />
-            <Path Grid.Column="1" Grid.Row="1" Grid.RowSpan="2" Classes="spark" Data="{Binding ValueSpark}" Stroke="#2F6FE4" VerticalAlignment="Bottom" />
+            <Path Grid.Column="1" Grid.Row="2" Classes="spark" Data="{Binding ValueSpark}" Stroke="#2F6FE4" VerticalAlignment="Bottom" />
           </Grid>
         </Border>
         <Border Grid.Column="2" Classes="kpi">
           <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
             <TextBlock Classes="muted" FontSize="12.5" Text="Quotations" />
-            <TextBlock Grid.Row="1" Name="CountTile" Classes="kpinum" Text="{Binding CountText}" />
+            <svc:MotionText Grid.Row="1" Grid.ColumnSpan="2" Name="CountTile" Classes="kpinum" Text="{Binding CountText}" />
             <TextBlock Grid.Row="2" Classes="up" Classes.down="{Binding !CountUp}" Text="{Binding CountChange}" />
-            <Path Grid.Column="1" Grid.Row="1" Grid.RowSpan="2" Classes="spark" Data="{Binding CountSpark}" Stroke="#0E9F9A" VerticalAlignment="Bottom" />
+            <Path Grid.Column="1" Grid.Row="2" Classes="spark" Data="{Binding CountSpark}" Stroke="#0E9F9A" VerticalAlignment="Bottom" />
           </Grid>
         </Border>
         <Border Grid.Column="4" Classes="kpi">
           <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
             <TextBlock Classes="muted" FontSize="12.5" Text="Average value" />
-            <TextBlock Grid.Row="1" Name="AverageTile" Classes="kpinum" Text="{Binding AverageText}" />
+            <svc:MotionText Grid.Row="1" Grid.ColumnSpan="2" Name="AverageTile" Classes="kpinum" Text="{Binding AverageText}" />
             <TextBlock Grid.Row="2" Classes="up" Classes.down="{Binding !AverageUp}" Text="{Binding AverageChange}" />
-            <Path Grid.Column="1" Grid.Row="1" Grid.RowSpan="2" Classes="spark" Data="{Binding AverageSpark}" Stroke="#E39B0B" VerticalAlignment="Bottom" />
+            <Path Grid.Column="1" Grid.Row="2" Classes="spark" Data="{Binding AverageSpark}" Stroke="#E39B0B" VerticalAlignment="Bottom" />
           </Grid>
         </Border>
         <Border Grid.Column="6" Classes="kpi gold" Name="BiggestTile">
           <StackPanel>
             <TextBlock FontSize="12.5" Text="🏆 Biggest quotation" />
-            <TextBlock Classes="kpinum" FontSize="24" Text="{Binding BiggestValue}" IsVisible="{Binding HasBiggest}" />
+            <svc:MotionText Name="BiggestNumber" Classes="kpinum" FontSize="24" Text="{Binding BiggestValue}" IsVisible="{Binding HasBiggest}" />
             <TextBlock FontSize="12" Text="{Binding BiggestDetail}" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasBiggest}" />
             <TextBlock FontSize="13" Margin="0,8,0,0" Text="None yet" IsVisible="{Binding !HasBiggest}" />
           </StackPanel>
@@ -285,13 +287,13 @@
       <Grid ColumnDefinitions="*,14,1.35*" Margin="0,14,0,0">
         <Border Classes="panel" Name="OutcomesCard" IsVisible="{Binding ShowOutcomes}">
           <Grid ColumnDefinitions="Auto,*">
-            <Panel Width="120" Height="120">
+            <Panel Name="OutcomeRing" Width="120" Height="120">
               <Ellipse Width="92" Height="92" Stroke="{DynamicResource SubtleFillBrush}" StrokeThickness="16" />
               <Path Data="{Binding OpenArc}" Stroke="#C7D3E6" StrokeThickness="16" />
               <Path Data="{Binding LostArc}" Stroke="#E0453A" StrokeThickness="16" />
               <Path Data="{Binding WonArc}" Stroke="#2E9E4F" StrokeThickness="16" />
               <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="{Binding WonPercent}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" />
+                <svc:MotionText Name="WonNumber" Text="{Binding WonPercent}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" />
                 <TextBlock Classes="muted" FontSize="11" Text="won" HorizontalAlignment="Center" />
               </StackPanel>
             </Panel>

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Quotation.Mobile.ViewModels"
              xmlns:m="using:Quotation.Mobile"
+             xmlns:svc="using:Quotation.Desktop.Services"
              x:Class="Quotation.Mobile.Views.HomeView"
              x:DataType="vm:HomeViewModel">
   <DockPanel>
@@ -22,14 +23,14 @@
       <StackPanel Margin="16,8,16,20" Spacing="12">
         <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">
+        <Grid Name="Tiles" ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">
           <Button Name="TodayTile" Classes="cardbtn tile" Command="{Binding GoCommand}" CommandParameter="today">
             <StackPanel>
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="eyebrow" Text="TODAY'S" VerticalAlignment="Center" />
                 <Path Grid.Column="1" Classes="icon" Data="{x:Static m:PhoneIcons.Clock}" Stroke="{DynamicResource AccentBrush}" />
               </Grid>
-              <TextBlock Classes="big" Foreground="{DynamicResource AccentBrush}" Text="{Binding Data.TodaysQuotations, FallbackValue='–'}" />
+              <svc:MotionText Classes="big" Foreground="{DynamicResource AccentBrush}" Text="{Binding Data.TodaysQuotations, FallbackValue='–'}" />
             </StackPanel>
           </Button>
           <Button Grid.Column="2" Name="DraftsTile" Classes="cardbtn tile" Command="{Binding GoCommand}" CommandParameter="drafts">
@@ -38,7 +39,7 @@
                 <TextBlock Classes="eyebrow" Text="DRAFTS" VerticalAlignment="Center" />
                 <Path Grid.Column="1" Classes="icon" Data="{x:Static m:PhoneIcons.File}" Stroke="{DynamicResource TextBrush}" />
               </Grid>
-              <TextBlock Classes="big" Text="{Binding Data.Drafts, FallbackValue='–'}" />
+              <svc:MotionText Classes="big" Text="{Binding Data.Drafts, FallbackValue='–'}" />
             </StackPanel>
           </Button>
           <Button Grid.Row="2" Classes="cardbtn tile" Command="{Binding GoCommand}" CommandParameter="drafts">
@@ -47,7 +48,7 @@
                 <TextBlock Classes="eyebrow" Text="PENDING REVIEW" VerticalAlignment="Center" />
                 <Path Grid.Column="1" Classes="icon" Data="{x:Static m:PhoneIcons.Clock}" Stroke="{DynamicResource OrangeBrush}" />
               </Grid>
-              <TextBlock Classes="big" Foreground="{DynamicResource OrangeBrush}" Text="{Binding Data.PendingReview, FallbackValue='–'}" />
+              <svc:MotionText Classes="big" Foreground="{DynamicResource OrangeBrush}" Text="{Binding Data.PendingReview, FallbackValue='–'}" />
             </StackPanel>
           </Button>
           <Border Grid.Row="2" Grid.Column="2" Classes="card tile">
@@ -56,7 +57,7 @@
                 <TextBlock Classes="eyebrow" Text="AI INBOX" VerticalAlignment="Center" />
                 <Path Grid.Column="1" Classes="icon" Data="{x:Static m:PhoneIcons.Sparkle}" Stroke="{DynamicResource PurpleBrush}" />
               </Grid>
-              <TextBlock Classes="big" Foreground="{DynamicResource PurpleBrush}" Text="{Binding Data.InboxNeedsAttention, FallbackValue='–'}" />
+              <svc:MotionText Classes="big" Foreground="{DynamicResource PurpleBrush}" Text="{Binding Data.InboxNeedsAttention, FallbackValue='–'}" />
             </StackPanel>
           </Border>
         </Grid>

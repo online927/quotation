@@ -56,14 +56,31 @@ public sealed partial class MainViewModel : ObservableObject
         ThemeService.Apply(AppTheme.Normalize(Session.User?.Theme ?? Session.Settings.Theme));
         _tabs.Clear();
         _stack.Clear();
+        ThemeService.ApplyDisplay(null, null, Session.User?.ReduceMotion == true); // MP-1: "Reduce animations" counts here too
         IsSignedIn = true;
         await ShowTabAsync(Tabs.Home);
     }
 
-    [RelayCommand]
+    /// <summary>A quotation being made here is not saved: ask before leaving it.</summary>
+    private bool HasUnsavedWork => Page?.HasUnsavedWork == true || _stack.Any(p => p.HasUnsavedWork);
+    private Task<bool> MayLeaveAsync() => !HasUnsavedWork ? Task.FromResult(true) : AskAsync("Leave without saving ?", "Yes or No");
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
     public async Task ShowTabAsync(string? tab)
     {
         tab ??= Tabs.Home;
+        if (HasUnsavedWork)
+        {
+            if (Question is not null) return;
+            if (!await MayLeaveAsync())
+            {
+                // the menu shows the page again that is still open
+                var stay = Tab;
+                Tab = "";
+                Tab = stay;
+                return;
+            }
+        }
         _stack.Clear();
         Tab = tab;
         if (!_tabs.TryGetValue(tab, out var page))
@@ -98,6 +115,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The phone's Back button or the arrow: the page before. False on a bottom-menu page (the phone may close the app).</summary>
     public bool GoBack()
     {
+        if (Question is { } question) { question.Choose(false); return true; }
+        if (Page?.GoBackInside() == true) return true;
+        if (IsSignedIn && _stack.Count > 0 && Page?.HasUnsavedWork == true)
+        {
+            _ = LeaveAsync();
+            return true;
+        }
         if (!IsSignedIn || _stack.Count == 0)
         {
             if (IsSignedIn && Tab != Tabs.Home) { _ = ShowTabAsync(Tabs.Home); return true; }
@@ -106,6 +130,15 @@ public sealed partial class MainViewModel : ObservableObject
         _ = ShowAsync(_stack.Pop());
         return true;
     }
+
+    private async Task LeaveAsync()
+    {
+        var page = Page;
+        if (await MayLeaveAsync() && Page == page && _stack.Count > 0) await ShowAsync(_stack.Pop());
+    }
+
+    /// <summary>The page is finished (saved): another one takes its place, or the page before it comes back.</summary>
+    public Task ReplaceAsync(PageViewModel? page) => ShowAsync(page ?? _stack.Pop());
 
     [RelayCommand]
     private void Back() => GoBack();

@@ -7,6 +7,7 @@ using Quotation.Core.Domain;
 using Quotation.Core.Formater;
 using Quotation.Core.Gst;
 using Quotation.Desktop.Services;
+using Quotation.Mobile.Services;
 
 namespace Quotation.Mobile.ViewModels;
 
@@ -16,8 +17,7 @@ namespace Quotation.Mobile.ViewModels;
 /// </summary>
 public sealed partial class MessageViewModel(MainViewModel main) : PageViewModel
 {
-    private readonly Dictionary<(string Kind, string Typed), FormaterMatchDto> _remembered = [];
-    private bool _rememberedLoaded;
+    private readonly EnquiryReader _reader = new(main.Session);
     private FormaterParse? _parse;
     private CustomerSummaryDto? _customer;
 
@@ -126,46 +126,21 @@ public sealed partial class MessageViewModel(MainViewModel main) : PageViewModel
     private Task MakeAsync() => RunAsync(async () =>
     {
         InfoMessage = null;
-        var api = main.Session.Api;
-        if (!_rememberedLoaded)
-        {
-            foreach (var m in await api.FormaterMatchesAsync()) _remembered[(m.Kind, m.Typed)] = m;
-            _rememberedLoaded = true;
-        }
         var parse = FormaterText.Parse(Text);
-        CustomerSummaryDto? customer = null;
-        if (parse.BuyerName.Length > 0)
-        {
-            var hits = await api.SearchCustomersAsync(parse.BuyerName, 6);
-            (customer, _, _) = FormaterMatching.Decide(parse.BuyerName, hits, h => h.Customer.Id, h => h.Match, h => h.Score, [],
-                Remembered(FormaterMatchDto.Customer, parse.BuyerName), h => h.Customer);
-        }
-        var company = main.Session.Company?.Company;
+        var read = await _reader.ReadAsync(parse);
+        var customer = read.Customer;
         var withoutGst = parse.GstMode == FormaterGst.None;
-        var typedRate = parse.GstPercent is > 0 and var g ? g : 18m;
         var stateCode = customer?.StateCode ?? parse.StateCode;
-        var interState = company?.StateCode is { Length: > 0 } ours && stateCode.Length > 0 && ours != stateCode;
-
+        var interState = main.Session.Company?.Company.StateCode is { Length: > 0 } ours && stateCode.Length > 0 && ours != stateCode;
         Lines.Clear();
         Notes.Clear();
-        var no = 0;
-        foreach (var item in parse.Items)
-        {
-            var hits = (await api.SearchProductsAsync(item.Name, 6)).Where(h => !h.Product.Hidden).ToList();
-            var (product, suggestion, _) = FormaterMatching.Decide(item.Name, hits, h => h.Product.Id, h => h.Match, h => h.Score, [],
-                Remembered(FormaterMatchDto.Product, item.Name), h => h.Product);
-            var rate = item.Rate > 0 ? item.Rate : product?.Rate ?? 0;
-            var line = new MessageLine(++no, item, product, rate, withoutGst ? 0 : product?.GstRate ?? typedRate);
-            Lines.Add(line);
-            if (product is null)
-                Notes.Add($"Item {no} is not in Tally: printed as typed" + (suggestion is not null ? $" (Tally has \"{suggestion.Name}\")." : "."));
-        }
+        foreach (var line in read.Lines) Lines.Add(line);
+        foreach (var note in read.Notes) Notes.Add(note);
         _parse = parse;
         _customer = customer;
         CustomerIsTally = customer is not null;
         CustomerName = customer is not null ? (customer.MailingName.Length > 0 ? customer.MailingName : customer.Name) : parse.BuyerName;
         CustomerState = customer?.StateName ?? IndianStates.NameForCode(parse.StateCode) ?? "";
-        if (parse.BuyerName.Length > 0 && customer is null) Notes.Add("The customer is not in Tally: printed as typed.");
         var totals = Lines.Count == 0 ? null : QuotationCalculator.Calculate(new CalcInput(
             Lines.Select(l => new CalcLine(l.Item.Qty, l.Rate, l.Item.DiscountPercent, l.GstRate, l.Unit)).ToList(),
             0, null, TaxPresentation.ComputeTax, main.Session.Company?.Quotation.RoundOffTotal ?? true, interState, withoutGst));
@@ -177,25 +152,12 @@ public sealed partial class MessageViewModel(MainViewModel main) : PageViewModel
         foreach (var n in new[] { nameof(HasProblems), nameof(HasNotes), nameof(CanSave) }) OnPropertyChanged(n);
     });
 
-    private int? Remembered(string kind, string typed) =>
-        _remembered.TryGetValue((kind, FormaterMatchDto.Normalize(typed)), out var m) ? m.TallyId : null;
-
     private SaveQuotationRequest ToRequest()
     {
         var p = _parse!;
         var c = _customer;
         var company = main.Session.Company?.Company ?? new CompanySettings();
-        var buyer = c is not null
-            ? new PartyDto
-            {
-                Name = c.MailingName.Length > 0 ? c.MailingName : c.Name, Address = c.Address, Gstin = c.Gstin, StateName = c.StateName,
-                StateCode = c.StateCode, ContactPerson = c.ContactPerson, Phone = c.Phone, Email = c.Email,
-            }
-            : new PartyDto
-            {
-                Name = p.BuyerName, Address = string.Join(Environment.NewLine, p.Address), Gstin = p.Gstin,
-                StateName = IndianStates.NameForCode(p.StateCode) ?? "", StateCode = p.StateCode, Phone = p.Phone, Email = p.Email,
-            };
+        var buyer = c is not null ? EnquiryReader.Buyer(c) : EnquiryReader.Buyer(p);
         return new SaveQuotationRequest
         {
             DocType = DocumentType.Quotation, Date = p.Date ?? DateOnly.FromDateTime(DateTime.Today), CustomerId = c?.Id, Buyer = buyer,

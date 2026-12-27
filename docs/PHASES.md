@@ -1377,3 +1377,34 @@ No server update needed (PC and Mac app only). Tally is not touched.
 11. Long customer names in Today's Quotations, Drafts and History end with "…" and no longer push the columns (LN-2).
 
 Server update needed (for printing without catalogues and the number search order). Tally is not touched.
+
+### Round 56 (Windows, Mac and Android)
+
+Windows and Mac:
+
+1. Windows and menus open and close softly and follow a drag (AN-1); the chosen pill glides in every pill group (AN-2),
+   and so does the side menu's highlight (AN-9).
+2. Save shows a tick in the button, only when it is really saved (AN-3); the seal stamps (AN-4); Copy and Download hop and
+   show a tick (AN-5).
+3. Lines: a new line flies up from the boxes (QA-1), a removed one folds away, a dragged one lifts and the others make room
+   (AN-6); copied or pasted lines drop in one by one (QA-8); the total rolls to its new value (AN-7).
+4. Gear changes run down the list (QA-3); an Excel column drops in from the top, and Undo the same way (XA-1).
+5. Something missing at Save / Approve: the page goes to that box, it shakes once with a red edge and a short red text
+   says what is missing (QA-4).
+6. The provisional number becomes the final one with a small drop (QA-5); the customer card folds with the name going up
+   (QA-6); the yellow edit box glides to the next line (QA-7); a star jumps when it is given (QA-9).
+7. Dashboard: numbers count up and the graphs draw once when the page opens (AN-8); long numbers have the whole width of
+   their tile (DB-4). The first rows of the lists rise in (AN-10).
+8. Sign-in screen: a soft opening, the white box glides between the boxes, a wrong password shakes, the button lights up
+   and shows a tick, the app slides in (LA-1, LA-3 to LA-6). Enter goes from Username to Password, then signs in (LK-1).
+
+Phone:
+
+9. "+" on Quotations opens the New quotation page: customer, items with quantity, rate, discount and description, reference
+   / payment / delivery, totals, Save draft and Approve; or filled from a photo, speech or a pasted enquiry. Drafts can be
+   edited (PQ-1). Leaving with unsaved work asks first.
+10. The same animations as on the PC where the phone has the same thing (MP-1).
+
+"Reduce animations" in My Settings switches all of them off, on the phone too. Nothing waits for an animation.
+
+No server update needed. Tally is not touched. The old phone app must be uninstalled before the new one is installed.

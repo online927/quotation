@@ -9,6 +9,11 @@
       <Setter Property="FontSize" Value="{DynamicResource FontSmall}" />
       <Setter Property="Margin" Value="0,4,0,1" />
     </Style>
+    <!-- QA-4 (Round 56): what is missing, small and red beside the box's name -->
+    <Style Selector="TextBlock.fl.missing">
+      <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <!-- Headings of the item table (Sl, Description of Goods …): bold, in the normal text colour -->
     <Style Selector="TextBlock.th">
       <Setter Property="FontWeight" Value="Bold" />

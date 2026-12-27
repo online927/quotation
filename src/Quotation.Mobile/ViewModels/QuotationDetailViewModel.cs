@@ -34,6 +34,15 @@ public sealed partial class QuotationDetailViewModel(MainViewModel main, Guid id
     public string AmountInWords => Quotation?.AmountInWords ?? "";
     /// <summary>A draft (or one to review) of a user who makes quotations: Approve gives it the next number.</summary>
     public bool CanApprove => Quotation is { Status: QuotationStatus.Draft or QuotationStatus.PendingReview } && main.Session.User?.MakesDocuments == true;
+    /// <summary>PQ-1: a draft of one's own can be changed on the phone.</summary>
+    public bool CanEdit => Quotation is { Status: QuotationStatus.Draft } q && main.Session.User is { MakesDocuments: true } me
+        && (q.Owner is null || string.Equals(q.Owner, me.Username, StringComparison.OrdinalIgnoreCase));
+    /// <summary>QA-5: the number has just become final (approved on the page before, or here).</summary>
+    public bool JustApproved { get; set; }
+
+    [RelayCommand]
+    private Task EditAsync() => !CanEdit ? Task.CompletedTask : main.PushAsync(new NewQuotationViewModel(main, Quotation!, this));
+
     public bool HasCustomerPhone => (Quotation?.Buyer.Phone ?? "").Any(char.IsDigit);
 
     public override Task LoadAsync() => RunAsync(async () =>
@@ -117,7 +126,7 @@ public sealed partial class QuotationDetailViewModel(MainViewModel main, Guid id
         foreach (var t in q.Taxes) Totals.Add(new TotalRow($"{t.Name} {t.RatePercent:0.##}%", IndianFormat.Amount(t.Amount)));
         if (q.RoundOff != 0) Totals.Add(new TotalRow("Round off", IndianFormat.Amount(q.RoundOff)));
         foreach (var name in new[] { nameof(Title), nameof(Subtitle), nameof(StatusText), nameof(IsOk), nameof(IsWarn), nameof(IsBad), nameof(CustomerName),
-                     nameof(CustomerLine), nameof(ItemsTitle), nameof(GrandTotal), nameof(AmountInWords), nameof(CanApprove), nameof(HasCustomerPhone) })
+                     nameof(CustomerLine), nameof(ItemsTitle), nameof(GrandTotal), nameof(AmountInWords), nameof(CanApprove), nameof(CanEdit), nameof(HasCustomerPhone) })
             OnPropertyChanged(name);
     }
 
@@ -134,7 +143,11 @@ public sealed partial class QuotationDetailViewModel(MainViewModel main, Guid id
     }
 
     [RelayCommand]
-    private Task PreviewAsync() => Quotation is null ? Task.CompletedTask : RunAsync(async () => main.Session.Phone.OpenPdf(await PdfAsync()));
+    private Task PreviewAsync() => Quotation is null ? Task.CompletedTask : RunAsync(async () =>
+    {
+        main.Session.Phone.OpenPdf(await PdfAsync());
+        Tell("previewed");
+    });
 
     [RelayCommand]
     private Task WhatsAppAsync() => Quotation is null ? Task.CompletedTask
@@ -142,14 +155,22 @@ public sealed partial class QuotationDetailViewModel(MainViewModel main, Guid id
 
     [RelayCommand]
     private Task ShareAsync() => Quotation is null ? Task.CompletedTask
-        : RunAsync(async () => main.Session.Phone.SharePdf(await PdfAsync(), Services.PhoneSession.PdfFileName(Quotation!), whatsApp: false));
+        : RunAsync(async () =>
+        {
+            main.Session.Phone.SharePdf(await PdfAsync(), Services.PhoneSession.PdfFileName(Quotation!), whatsApp: false);
+            Tell("shared");
+        });
 
-    [RelayCommand]
-    private Task ApproveAsync() => !CanApprove ? Task.CompletedTask : RunAsync(async () =>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task ApproveAsync() => !CanApprove || IsBusy ? Task.CompletedTask : RunAsync(async () =>
     {
         if (ThemeService.Current == AppTheme.Tally && !await main.AskAsync("Approve ?", "Yes or No")) return; // like Tally's "Accept?"
+        Tell("saving");
         var approved = await main.Session.Api.ApproveQuotationAsync(Quotation!.Id, revision: Quotation.Revision);
+        await SavedAsync();
+        JustApproved = true;
         Show(approved);
+        Tell("final");
         InfoMessage = $"Approved as {approved.Number}.";
     });
 

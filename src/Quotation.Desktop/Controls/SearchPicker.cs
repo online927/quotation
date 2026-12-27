@@ -1,4 +1,5 @@
 using Avalonia;
+using Quotation.Desktop.Services;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
@@ -407,7 +408,7 @@ public sealed class SearchPicker : UserControl
         e.Handled = true;
         if (Star is { } star && IsOnStar(e.Source as Visual))
         {
-            _ = ToggleStarAsync(star, item);
+            _ = ToggleStarAsync(star, item, StarOf(e.Source as Visual));
             return;
         }
         Pick(item);
@@ -420,9 +421,26 @@ public sealed class SearchPicker : UserControl
         return false;
     }
 
-    /// <summary>The ☆ / ★ on a row was clicked: star or unstar it and show the list again (starred ones come first).</summary>
-    public async Task ToggleStarAsync(Func<object, Task> star, object item)
+    private static Control? StarOf(Visual? v)
     {
+        for (; v is not null and not ListBoxItem; v = v.GetVisualParent())
+            if (v is Control c && c.Classes.Contains("star")) return c;
+        return null;
+    }
+
+    /// <summary>
+    /// The ☆ / ★ on a row was clicked: star or unstar it and show the list again (starred ones come first).
+    /// QA-9 (Round 56): the star itself fills and jumps at once; the list is sorted again when that has been seen.
+    /// </summary>
+    public async Task ToggleStarAsync(Func<object, Task> star, object item, Control? shown = null)
+    {
+        var given = shown is not null && !shown.Classes.Contains("on");
+        var clicked = Motion.Now;
+        if (shown is not null && Motion.On)
+        {
+            shown.Classes.Set("on", given);
+            Marks.Star(shown, given);
+        }
         try
         {
             await star(item);
@@ -430,8 +448,10 @@ public sealed class SearchPicker : UserControl
         catch (Exception)
         {
             // the server could not save it (e.g. not updated yet): the list stays as it was
+            if (shown is not null && Motion.On) shown.Classes.Set("on", !given);
             return;
         }
+        if (shown is not null && Motion.On && Motion.Now - clicked < 0.5) await Task.Delay(TimeSpan.FromSeconds(0.5 - Math.Max(0, Motion.Now - clicked)));
         _textBox.Focus();
         SearchNow();
     }

@@ -129,15 +129,7 @@
     </Setter>
   </Style>
 
-  <!-- N8: a new item line fades in -->
-  <Style Selector="Border.row">
-    <Style.Animations>
-      <Animation Duration="0:0:0.18" FillMode="Forward">
-        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
-        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
-      </Animation>
-    </Style.Animations>
-  </Style>
+  <!-- (New lines of a quotation: they drop in or fly up from the boxes, Views/QuotationEditorView.Motion.cs, Round 56) -->
   <!-- UA-1 (Round 48): the red "Unsaved" chip slides in with a small wave, then its dot pulses with a spreading ring -->
   <Style Selector="Border.statuschip.unsaved[IsVisible=True]">
     <Style.Animations>

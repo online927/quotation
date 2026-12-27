@@ -10,6 +10,13 @@ public abstract partial class ViewModelBase : ObservableObject
     [ObservableProperty] private string? _infoMessage;
 
     /// <summary>Runs an async operation, converting server/network errors into a visible message.</summary>
+    /// <summary>
+    /// Something has just happened that the screen may show with a short animation (Round 56), e.g. "copied". Nothing
+    /// waits for it and nothing depends on it.
+    /// </summary>
+    public event Action<string>? Moment;
+    protected void Tell(string moment) => Moment?.Invoke(moment);
+
     protected async Task<bool> RunAsync(Func<Task> action)
     {
         IsBusy = true;

@@ -139,7 +139,7 @@
           <!-- The PDF layout of this quotation -->
           <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <TextBlock Text="PDF" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
-            <Border Background="{DynamicResource FillBrush}" CornerRadius="9" Padding="3">
+            <Border Classes="segbar" Background="{DynamicResource FillBrush}" CornerRadius="9" Padding="3">
               <StackPanel Orientation="Horizontal" Spacing="2">
                 <ToggleButton Name="TallyLayoutButton" Classes="seg" Content="Tally" IsChecked="{Binding IsTallyLayout, Mode=OneWay}"
                               Command="{Binding SetLayoutCommand}" CommandParameter="Tally" />

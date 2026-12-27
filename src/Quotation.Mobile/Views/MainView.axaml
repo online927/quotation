@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Quotation.Mobile.ViewModels"
              xmlns:m="using:Quotation.Mobile"
+             xmlns:views="using:Quotation.Mobile.Views"
+             xmlns:svc="using:Quotation.Desktop.Services"
              x:Class="Quotation.Mobile.Views.MainView"
              x:DataType="vm:MainViewModel"
              Background="{DynamicResource PageBrush}">
@@ -22,7 +24,7 @@
 
     <!-- Signed in: the page, and the bottom menu -->
     <DockPanel IsVisible="{Binding IsSignedIn}">
-      <Border DockPanel.Dock="Bottom" Classes="bottomnav">
+      <Border Name="BottomBar" DockPanel.Dock="Bottom" Classes="bottomnav" IsVisible="{Binding !Page.HidesMenu, FallbackValue=True}">
         <UniformGrid Name="BottomMenu" Columns="5">
           <RadioButton Classes="nav" Name="NavHome" Command="{Binding ShowTabCommand}" CommandParameter="home"
                        IsChecked="{Binding Tab, Mode=OneWay, Converter={x:Static m:PhoneConverters.Is}, ConverterParameter=home}">
@@ -49,8 +51,14 @@
       <ContentControl Name="PageHost" Content="{Binding Page}" />
     </DockPanel>
 
+    <!-- PQ-1 (Round 56): the panel of an item, from below over the page and the menu -->
+    <Panel Name="SheetPanel" svc:SoftOpen.Kind="sheet" Background="#66000000" IsVisible="{Binding Page.IsSheetOpen, FallbackValue=False}"
+           PointerPressed="OnSheetBackPressed">
+      <views:ItemSheetView Name="SheetCard" DataContext="{Binding Page.Sheet, FallbackValue={x:Null}}" VerticalAlignment="Bottom" />
+    </Panel>
+
     <!-- A Yes / No question over the page (the Tally theme: "Approve? Yes or No") -->
-    <Panel Name="QuestionPanel" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Panel Name="QuestionPanel" svc:SoftOpen.Kind="grow" IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Border Background="#66000000" />
       <Border Classes="question" Width="290" HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanel Spacing="8">

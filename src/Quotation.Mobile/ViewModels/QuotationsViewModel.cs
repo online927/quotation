@@ -66,8 +66,9 @@ public sealed partial class QuotationsViewModel(MainViewModel main) : PageViewMo
     [RelayCommand]
     private Task OpenAsync(QuotationRow? row) => row is null ? Task.CompletedTask : main.PushAsync(new QuotationDetailViewModel(main, row.Id));
 
+    /// <summary>PQ-1 (Round 56): "+" opens the New quotation page.</summary>
     [RelayCommand]
-    private Task NewFromMessageAsync() => main.PushAsync(new MessageViewModel(main));
+    private Task NewAsync() => main.PushAsync(new NewQuotationViewModel(main));
 
     [RelayCommand]
     private Task MoreAsync() => main.ShowTabAsync(Tabs.More);

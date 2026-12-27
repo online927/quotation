@@ -63,14 +63,41 @@ public sealed partial class LoginViewModel : ViewModelBase
         });
     }
 
+    /// <summary>How the last sign-in ended (only a wrong password shakes its box).</summary>
+    public SignInResult LastResult { get; private set; } = SignInResult.Other;
+
+    /// <summary>LA-5 / LA-6: the screen shows the answer (a tick); awaited before the app opens, never set without a screen.</summary>
+    public Func<SignInResult, Task>? Answered { get; set; }
+
+    private async Task AnswerAsync(SignInResult result)
+    {
+        LastResult = result;
+        if (Answered is not { } answered) return;
+        IsBusy = true; // no second click while the tick is drawn
+        try
+        {
+            await answered(result);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     [RelayCommand]
     private async Task LoginAsync()
     {
+        LastResult = SignInResult.Other;
         if (IsPreview)
         {
             // PM-1: never contacts the server (works with no server address or the server off).
             _session.StartPreview();
-            if (await RunAsync(() => _session.Api.LoginAsync(Services.PreviewMode.UserName, "preview"))) _onLoggedIn();
+            if (await RunAsync(() => _session.Api.LoginAsync(Services.PreviewMode.UserName, "preview")))
+            {
+                await AnswerAsync(SignInResult.Ok);
+                _onLoggedIn();
+            }
+            else await AnswerAsync(SignInResult.Other);
             return;
         }
         if (_session.IsPreview) _session.EndPreview();
@@ -95,6 +122,11 @@ public sealed partial class LoginViewModel : ViewModelBase
                 unreachable = true;
                 throw;
             }
+            catch (Quotation.ApiClient.ApiException ex) when (ex.IsUnauthorized)
+            {
+                LastResult = SignInResult.WrongPassword;
+                throw;
+            }
             if (_session.Api.CurrentUser?.Role != Core.Domain.UserRole.Admin)
             {
                 // Remembered for next time; an administrator signing in keeps this PC's user name as it was.
@@ -103,6 +135,7 @@ public sealed partial class LoginViewModel : ViewModelBase
             }
         });
         Password = "";
+        await AnswerAsync(ok ? SignInResult.Ok : LastResult);
         if (ok)
         {
             _onLoggedIn();

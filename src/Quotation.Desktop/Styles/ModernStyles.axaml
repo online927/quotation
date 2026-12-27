@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="using:Quotation.Desktop.Services">
   <!--
     The modern look (round 29). Included last in App.axaml, so these win over the older styles.
     Colours come from the theme resources, so every colour theme keeps its own colours.
@@ -291,6 +292,11 @@
   </Style>
   <Style Selector="TabControl.pills TabItem /template/ Border#PART_LayoutRoot">
     <Setter Property="CornerRadius" Value="9" />
+  </Style>
+  <!-- AN-2 (Round 56): in every pill group the chosen pill glides to the new choice (Border.pillbar, Border.heroseg,
+       Border.segbar, TabControl.pills, TabControl.sidetabs) -->
+  <Style Selector="Border.pillbar, Border.heroseg, Border.segbar, TabControl.pills, TabControl.sidetabs">
+    <Setter Property="svc:PillSlide.Enabled" Value="True" />
   </Style>
   <Style Selector="Border.pillbar">
     <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />

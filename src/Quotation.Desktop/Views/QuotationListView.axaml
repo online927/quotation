@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="using:Quotation.Desktop.Services"
              xmlns:ctl="using:Quotation.Desktop.Controls"
              xmlns:vm="using:Quotation.Desktop.ViewModels"
              x:Class="Quotation.Desktop.Views.QuotationListView"
@@ -250,7 +251,7 @@
       </ListBox.ItemTemplate>
     </ListBox>
     <!-- RM-2 (D): "Customer history" from a row's right-click menu -->
-    <ctl:CustomerHistoryCard Name="HistoryOverlay" DataContext="{Binding HistoryPanel}" IsVisible="{Binding IsOpen}" CardMargin="40,20,0,0" />
+    <ctl:CustomerHistoryCard Name="HistoryOverlay" svc:SoftOpen.Kind="grow" DataContext="{Binding HistoryPanel}" IsVisible="{Binding IsOpen}" CardMargin="40,20,0,0" />
     </Panel>
   </DockPanel>
 </UserControl>

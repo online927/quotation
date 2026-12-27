@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 55 (CQ-1 copy items from an earlier quotation, PO-1 print without catalogues, LE-1 Enter skips Delivery in the list, IN-1 item name stays, DU-1 Duplicate icon + Ctrl+Shift+D, HV-1 38 hover texts removed, NC-1 click copies the number, SN-1 number matches first, DD-1 half Description with Delivery beside it, SU-1 no stray red line, LN-2 long customer names cut with "…") shipped on "Do for mac too" as version 0.9.151 (run 151 = workflow_dispatch, id 51542766687; commit 9af3662; all 852 tests passed on Linux; Windows and Mac built, no phone build; GitHub had no macOS runner the first time, so the mac job was re-run with "gh run rerun <id> --failed", which also re-runs windows after it). SERVER UPDATE NEEDED for Round 55 (PO-1 and SN-1). Nothing on the list. The session may start on another branch: the user said "agxx3n" — work, commit and push only there (push needed add_repo with push access once). After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). "Uninstall old app first" is said ONLY for the phone APK, never for Windows or Mac installers.
+Last updated: Round 56 (28 items: animations AN-1 … AN-10, LA-1, LA-3 … LA-6, QA-1, QA-3 … QA-9, XA-1, MP-1; DB-4 wide tile numbers; LK-1 Enter on the sign-in screen; PQ-1 New quotation page on the phone) built on "Do for mac and Android too" (Windows + Mac + Android). Version and run number: see the newest workflow_dispatch run on GitHub (version = 0.9.<run number>). NO server update needed. NOTHING is left on the list (section 8). The session may start on another branch: the user said "agxx3n" — work, commit and push only there (push needed add_repo with push access once). After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. If GitHub has no macOS runner, "gh run rerun <id> --failed". Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). "Uninstall old app first" is said ONLY for the phone APK, never for Windows or Mac installers.
 
 
 1. THE PROJECT
@@ -347,6 +347,18 @@ Round 33 delivered the whole list (#97–#111), on PC, Mac and phone where it ap
     src/Quotation.Mobile.Android/*.cs against ~/.dotnet/packs/Microsoft.Android.Ref.36/*/ref/net10.0/*.dll and the
     compile dlls listed in src/Quotation.Mobile.Android/obj/project.assets.json (the SDK download is blocked here).
 
+  * Animations (Round 56): UiShared/Motion/ — Motion (one clock; Motion.On = off with "Reduce animations"), Springs, Ghost (a
+    drawing over a control, takes no clicks), PillSlide (switched on by the STYLE of Border.pillbar / heroseg / segbar and
+    TabControl.pills / sidetabs: a new pill group must use one of these classes, a test checks it), SoftOpen (windows,
+    menus), Marks (light, tick, stamp, star), Flip, MotionText (rolling / counting numbers), FirstRows, Attention (QA-4),
+    SignInMotion. View models only Tell(Moments.X); the views draw (Desktop Views/QuotationEditorView.Motion.cs). The action
+    always happens at once, the drawing follows. Tests: animations are off; TSQ_MOTION=1 runs a suite with them on;
+    Round56UiTests move the time by hand (Motion.Manual, Motion.Advance). In headless pictures CaptureRenderedFrame shows
+    the frame BEFORE: capture twice. The PC suite takes 3-5 minutes in 4 parallel parts, much longer in one.
+  * Phone New quotation (Round 56): Mobile ViewModels/NewQuotationViewModel.cs, Views NewQuotationView, PickCustomerView,
+    PickItemsView, ItemSheetView (MainView shows the sheet), Services/EnquiryReader.cs (photo / speech / paste, shared with
+    "New from a message").
+
 Theme list now (visible names): Frost [start theme], Grass Green, Maroon, Parchment, Forest & Gold,
 Hero Light, Ocean, Midnight Stars, Tally. (+ Eid / Diwali festival looks, by themselves on the festival days.)
 
@@ -357,6 +369,121 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
 
 8. ON THE LIST — NOT BUILT YET
 ------------------------------
+ NOTHING LEFT TO BUILD after Round 56.
+ ALL 28 ITEMS BELOW (AN-1 … AN-10, DB-4, LA-1, LA-3 … LA-6, LK-1, QA-1, QA-3 … QA-9, XA-1, PQ-1, MP-1) were BUILT in Round 56
+   ("Do for mac and Android too") — kept as the record. LA-2 and QA-2 were not wanted.
+ AN (user after Round 55: sent github.com/fursonek/smooth, "suggest the places where I can add the animations" → 10 ideas →
+   "Preview all as video" → "Add all to the list"). Build AS PREVIEWED: stills previews/idea-AN-animations.jpg; the exact timings,
+   distances and easing are in tools/AN-animations-scene.js.txt (the video's drawing script, one S.push per item; it draws over
+   screenshots, so it is a reference, not app code). Smooth is a Rust program under GPL (its motion / compose parts MIT or Apache):
+   copy no code, only the feel. Springs (w = angular frequency, z = damping; mass 1, stiffness w*w, damping 2*z*w): panel 15 / 0.78,
+   follow 22 / 0.82, bounce 25 / 0.42, closing 19 / 1 (never bounces). Everything goes in Styles/MotionStyles.axaml or small
+   controls / helpers; no hover fades (they flashed white, see N4). Nothing may delay typing, clicks or keys: the action happens at
+   once, only the picture moves; a new click in the middle goes on from where it is. All themes (Tally theme: square corners).
+   AN-1 Pop-up windows open with a soft spring (0.88 → 1, fade 0.14 s) and close in about 0.11 s without a bounce: questions
+     (DialogPanel), prompts (PromptPanel), Ctrl+K (FindPanel, also comes down 14 px), F1 card (ShortcutsPanel), "?" tips (PageTipsCard),
+     Copy items (InvoiceOverlay), customer details and history cards, pasted-list window; the dark background fades with them.
+   AN-2 The chosen pill slides to the new choice in EVERY pill group of the app (user: "That pill slide effect, make sure all pills
+     get the same effect"). One shared control / behaviour with the same spring (follow 22 / 0.82), not a copy per page, used by all 16
+     (list checked in the code):
+       Quotation page, Copy items: Tally invoice | Quotation (CopySourcePills); 1 / 3 / 6 / 12 months (InvoicePeriodPills); This | Any
+       customer (QuoteCustomerPills). Tally invoices page: months (MonthPills). Follow-ups: the four tabs. Dashboard: Today / Week /
+       Month / FY (Border.heroseg) and Value | Times quoted. Formater: Tally / Zoho / Minimal (ToggleButton.seg). My Settings: WhatsApp
+       opens in, Text selection, Editing a line. Settings: payment note, seal Tally | Zoho; Users: Account / Seal / Password
+       (TabControl.pills); the tabs of the left column (TabControl.sidetabs: the highlight glides up and down). Diagnostics: its six
+       tabs (TabControl.pills).
+     Same effect with the keyboard and when the app changes the choice itself; no slide when a page opens; hidden or wider pills and
+     changed texts (counts in Follow-ups) are measured again. Not pills, so no slide: round-dot choices (rates, GST by), on / off
+     buttons. Test: walk all views and fail when a pill group does not use the shared control, so a new one cannot be missed.
+   AN-3 Save: light spreads from the point of the click (0.55 s), then the label becomes a white tick that draws itself, ONLY when the
+     quotation is really saved (an error or a question: no tick), then the bar changes to the approved icons as today. With
+     Ctrl+Enter / Ctrl+Shift+S / middle click the light starts in the middle of the button.
+   AN-4 Seal button: the stamp lifts 8 px and comes down (0.2 s), the button turns blue on the hit with one soft ring; off = it
+     lifts off and the blue fades. Quotation page (SealButton) and lists (ListSealButton), also with Alt+S.
+   AN-5 Copy PDF and Download: the icon hops once (0.52 s, 9 px) and turns into a green tick for about 1 s, only when it worked.
+   AN-6 Item lines: while dragging, the other lines glide to make room and the dragged one floats with a shadow; a removed line
+     folds away (0.3 s) and the rest close up; also Ctrl+Up / Ctrl+Down, Alt+D and Undo. Both editing modes (LM-1).
+   AN-7 Grand total: the digits that change roll like a counter to the new amount (₹ and $); not when a quotation is opened.
+   AN-8 Dashboard: numbers count up, small graphs, bars and the Won / Lost ring draw themselves (about 0.9 s), once when the page
+     opens; the F5 refresh does not repeat it.
+   AN-9 Side menu: the white highlight glides to the page clicked (full width and icons only, pinned pages too).
+   AN-10 Lists (Today's, History, Drafts, Proformas): the first visible rows appear one after another (24 ms apart, all within
+     about 0.4 s), only when the page opens; not while searching, filtering, scrolling or loading more. (The user was told it could
+     make lists feel slower and still chose it.)
+   Tests: end states are the same as today, a save that fails shows no tick, headless tests do not wait for animations.
+ DB-4 (found while making the AN preview; "Add all to the list"): Dashboard "Average value" tile: ₹ 28,232 loses part of its last
+   digit, because the small graph's column (DashboardView, Border.kpi Grid "*,Auto") leaves the number only about 111 px. Fix: the
+   number gets the whole tile width and the graph stays beside the line under it (all three number tiles), checked at 1366 px with
+   long amounts (₹ 9,99,999 and "₹ 99.9 L").
+ LA (user: "Do the same for login and preview few in one video" → "Add all except 2, also press enter to move from username to
+   password to sign in"). LoginView. Build AS PREVIEWED: stills previews/idea-LA-sign-in.jpg, timings in
+   tools/LA-sign-in-scene.js.txt; same springs and rules as AN. LA-2 (the quotation writes itself) was NOT chosen: do not build it.
+   LA-1 The sign-in screen opens softly: greeting, line, boxes and button rise 18 px one after another (55 ms apart, 0.3 s each), the
+     quotation sketch swings in from the top and settles at -4 degrees. The cursor is in the box at once; typing works from the start.
+   LA-3 The white focused box glides between Username and Password (Tab, Shift+Tab, Enter, click); the text is never hidden.
+   LA-4 Wrong password: the Password box shakes (10 px, about 0.5 s) with a red edge that fades, the red message slides in under it and
+     the button moves down smoothly. Server not reachable: only the message slides in, no shake (the password is not wrong).
+   LA-5 Sign in button: light from the click (from the middle with Enter), a small turning circle only while the server answers, then
+     a white tick that draws itself, only when the sign-in worked.
+   LA-6 Signed in: the menu slides in, the page rises and the sketch grows and melts into it (about 0.4 s). LA-5's tick and this together
+     add at most about half a second. Sign-out stays as today.
+ LK-1 Enter on the sign-in screen: in Username it moves to Password; in Password it signs in. Today Enter in Username signs in at once
+   (SignInButton IsDefault) and shows "Enter username and password." Empty Username: stay there. "test" (PM-1 preview, no Password
+   box): Enter in Username signs in directly. Password already filled: Enter in Username still only moves to Password. Tests for each.
+ QA (user: "Any other suggestions for animations in quotation page" → 9 ideas → "Preview all as video" → "Add all to the list except 2,
+   also check if pasting values from excel like rate qty discount has animation, if not, add and preview again"). Build AS PREVIEWED:
+   stills previews/idea-QA-quotation-page.jpg, timings in tools/QA-quotation-page-scene.js.txt; same springs and rules as AN.
+   QA-2 (a changed amount lights up) was NOT chosen: no glow on Amount / Total when one line is edited.
+   QA-1 Added line: after Add line the item grows out of the Product box and goes up to its row (about 0.4 s, lifted with a shadow),
+     the boxes move down and are empty at once, so the next item can be typed straight away.
+   QA-3 Gear "Raise all rates", "Same discount on all lines", "Same delivery on all lines" (and their Undo): the new values run down the
+     list, 0.1 s per line but never more than about 0.6 s in all; long lists: only the lines on the screen. NO glow (the first video had a
+     blue one; user: "Did u remove that blue glow"), as in the last combined video of all 24 animations.
+   QA-4 Save / Approve with something missing or wrong: the page glides to the first such box (Customer, Product, Quantity …; folded
+     sections open first), it shakes once with a red edge, gets the cursor, and a small red text says what is missing; the messages at
+     the bottom stay as today. (Today the empty Customer box can be out of sight.)
+   QA-5 Number: when it becomes final, "Provisional" fades, the number drops into its box with one soft ring; Unsaved → Generated pops.
+   QA-6 Customer chosen and the card folds: the name goes up into the one-line view, the items come up under it (0.36 s).
+   QA-7 In-the-list editing (LM-1): the yellow edit box glides to the next line when the gear walks the lines with Enter; with the
+     boxes below, the "editing" highlight of the row glides the same way.
+   QA-8 Copy items and a pasted list: the new lines drop in one after another (0.11 s apart, all within about 0.5 s).
+   QA-9 Star in the customer / product list: it jumps a little and fills with colour (a few sparks); taking it off: only a small dip.
+ PQ-1 New quotation page on the PHONE (user: "Also how to make quotations in phone app" → "Preview the new phone page first" →
+   "Add"). Build AS PREVIEWED: previews/idea-PQ-phone-new-quotation.jpg (drawing script tools/PQ-phone-new-quotation-mock.js.txt).
+   Today the phone can only make a quotation from a message (MessageView) and cannot edit a saved one.
+   1) "+" on Quotations opens "New quotation": customer card, items card with Add item, and below "or fill it from an enquiry":
+      Photo, Speak, Paste (today's reading; the result fills this page so it can be corrected).
+   2) Customer: search by name, GSTIN, city, phone; last row "Use “…” as typed (not in Tally)".
+   3) Add items: search, round "+" on each item, then − qty +; button "Done · N items"; last row "Use “…” as typed".
+   4) Tap an item: panel from below with Quantity − +, Rate, Discount %, Description, Amount, Remove, Done; shows the Tally rate.
+   5) Subtotal, GST, round off, Total (QuotationCalculator); one line "Reference, payment, delivery" opens those boxes;
+      Save draft / Approve (Tally theme asks "Approve ?" as today).
+   6) New Edit button on a DRAFT's details opens the same page. Saving must keep everything the phone does not show (consignee,
+      remarks, subtotal discount, currency, catalogues …) and must use the revision, so a change made on the PC is never overwritten.
+   Rupees only for new ones; no subtotal discount box. Only users who make quotations. All themes; tests in Quotation.Mobile.Tests.
+ MP-1 The PC's animations on the PHONE (user, after PQ-1: "Also add the required animation same as pc"). Same springs, rules and timings
+   as the PC items named here; put the shared parts in Quotation.UiShared so PC and phone use one code. All phone themes. The user's
+   ReduceMotion choice (My Settings on the PC) switches them off on the phone too. Video sent to the user ("Preview"):
+   stills previews/idea-MP-phone-animations.jpg, timings tools/MP-phone-animations-scene.js.txt.
+   As AN-1: the item panel of PQ-1 rises from below and goes down; the "Approve ?" question opens and closes softly.
+   As AN-2: the Today / History / Drafts pill slides. As AN-9: the bottom menu's highlight glides to the tab tapped.
+   As AN-3: Save draft, Approve: light from the finger, tick only when really saved. As AN-5: Preview / Share icon hops once, tick
+     only when it worked. As AN-6: a removed item folds away, the rest close up. As AN-7: the total's digits roll.
+   As AN-8: the four dashboard numbers count up, once. As AN-10: the first cards of Quotations, Products and Customers come one after
+     another, only when the page opens.
+   As LA-1, LA-3 … LA-6 and LK-1: sign-in opens softly, focus glides, wrong password shakes, button light / circle / tick, app slides
+     in; the keyboard's Next / Enter key goes Username → Password → Sign in.
+   As QA-1 / QA-8: added items, and items read from Photo / Speak / Paste, drop in one after another. As QA-4: Approve with something
+     missing glides to it, one shake. As QA-5: the number drops in when it becomes final. As QA-6: the chosen customer goes up into
+     its card. As QA-9: the star jumps.
+   NOT on the phone (it has no such thing): AN-4 seal, QA-3 gear, QA-7 In the list, XA-1 Excel columns, dashboard graphs and ring.
+ XA-1 Pasting an Excel column (checked: NO animation today, all lines change at once and only the message with Undo comes). For
+   PasteColumn (Rate, Quantity, Disc. %), PasteDescriptionColumn and PasteDeliveryColumn, from the boxes below and In the list: each new
+   value drops into its line from top to bottom (0.08 s apart, at most about 0.6 s in all), NO glow or colour (user: "Don't need that soft
+   glow, only animation is enough"); the line's amount follows, the total last; Undo runs back the same way. The values themselves are set at once,
+   as today (saving straight after a paste is safe). Stills previews/idea-XA-excel-paste.jpg, timings tools/XA-excel-paste-scene.js.txt.
+   A whole table pasted into Product keeps its window; its lines then arrive as in QA-8.
+ (Below: Round 55, all built.)
  NOTHING LEFT TO BUILD after Round 55.
  ALL 11 ITEMS BELOW (CQ-1, PO-1, LE-1, IN-1, DU-1, HV-1, NC-1, SN-1, DD-1, SU-1, LN-2) were BUILT in Round 55 ("Do for mac
  too") — kept as the record.

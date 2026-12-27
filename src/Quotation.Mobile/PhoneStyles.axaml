@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="using:Quotation.Desktop.Services">
   <!-- The phone's look: big touch targets, white rounded cards, soft filled boxes, one accent colour (from the theme). -->
 
   <Style Selector=":is(TopLevel)">
@@ -132,6 +133,25 @@
   <Style Selector="Button.cardbtn.open:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
+  <!-- A row in a card that can be tapped (an item of a new quotation) -->
+  <Style Selector="Button.rowbtn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="0,7" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="Button.rowbtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.rowbtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ListSelectedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.linktext, TextBlock.choose">
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
   <!-- The star on product and customer cards (administrator's Stars switch) -->
   <Style Selector="Button.star">
     <Setter Property="Width" Value="36" />
@@ -241,6 +261,8 @@
     <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="3" />
+    <!-- MP-1 (Round 56): the chosen pill glides, the same code as on the PC -->
+    <Setter Property="svc:PillSlide.Enabled" Value="True" />
   </Style>
   <Style Selector="RadioButton.seg">
     <Setter Property="Template">
@@ -273,9 +295,10 @@
   <Style Selector="RadioButton.nav">
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}" Padding="0,4">
-          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" />
-        </Border>
+        <Panel Background="Transparent">
+          <Border Name="pill" Background="{TemplateBinding Background}" CornerRadius="14" Margin="5,0" />
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" Margin="0,4" />
+        </Panel>
       </ControlTemplate>
     </Setter>
     <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -284,6 +307,7 @@
   </Style>
   <Style Selector="RadioButton.nav:checked">
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
   <Style Selector="RadioButton.nav Path">
     <Setter Property="Stroke" Value="{Binding $parent[RadioButton].Foreground}" />
@@ -334,6 +358,38 @@
     <Setter Property="Height" Value="1" />
     <Setter Property="Background" Value="{DynamicResource HairlineBrush}" />
     <Setter Property="Margin" Value="0,8" />
+  </Style>
+  <!-- PQ-1 (Round 56): the panel from below, its handle, and the − + buttons -->
+  <Style Selector="Border.sheet">
+    <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+    <Setter Property="CornerRadius" Value="22,22,0,0" />
+    <Setter Property="Padding" Value="18,10,18,34" />
+    <Setter Property="Margin" Value="0,0,0,-14" />
+    <Setter Property="BoxShadow" Value="0 -8 30 0 #330F172A" />
+  </Style>
+  <Style Selector="Border.grab">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource MutedBrush}" />
+    <Setter Property="Opacity" Value="0.35" />
+  </Style>
+  <Style Selector="Button.step">
+    <Setter Property="Width" Value="42" />
+    <Setter Property="Height" Value="42" />
+    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.bad">
+    <Setter Property="Background" Value="{DynamicResource PillBadBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+  </Style>
+  <Style Selector="TextBlock.missing">
+    <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <!-- Yes / No question box -->
   <Style Selector="Border.question">
@@ -398,6 +454,16 @@
     <Setter Property="Background" Value="{DynamicResource SidebarSelectedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource SidebarSelectedTextBrush}" />
   </Style>
+  <Style Selector=".tally RadioButton.nav /template/ Border#pill">
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector=".tally Border.sheet">
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TopBarBrush}" />
+    <Setter Property="BorderThickness" Value="0,2,0,0" />
+  </Style>
+  <Style Selector=".tally Button.step"><Setter Property="CornerRadius" Value="0" /></Style>
   <!-- Dashboard number boxes: a dark heading strip -->
   <Style Selector=".tally Button.tile"><Setter Property="Padding" Value="0" /></Style>
   <Style Selector=".tally Border.tile"><Setter Property="Padding" Value="0" /></Style>

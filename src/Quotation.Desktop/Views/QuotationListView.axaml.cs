@@ -15,6 +15,13 @@ public partial class QuotationListView : UserControl
     public QuotationListView()
     {
         InitializeComponent();
+        FirstRows.Watch(this, List); // AN-10 (Round 56)
+        DataContextChanged += (_, _) =>
+        {
+            // AN-4: the stamp button
+            if (DataContext is QuotationListViewModel vm)
+                vm.Moment += m => { if (m is Moments.SealOn or Moments.SealOff) Marks.Stamp(ListSealButton, m == Moments.SealOn); };
+        };
         // SM-2 (Round 50): Alt+S (either Alt) turns the list's Seal on / off
         AddHandler(KeyDownEvent, (_, e) =>
         {

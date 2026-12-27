@@ -5,7 +5,7 @@
              x:Class="Quotation.Mobile.Views.LoginView"
              x:DataType="vm:LoginViewModel">
   <ScrollViewer>
-    <StackPanel Margin="24,28,24,24" Spacing="12">
+    <StackPanel Name="LoginForm" Margin="24,28,24,24" Spacing="12">
       <!-- Who we are -->
       <StackPanel Orientation="Horizontal" Spacing="12">
         <Border Classes="badge"><TextBlock Name="CompanyInitials" Text="{Binding CompanyInitials}" /></Border>
@@ -18,12 +18,13 @@
       <TextBlock Text="{Binding Greeting}" FontSize="30" FontWeight="SemiBold" Margin="0,48,0,0" />
       <TextBlock Classes="muted" Text="Sign in to see your quotations" Margin="0,0,0,14" />
 
-      <TextBox Name="UserBox" Text="{Binding Username}" Watermark="Username">
+      <TextBox Name="UserBox" Text="{Binding Username}" Watermark="Username"
+               TextInputOptions.ReturnKeyType="Next" TextInputOptions.AutoCapitalization="False">
         <TextBox.InnerLeftContent>
           <Path Classes="icon" Data="{x:Static m:PhoneIcons.User}" Stroke="{DynamicResource MutedBrush}" Margin="14,0,0,0" />
         </TextBox.InnerLeftContent>
       </TextBox>
-      <TextBox Name="PasswordBox" Text="{Binding Password}" PasswordChar="●" Watermark="Password"
+      <TextBox Name="PasswordBox" Text="{Binding Password}" PasswordChar="●" Watermark="Password" TextInputOptions.ReturnKeyType="Go"
                RevealPassword="{Binding #ShowPassword.IsChecked}">
         <TextBox.InnerLeftContent>
           <Path Classes="icon" Data="{x:Static m:PhoneIcons.Lock}" Stroke="{DynamicResource MutedBrush}" Margin="14,0,0,0" />
@@ -34,14 +35,11 @@
                   Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.8" Width="18" Height="18" Stretch="Uniform" />
           </ToggleButton>
         </TextBox.InnerRightContent>
-        <TextBox.KeyBindings>
-          <KeyBinding Gesture="Enter" Command="{Binding LoginCommand}" />
-        </TextBox.KeyBindings>
       </TextBox>
       <TextBlock Name="LoginError" Classes="error" Text="{Binding ErrorMessage}"
                  IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Button Name="SignInButton" Classes="primary" HorizontalAlignment="Stretch" Content="Sign in" Margin="0,6,0,0"
-              Command="{Binding LoginCommand}" IsEnabled="{Binding !IsBusy}" />
+              Command="{Binding LoginCommand}" />
 
       <!-- The server: shown the first time (or when it cannot be reached); otherwise one tap on the chip -->
       <StackPanel Name="ServerPanel" Spacing="8" Margin="0,22,0,0" IsVisible="{Binding ShowServer}">

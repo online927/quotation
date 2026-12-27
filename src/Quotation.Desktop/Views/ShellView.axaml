@@ -52,7 +52,7 @@
   <Panel>
     <DockPanel>
       <!-- Top bar -->
-      <Border DockPanel.Dock="Top" Background="{DynamicResource TopBarBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="16,9">
+      <Border Name="TopBar" DockPanel.Dock="Top" Background="{DynamicResource TopBarBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="16,9">
         <Grid ColumnDefinitions="246,*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
             <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource BadgeBrush}">
@@ -464,7 +464,7 @@
     </ItemsControl>
 
     <!-- N7: Ctrl+K — find customers, quotations, pages and actions; ↑ ↓ Enter, Alt+Enter = new quotation for a customer, Esc closes -->
-    <Border Name="FindPanel" Background="#33000000" IsVisible="{Binding IsFindOpen}" PointerPressed="OnFindBackdrop">
+    <Border Name="FindPanel" svc:SoftOpen.Kind="drop" Background="#33000000" IsVisible="{Binding IsFindOpen}" PointerPressed="OnFindBackdrop">
       <Border Name="FindCard" Width="620" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,70,0,0" Padding="10"
               Background="{DynamicResource PopupBrush}" CornerRadius="14" BoxShadow="0 18 50 0 #40000000">
         <StackPanel Spacing="8">
@@ -491,7 +491,7 @@
     </Border>
 
     <!-- The hidden XO game (Ctrl+Alt+Shift+X); Esc or ✕ closes it -->
-    <Border Name="XoPanel" Background="#59000000" IsVisible="{Binding XoGame, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Border Name="XoPanel" svc:SoftOpen.Kind="grow" Background="#59000000" IsVisible="{Binding XoGame, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Border Classes="card" DataContext="{Binding XoGame}" x:DataType="vm:XoGameViewModel" Width="360" HorizontalAlignment="Center" VerticalAlignment="Center"
               Padding="20,16,20,20" BoxShadow="0 18 50 0 #4D000000" Background="{DynamicResource PopupBrush}" CornerRadius="16">
         <StackPanel Spacing="12">
@@ -557,7 +557,7 @@
 
 
     <!-- GD-1 C (Round 54): quick tips for this page, under the top bar on the right (✕ or Esc closes) -->
-    <Border Name="PageTipsCard" IsVisible="{Binding ShowPageTips}" Width="380" HorizontalAlignment="Right" VerticalAlignment="Top"
+    <Border Name="PageTipsCard" svc:SoftOpen.Kind="card" IsVisible="{Binding ShowPageTips}" Width="380" HorizontalAlignment="Right" VerticalAlignment="Top"
             Margin="0,62,16,0" Padding="18,14,18,16" Background="{DynamicResource PopupBrush}" BorderBrush="{DynamicResource HairlineBrush}"
             BorderThickness="1" CornerRadius="16" BoxShadow="0 18 50 0 #40000000">
       <StackPanel Spacing="10">
@@ -590,7 +590,7 @@
     </Border>
 
     <!-- F1: every keyboard shortcut on one card (Esc or F1 closes it) -->
-    <Border Name="ShortcutsPanel" Background="#59141C2D" IsVisible="{Binding ShowShortcuts}">
+    <Border Name="ShortcutsPanel" svc:SoftOpen.Kind="grow" Background="#59141C2D" IsVisible="{Binding ShowShortcuts}">
       <Border Classes="question" Width="1060" Padding="24,20">
         <StackPanel Spacing="14">
           <Grid ColumnDefinitions="Auto,*,Auto">
@@ -614,7 +614,7 @@
     </Border>
 
     <!-- Unsaved changes: Save / Don't Save / Cancel (modern question box: round corners, a symbol, wide buttons) -->
-    <Border Name="PromptPanel" Background="#59141C2D" IsVisible="{Binding PendingPrompt, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Border Name="PromptPanel" svc:SoftOpen.Kind="grow" Background="#59141C2D" IsVisible="{Binding PendingPrompt, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Border Classes="question" Width="420">
         <StackPanel Spacing="12">
           <Border Classes="qicon">
@@ -632,7 +632,7 @@
     </Border>
 
     <!-- Yes/No questions and inputs (delete, restore, seal PIN, log out …) -->
-    <Border Name="DialogPanel" Background="#59141C2D" IsVisible="{Binding PendingDialog, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Border Name="DialogPanel" svc:SoftOpen.Kind="grow" Background="#59141C2D" IsVisible="{Binding PendingDialog, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Border Classes="question" Width="420">
         <StackPanel Spacing="12">
           <Border Classes="qicon" Classes.stamp="{Binding PendingDialog.IsStamp, FallbackValue=False}">

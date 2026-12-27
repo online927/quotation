@@ -429,7 +429,9 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
     [RelayCommand]
     private void ToggleSeal()
     {
-        if (CanSeal) SealOn = !SealOn;
+        if (!CanSeal) return;
+        SealOn = !SealOn;
+        Tell(SealOn ? Moments.SealOn : Moments.SealOff);
     }
 
     /// <summary>Whether this row can be sealed by the signed-in user (SL-3: only the maker, approved only).</summary>

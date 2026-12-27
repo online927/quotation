@@ -14,6 +14,28 @@ public abstract partial class PageViewModel : ObservableObject
     [ObservableProperty] private string? _errorMessage;
     [ObservableProperty] private string? _infoMessage;
 
+    /// <summary>The panel over the page's lower part (an item being changed); it stays set while it goes down.</summary>
+    [ObservableProperty] private ItemSheet? _sheet;
+    [ObservableProperty] private bool _isSheetOpen;
+    /// <summary>The page has its own bar at the bottom instead of the menu (Add items: "Done").</summary>
+    public virtual bool HidesMenu => false;
+    /// <summary>Something here is not saved: leaving asks first.</summary>
+    public virtual bool HasUnsavedWork => false;
+    /// <summary>The phone's Back button closes something on the page first.</summary>
+    public virtual bool GoBackInside()
+    {
+        if (!IsSheetOpen) return false;
+        IsSheetOpen = false;
+        return true;
+    }
+
+    /// <summary>Something has just happened that the screen may show with a short animation (Round 56); nothing depends on it.</summary>
+    public event Action<string>? Moment;
+    protected void Tell(string moment) => Moment?.Invoke(moment);
+    /// <summary>The screen shows the tick of a real save (under half a second; nothing when animations are off).</summary>
+    public Func<Task>? ShowSaved { get; set; }
+    protected Task SavedAsync() => ShowSaved?.Invoke() ?? Task.CompletedTask;
+
     /// <summary>Called each time the screen is shown.</summary>
     public virtual Task LoadAsync() => Task.CompletedTask;
 

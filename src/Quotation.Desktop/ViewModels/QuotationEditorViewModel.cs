@@ -999,11 +999,13 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             _navigator.Toast("Type a discount from 0 to 100 %.");
             return;
         }
+        Tell(Moments.ValuesChanging);
         foreach (var line in Lines) line.DiscountPercent = percent;
         // GL-1 (Round 52): a line open for change shows the new discount too (else Update would put the old one back).
         if (EditingLine is not null) EntryDiscount = percent == 0 ? null : percent;
         RecalculateTotals();
         IsDirty = true;
+        Tell(Moments.ValuesRunDown);
         _navigator.Toast(percent == 0
             ? "Discount cleared on all lines."
             : $"{percent:0.##} % discount put on {(Lines.Count == 1 ? "the line" : $"all {Lines.Count} lines")}.");
@@ -1023,18 +1025,22 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (delivery == NoDelivery) delivery = "";
         AllLinesDeliveryText = delivery;
         var old = Lines.Select(l => (Line: l, DueOn: l.DueOn)).ToList();
+        Tell(Moments.ValuesChanging);
         foreach (var line in Lines) line.DueOn = delivery;
         // GL-1 (Round 52): a line open for change shows the new delivery too (else Update would put the old one back).
         var openWas = EditingLine is not null ? EntryDueOn : null;
         if (EditingLine is not null) EntryDueOn = delivery;
         MarkDirty();
+        Tell(Moments.ValuesRunDown);
         var lines = Lines.Count == 1 ? "the line" : $"all {Lines.Count} lines";
         _navigator.Toast(delivery.Length == 0 ? $"Delivery cleared on {lines}." : $"Delivery \"{delivery}\" put on {lines}.", "Undo", () =>
         {
+            Tell(Moments.ValuesChanging);
             foreach (var (line, was) in old) line.DueOn = was;
             if (EditingLine is { } open && old.FirstOrDefault(o => o.Line == open) is { Line: not null } back) EntryDueOn = back.DueOn;
             else if (openWas is not null && EditingLine is not null) EntryDueOn = openWas;
             MarkDirty();
+            Tell(Moments.ValuesRunDown);
         }, 12);
     }
 
@@ -1126,6 +1132,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         }
         var changed = new List<(QuotationLineViewModel Line, decimal Old)>();
         var skipped = 0;
+        Tell(Moments.ValuesChanging);
         foreach (var line in Lines)
         {
             if (line.Rate <= 0) continue;
@@ -1141,6 +1148,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             return;
         }
         AfterPricesChanged();
+        Tell(Moments.ValuesRunDown);
         var what = changed.Count == 1 ? "1 rate" : $"{changed.Count} rates";
         var symbol = IsUsd ? "$" : "₹";
         var by = raise.Percent ? $"{Math.Abs(raise.Value):0.##} %" : $"{symbol}{Math.Abs(raise.Value):#,0.##}";
@@ -1148,8 +1156,10 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (skipped > 0) text += $" {skipped} left as {(skipped == 1 ? "it was" : "they were")} (would go to ₹0 or below).";
         _navigator.Toast(text, "Undo", () =>
         {
+            Tell(Moments.ValuesChanging);
             foreach (var (line, old) in changed) line.Rate = old;
             AfterPricesChanged();
+            Tell(Moments.ValuesRunDown);
         }, 12);
     }
 
@@ -1378,7 +1388,9 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     [RelayCommand]
     private void ToggleSeal()
     {
-        if (CanSeal) SealPdf = !SealPdf;
+        if (!CanSeal) return;
+        SealPdf = !SealPdf;
+        Tell(SealPdf ? Moments.SealOn : Moments.SealOff);
     }
     /// <summary>AB-2: the left pill (Approve · Save | Seal · Copy · WhatsApp) and the right one (Clear / Cancel / Delete).</summary>
     public bool ShowLeftPill => ShowSaveButton || ShowDownload || ShowOpenPdf || ShowCopyPdf || ShowWhatsApp || CanRegeneratePdf || CanSeal || ShowDuplicate;
@@ -1818,6 +1830,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     {
         var c = await _session.Api.CustomerAsync(customerId);
         CustomerId = c.Id;
+        ClearMissing();
         CustomerSearchText = c.Name;
         BuyerName = c.MailingName.Length > 0 ? c.MailingName : c.Name;
         SpellChecker.Shared.AddKnown(c.Name + " " + c.MailingName + " " + c.ContactPerson);
@@ -1924,13 +1937,17 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (EntryProduct is null)
         {
             ErrorMessage = "Select a product from the list: type part of its name, part number or alias, then press Enter (or click it).";
+            Miss("Product", "Choose a product from the list");
             return;
         }
         if (EntryQuantity is null or <= 0)
         {
             ErrorMessage = "Enter a quantity greater than zero.";
+            Miss("Quantity", "Enter a quantity");
             return;
         }
+        var added = EditingLine is null;
+        Tell(Moments.LinesChanging);
         var line = EditingLine ?? new QuotationLineViewModel { LineNo = Lines.Count + 1 };
         if (EntryProduct is { } p && (line.ProductId != p.Id))
         {
@@ -1956,6 +1973,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         RecalculateTotals();
         OnPropertyChanged(nameof(CanApprove));
         OnPropertyChanged(nameof(CanSaveAsPdf));
+        Tell(added ? Moments.LineAdded : Moments.LinesChanged);
     }
 
     [RelayCommand]
@@ -1974,6 +1992,9 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         EntryDueOn = line.DueOn;
     }
 
+    /// <summary>The line about to be removed (only during <see cref="Moments.LinesChanging"/>: the screen takes its picture).</summary>
+    public QuotationLineViewModel? LeavingLine { get; private set; }
+
     [RelayCommand]
     private void RemoveLine(QuotationLineViewModel? line)
     {
@@ -1982,9 +2003,13 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         var index = Lines.IndexOf(line);
         if (index < 0) return;
         var shownNo = line.LineNo;
+        LeavingLine = line;
+        Tell(Moments.LinesChanging);
+        LeavingLine = null;
         Lines.Remove(line);
         Renumber();
         if (EditingLine == line) ClearEntry();
+        Tell(Moments.LinesChanged);
         MarkDirty();
         OnPropertyChanged(nameof(CanApprove));
         // A removed line can be put back for a few seconds (in case it was removed by mistake).
@@ -1994,8 +2019,10 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private void UndoRemoveLine(QuotationLineViewModel line, int index)
     {
         if (!IsEditable || Lines.Contains(line)) return;
+        Tell(Moments.LinesChanging);
         Lines.Insert(Math.Clamp(index, 0, Lines.Count), line);
         Renumber();
+        Tell(Moments.LinesChanged);
         MarkDirty();
         OnPropertyChanged(nameof(CanApprove));
         OnPropertyChanged(nameof(CanSaveAsPdf));
@@ -2026,8 +2053,10 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             Hsn = line.Hsn, GstRate = line.GstRate, DueOn = line.DueOn, Quantity = line.Quantity, Unit = line.Unit, Rate = line.Rate,
             TallyRate = line.TallyRate, DiscountPercent = line.DiscountPercent, ZeroGst = line.ZeroGst, Link = line.Link,
         };
+        Tell(Moments.LinesChanging);
         Lines.Insert(index + 1, copy);
         Renumber();
+        Tell(Moments.LinesChanged);
         MarkDirty();
         OnPropertyChanged(nameof(CanApprove));
         OnPropertyChanged(nameof(CanSaveAsPdf));
@@ -2035,9 +2064,13 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         _navigator.Toast($"Line {line.LineNo} copied as line {copy.LineNo}.", "Undo", () =>
         {
             if (!IsEditable || !Lines.Contains(copy)) return;
+            LeavingLine = copy;
+            Tell(Moments.LinesChanging);
+            LeavingLine = null;
             if (EditingLine == copy) ClearEntry();
             Lines.Remove(copy);
             Renumber();
+            Tell(Moments.LinesChanged);
             MarkDirty();
             OnPropertyChanged(nameof(CanApprove));
             OnPropertyChanged(nameof(CanSaveAsPdf));
@@ -2062,8 +2095,10 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         var from = Lines.IndexOf(line);
         to = Math.Clamp(to, 0, Lines.Count - 1);
         if (from < 0 || from == to) return false;
+        Tell(Moments.LinesChanging);
         Lines.Move(from, to);
         Renumber();
+        Tell(Moments.LinesChanged);
         MarkDirty();
         return true;
     }
@@ -2414,6 +2449,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         var add = PastItems.Where(i => i.IsTicked && i.InTally).ToList();
         var skipped = PastItems.Count(i => !i.InTally);
         var todayRate = QuoteUseTodayRate || !PastSameCurrency;
+        Tell(Moments.LinesChanging);
         foreach (var i in add)
         {
             var p = i.Product!;
@@ -2436,6 +2472,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         CloseInvoices();
         if (add.Count == 0) return;
         Renumber();
+        Tell(Moments.LinesChanged);
         MarkDirty();
         RecalculateTotals();
         OnPropertyChanged(nameof(CanApprove));
@@ -2462,6 +2499,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (SelectedInvoice is not { } invoice || !CanEditContent) return;
         var add = InvoiceItems.Where(i => i.IsTicked && i.Product is not null).ToList();
         var skipped = InvoiceItems.Count(i => i.Product is null);
+        Tell(Moments.LinesChanging);
         foreach (var i in add)
         {
             var p = i.Product!;
@@ -2484,6 +2522,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         CloseInvoices();
         if (add.Count == 0) return;
         Renumber();
+        Tell(Moments.LinesChanged);
         MarkDirty();
         RecalculateTotals();
         OnPropertyChanged(nameof(CanApprove));
@@ -2628,6 +2667,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private void AddPastedLines()
     {
         if (!CanEditContent) return;
+        Tell(Moments.LinesChanging);
         foreach (var row in PasteRows.Where(r => r.IsReady))
         {
             var p = row.Selected!.Product;
@@ -2653,6 +2693,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         var added = PasteRows.Count(r => r.IsReady);
         ClosePasteList();
         Renumber();
+        Tell(Moments.LinesChanged);
         MarkDirty();
         RecalculateTotals();
         OnPropertyChanged(nameof(CanApprove));
@@ -2692,6 +2733,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         }
         var start = EditingLine is { } editing ? Math.Max(0, Lines.IndexOf(editing)) : 0;
         var changed = new List<(QuotationLineViewModel Line, decimal Old)>();
+        Tell(Moments.ValuesChanging);
         for (var i = 0; i < values.Count && start + i < Lines.Count; i++)
         {
             var line = Lines[start + i];
@@ -2700,6 +2742,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         }
         if (changed.Count == 0) return 0;
         AfterPricesChanged();
+        Tell(Moments.ValuesDrop);
         var lines = changed.Count == 1 ? $"line {start + 1}" : $"lines {start + 1} to {start + changed.Count}";
         var (one, many, box) = kind switch
         {
@@ -2709,8 +2752,10 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         };
         _navigator.Toast($"{changed.Count} {(changed.Count == 1 ? one : many)} pasted into {box} — {lines}", "Undo", () =>
         {
+            Tell(Moments.ValuesChanging);
             foreach (var (line, old) in changed) Set(line, kind, old);
             AfterPricesChanged();
+            Tell(Moments.ValuesDrop);
         }, 12);
         return changed.Count;
     }
@@ -2733,6 +2778,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (cells.Count(c => c.Length > 0) < 2) return 0;
         var start = EditingLine is { } editing ? Math.Max(0, Lines.IndexOf(editing)) : 0;
         var changed = new List<(QuotationLineViewModel Line, string Old)>();
+        Tell(Moments.ValuesChanging);
         for (var i = 0; i < cells.Count && start + i < Lines.Count; i++)
         {
             if (cells[i].Length == 0) continue;
@@ -2743,14 +2789,17 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         if (changed.Count == 0) return 0;
         if (EditingLine is { } open && changed.Any(c => c.Line == open)) EntryDueOn = open.DueOn;
         MarkDirty();
+        Tell(Moments.ValuesDrop);
         var first = Lines.IndexOf(changed[0].Line) + 1;
         var last = Lines.IndexOf(changed[^1].Line) + 1;
         var lines = first == last ? $"line {first}" : $"lines {first} to {last}";
         _navigator.Toast($"{changed.Count} deliver{(changed.Count == 1 ? "y" : "ies")} pasted into Delivery — {lines}", "Undo", () =>
         {
+            Tell(Moments.ValuesChanging);
             foreach (var (line, old) in changed) line.DueOn = old;
             if (EditingLine is { } back && changed.Any(c => c.Line == back)) EntryDueOn = back.DueOn;
             MarkDirty();
+            Tell(Moments.ValuesDrop);
         }, 12);
         return changed.Count;
     }
@@ -2761,6 +2810,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         var start = EditingLine is { } editing ? Math.Max(0, Lines.IndexOf(editing)) : 0;
         var changed = new List<(QuotationLineViewModel Line, string Old)>();
         var ignored = 0;
+        Tell(Moments.ValuesChanging);
         for (var i = 0; i < cells.Count; i++)
         {
             if (start + i >= Lines.Count)
@@ -2778,13 +2828,16 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         // The line being changed shows its new description in the box too.
         if (EditingLine is { } open && changed.Any(c => c.Line == open)) EntryDescription = open.Description;
         MarkDirty();
+        Tell(Moments.ValuesDrop);
         var first = Lines.IndexOf(changed[0].Line) + 1;
         var last = Lines.IndexOf(changed[^1].Line) + 1;
         void Undo()
         {
+            Tell(Moments.ValuesChanging);
             foreach (var (line, old) in changed) line.Description = old;
             if (EditingLine is { } back && changed.Any(c => c.Line == back)) EntryDescription = back.Description;
             MarkDirty();
+            Tell(Moments.ValuesDrop);
         }
         _navigator.Toast(first == last ? $"Description pasted into line {first}." : $"Descriptions pasted into lines {first}–{last}."
             + (ignored > 0 ? $" {ignored} more left out (no line for them)." : ""), "Undo", Undo, 12);
@@ -3049,6 +3102,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     public async Task<bool> SaveAsync()
     {
         if (!CanAct) return false; // Ctrl+S on an administrator's screen, or on someone else's document
+        ClearMissing();
+        if (!_quietSave) Tell(Moments.SaveStarted);
         if (EntryProduct is not null || EditingLine is not null) CommitEntry();
         InfoMessage = null;
         ValidationMessages.Clear();
@@ -3096,7 +3151,11 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             WaitingToSend = true;
             return false;
         }
-        if (ok && !_quietSave) ClickSound.Saved(); // Round 35: a soft click (not when it is part of approving)
+        if (ok && !_quietSave)
+        {
+            ClickSound.Saved(); // Round 35: a soft click (not when it is part of approving)
+            Tell(Moments.Saved);
+        }
         return ok;
     }
 
@@ -3134,6 +3193,8 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private async Task<bool> ApproveCoreAsync(bool overrideStale, bool openPdf)
     {
         if (!CanAct) return false; // Ctrl+Enter on an administrator's screen, or on someone else's document
+        ClearMissing();
+        Tell(Moments.SaveStarted);
         // Tally theme: asked like Tally's "Accept?" (Y = Yes, N = No).
         if (!overrideStale && ThemeService.Current == AppTheme.Tally
             && !await _navigator.ConfirmAsync("Approve ?", "Yes or No", "Yes", "No")) return false;
@@ -3157,6 +3218,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             var dto = await _session.Api.ApproveQuotationAsync(Id!.Value, overrideStale, Revision);
             Load(dto);
             ClickSound.Approved(); // Round 35: two quick clicks
+            Tell(Moments.Saved);
             if (_settings.Quotation.Greetings) _navigator.Toast("Alhamdulillah  الحمد لله", $"{dto.Number} approved.");
             _justApproved = dto.HasPdf;
             _lastPdfFromThisApproval = null;
@@ -3188,6 +3250,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
         {
             ErrorMessage = ex.Message;
             foreach (var d in ex.Details) ValidationMessages.Add(d);
+            ShowMissing();
         }
         catch (ApiException ex) when (ex.Code == ApiErrorCodes.StaleData)
         {
@@ -3222,6 +3285,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private async Task SaveAsPdfAsync()
     {
         InfoMessage = null;
+        if (IsFinal && !IsDirty) Tell(Moments.Downloading);
         if (!IsFinal || IsDirty)
         {
             _saveAsPdfAfterApproval = true;
@@ -3299,6 +3363,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
     private async Task CopyPdfAsync()
     {
         if (Id is null || !HasPdf) return;
+        Tell(Moments.Copying);
         var (go, pin) = await SealPinAsync("Seal & Copy");
         if (!go) return;
         await RunAsync(async () =>
@@ -3306,7 +3371,11 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
             var bytes = await PdfBytesAsync(Id.Value, pin);
             var path = _session.Documents.Save(bytes, PdfFileName(), _session.Documents.FolderFor(IsProforma));
             LastPdfPath = path;
-            if (_session.Documents.CopyPdfToClipboard(path)) InfoMessage = "PDF copied";
+            if (_session.Documents.CopyPdfToClipboard(path))
+            {
+                InfoMessage = "PDF copied";
+                Tell(Moments.Copied);
+            }
             else ErrorMessage = "The PDF could not be copied. It is saved in " + path;
         });
     }
@@ -3326,6 +3395,7 @@ public sealed partial class QuotationEditorViewModel : ViewModelBase, ITitledPag
                 : _session.Documents.Save(bytes, PdfFileName(), _session.Documents.FolderFor(IsProforma));
             InfoMessage = (pin is null ? "Saved to " : "Sealed and saved to ") + LastPdfPath;
             _lastPdfFromThisApproval = LastPdfPath;
+            Tell(Moments.Downloaded);
         });
     }
 

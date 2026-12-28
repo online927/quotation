@@ -5,7 +5,7 @@ READ THIS WHOLE FILE BEFORE ANSWERING. From now on you continue the work of the 
 same rules, the same words, the same steps. The owner (called "the user" below) types short messages; this file tells
 you what they mean and what to do. Keep this file up to date at the end of every round (see 4.6).
 
-Last updated: Round 56 (28 items: animations AN-1 … AN-10, LA-1, LA-3 … LA-6, QA-1, QA-3 … QA-9, XA-1, MP-1; DB-4 wide tile numbers; LK-1 Enter on the sign-in screen; PQ-1 New quotation page on the phone) built on "Do for mac and Android too" (Windows + Mac + Android). SHIPPED as version 0.9.158 (run 158, id 52148007226, attempt 4; commit adf58d5): Windows, Mac and Android built, all tests passed, links given. The Mac part needed 4 tries (GitHub short of Macs): to try again, first stop the needless windows re-run with "gh api -X POST repos/online927/quotation/actions/runs/<id>/force-cancel" (a normal cancel does nothing), then "gh run rerun <id> --failed". NO server update needed. ROUND 57 (NV-1 ... NV-5, animation glitches) SHIPPED as version 0.9.162 (run 162, id 52235252505, attempt 2; commit 665b88a) after "Add all, fix all": Windows, Mac and Android built, all tests passed, links given. No server update. NOTHING on the list. The session may start on another branch: the user said "agxx3n" — work, commit and push only there (push needed add_repo with push access once). After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. If GitHub has no macOS runner the mac job is cancelled after 15 min: wait for windows, then "gh run rerun <id> --failed" (windows runs again after mac, because the server installer carries the Mac app). Round 56 needed extra builds: a slow GitHub PC showed the right-Alt letter bug (fixed), and once a pasted list had 2 of 3 lines (one look-up failed; not reproduced in 142 servers / 180 pastes here; the app now tries a failed look-up once more, and ThreeLinesAsync names the item if it happens again). Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). "Uninstall old app first" is said ONLY for the phone APK, never for Windows or Mac installers.
+Last updated: Round 58 (LA-7, AN-11, AN-12, QA-10: four animations of Round 56 removed) built on "Do for mac and Android too"; the build is still to be shipped. .NET SDK in a new session: "apt-get install dotnet-sdk-10.0" (Ubuntu packages; the Microsoft download is blocked). Before: Round 56 (28 items: animations AN-1 … AN-10, LA-1, LA-3 … LA-6, QA-1, QA-3 … QA-9, XA-1, MP-1; DB-4 wide tile numbers; LK-1 Enter on the sign-in screen; PQ-1 New quotation page on the phone) built on "Do for mac and Android too" (Windows + Mac + Android). SHIPPED as version 0.9.158 (run 158, id 52148007226, attempt 4; commit adf58d5): Windows, Mac and Android built, all tests passed, links given. The Mac part needed 4 tries (GitHub short of Macs): to try again, first stop the needless windows re-run with "gh api -X POST repos/online927/quotation/actions/runs/<id>/force-cancel" (a normal cancel does nothing), then "gh run rerun <id> --failed". NO server update needed. ROUND 57 (NV-1 ... NV-5, animation glitches) SHIPPED as version 0.9.162 (run 162, id 52235252505, attempt 2; commit 665b88a) after "Add all, fix all": Windows, Mac and Android built, all tests passed, links given. No server update. NOTHING on the list. The session may start on another branch: the user said "agxx3n" — work, commit and push only there (push needed add_repo with push access once). After dispatching (gh api POST repos/online927/quotation/actions/workflows/ci.yml/dispatches -f ref=<branch> -F inputs[mac]=true -F inputs[android]=false|true), pick the run whose event is workflow_dispatch. If GitHub has no macOS runner the mac job is cancelled after 15 min: wait for windows, then "gh run rerun <id> --failed" (windows runs again after mac, because the server installer carries the Mac app). Round 56 needed extra builds: a slow GitHub PC showed the right-Alt letter bug (fixed), and once a pasted list had 2 of 3 lines (one look-up failed; not reproduced in 142 servers / 180 pastes here; the app now tries a failed look-up once more, and ThreeLinesAsync names the item if it happens again). Requests are only ADDED TO THE LIST until "Do" (section 2). Anything new for the line entry must be built for BOTH editing modes (boxes below and In the list, LM-1). "Uninstall old app first" is said ONLY for the phone APK, never for Windows or Mac installers.
 
 
 1. THE PROJECT
@@ -350,7 +350,7 @@ Round 33 delivered the whole list (#97–#111), on PC, Mac and phone where it ap
   * Animations (Round 56): UiShared/Motion/ — Motion (one clock; Motion.On = off with "Reduce animations"), Springs, Ghost (a
     drawing over a control, takes no clicks), PillSlide (switched on by the STYLE of Border.pillbar / heroseg / segbar and
     TabControl.pills / sidetabs: a new pill group must use one of these classes, a test checks it), SoftOpen (windows,
-    menus), Marks (light, tick, stamp, star), Flip, MotionText (rolling / counting numbers), FirstRows, Attention (QA-4),
+    menus), Marks (light, tick, stamp, star), Flip, MotionText (rolling numbers), FirstRows, Attention (QA-4),
     SignInMotion. View models only Tell(Moments.X); the views draw (Desktop Views/QuotationEditorView.Motion.cs). The action
     always happens at once, the drawing follows. Tests: animations are off; TSQ_MOTION=1 runs a suite with them on;
     Round56UiTests move the time by hand (Motion.Manual, Motion.Advance). In headless pictures CaptureRenderedFrame shows
@@ -369,6 +369,24 @@ phone signing key (no uninstall); Tailscale firewall rule; "See-through" selecte
 
 8. ON THE LIST — NOT BUILT YET
 ------------------------------
+ NOTHING LEFT TO BUILD. LA-7, AN-11, AN-12, QA-10 were BUILT in Round 58 ("Do for mac and Android too") - kept as the record.
+ LA-7 (user after Round 57: "Remember LA-6?" → "Remove it"): the LA-6 animation after signing in goes: the app is simply there,
+   complete and in place (no side menu / top bar sliding in, no page rising, no sketch growing and melting). PC, Mac and the phone (there:
+   page rising, bottom menu from below). LA-1 and LA-3 … LA-5 stay, also the white tick in the Sign in button and its 0.34 s wait.
+   Where: UiShared/Motion/SignInMotion.cs (AppOpens, Leave, _leaving), Desktop Views/ShellView.axaml.cs (AppOpens call), Mobile
+   Views/MainView.axaml.cs (AppOpens call). Round56UiTests "LA-6: the app slides in" turns round: nothing moves once the app is open;
+   the same check on the phone. PC/Mac + phone app; no server update; Tally not touched.
+ AN-11, AN-12, QA-10 (user, right after LA-7: "An-8,an-9,qa-1 remove all these"). PC, Mac and phone; no server update; Tally not touched.
+ AN-11 = remove AN-8: the Dashboard's numbers, small graphs, bars and Won / Lost ring are there at once, no counting up and no drawing
+   (Desktop Views/DashboardView.axaml.cs; phone Views/HomeView.axaml.cs: the four numbers). MotionText.CountUp goes; its rolling digits
+   (AN-7, the total) stay. DB-4 (wide tile numbers) stays. Test: Round56UiTests "AN-8" turns round.
+ AN-12 = remove AN-9: the highlight of the side menu is at once on the page clicked, no glide (Desktop Views/ShellView.axaml.cs; phone
+   Views/MainView.axaml.cs: the bottom menu). The pills (AN-2) keep their glide. Tests: Round56UiTests "AN-9", Round 57's NV-1 test.
+ QA-10 = remove QA-1: after Add line the item is simply in its row, no flight from the Product box, and the boxes are at their new place
+   (Views/QuotationEditorView.Motion.cs: Moments.LineAdded / flyIn / "fly"); one added line must not fall into QA-8's drop instead, and
+   the old fade N8 does not come back. Phone (NewQuotationView.axaml.cs): items picked in Add items are simply there. QA-8 stays (Copy
+   items, pasted list, phone Photo / Speak / Paste), AN-6 stays (drag, move, remove). Tests: Round56UiTests "fly", Round57UiTests NV-2.
+ (Below: Round 57, all built.)
  NV-1 ... NV-5 BUILT in Round 57 ("Add all, fix all"); NOTHING LEFT TO BUILD. What was found and fixed:
  NV-1 (user after 0.9.158: "There's a glitchy feeling when clicking each option like draft quotation, today Quotation,etc").
    Recorded frame by frame: one menu click plays 3 things at once: the page cross-fade (MotionStyles N1, 0.18 s, old and new page both

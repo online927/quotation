@@ -1425,3 +1425,16 @@ The glitches found in the animations of Round 56 (PC, Mac and phone):
 5. Phone: a star that could not be saved does not play twice later (NV-5).
 
 No server update needed. Tally is not touched.
+
+### Round 58
+
+Four animations removed (PC, Mac and phone):
+
+1. After signing in the app is simply there: no menu, top bar or page sliding in, no sketch melting away (LA-7). The tick
+   in the Sign in button and the other sign-in animations stay.
+2. Dashboard: numbers, small graphs, bars and the Won / Lost ring are there at once, no counting up (AN-11).
+3. The highlight of the side menu (phone: bottom menu) is at once on the page chosen, no glide (AN-12).
+4. An added line is at once in its row, it does not fly up from the boxes (QA-10). Copied and pasted lines, and on the
+   phone items read from a photo, speech or a pasted enquiry, still drop in one by one.
+
+No server update needed. Tally is not touched. The old phone app must be uninstalled before the new one is installed.

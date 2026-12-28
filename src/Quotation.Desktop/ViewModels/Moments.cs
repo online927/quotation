@@ -7,7 +7,7 @@ public static class Moments
     public const string LinesChanging = "lines-changing";
     /// <summary>… it is done: lines glide, new ones drop in, removed ones fold away (AN-6, QA-8).</summary>
     public const string LinesChanged = "lines-changed";
-    /// <summary>… one line was added from the boxes below (QA-1).</summary>
+    /// <summary>… one line was added from the boxes below: it is simply there (QA-10).</summary>
     public const string LineAdded = "line-added";
     /// <summary>Values of several lines are about to change …</summary>
     public const string ValuesChanging = "values-changing";

@@ -126,7 +126,7 @@ public class Round56UiTests
     }
 
     [AvaloniaFact]
-    public async Task The_pill_glides_the_menu_highlight_follows_and_nothing_slides_when_a_page_opens()
+    public async Task The_pill_glides_the_menu_highlight_does_not_and_nothing_slides_when_a_page_opens()
     {
         using var ctx = await Round33UiTests.StartAsync();
         using var hand = new MovedByHand();
@@ -157,15 +157,14 @@ public class Round56UiTests
         Assert.Null(PillSlide.GlideNow(bar));
         Assert.True(from.IsChecked);
 
-        // AN-9: the side menu
+        // AN-12 (Round 58): the highlight of the side menu is at once on the page chosen
         var nav = ctx.Window.FindDescendantOfType<ShellView>()!.FindControl<Control>("NavList")!;
         ctx.Shell.Navigate("history");
         await UiHelpers.WaitUntil(() => ctx.Shell.CurrentPage is QuotationListViewModel);
         ctx.Shell.Navigate("drafts");
         Dispatcher.UIThread.RunJobs();
-        Assert.NotNull(PillSlide.GlideNow(nav));
-        Motion.Advance(2);
         Assert.Null(PillSlide.GlideNow(nav));
+        Assert.Single(nav.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("nav") && b.Classes.Contains("selected"));
     }
 
     // ------------------------------------------------------------------ AN-1
@@ -193,7 +192,7 @@ public class Round56UiTests
     // ------------------------------------------------------------------ the quotation page
 
     [AvaloniaFact]
-    public async Task Lines_fly_in_glide_and_fold_away_and_the_page_ends_as_always()
+    public async Task Lines_glide_and_fold_away_and_the_page_ends_as_always()
     {
         using var ctx = await Round33UiTests.StartAsync();
         ctx.Window.Height = 1000;
@@ -206,17 +205,22 @@ public class Round56UiTests
             await AddLineAsync(ctx, editor, "universal bevel", 2);
             Assert.Single(editor.Lines);                                  // there at once
             Dispatcher.UIThread.RunJobs();
-            Assert.True(Motion.IsRunning(content, "fly"));                 // QA-1
-            foreach (var at in new[] { 1, 2, 3, 4 })
+            // QA-10 (Round 58): in its row at once, the boxes under it too: nothing flies, drops in or glides
+            void SimplyThere(int i)
             {
-                Motion.Advance(0.09);
-                Shot(ctx.Window, "r56-qa1-fly" + at);
+                Assert.Equal(1, RowOf(view, i).Opacity);
+                Assert.False(Motion.IsRunning(RowOf(view, i), "arrive"));
+                Assert.False(Motion.IsRunning(view.FindControl<Control>("LineEntry")!, "flip"));
+                Assert.Empty(content.GetVisualChildren().OfType<Ghost>());
             }
+            SimplyThere(0);
+            Shot(ctx.Window, "r58-qa10-added");
             await AddLineAsync(ctx, editor, "vernier caliper", 3);         // typing on does not wait
             Dispatcher.UIThread.RunJobs();
             Motion.Advance(2);
             await AddLineAsync(ctx, editor, "dial", 4);
             Dispatcher.UIThread.RunJobs();
+            SimplyThere(2);
             Motion.Advance(2);
             Assert.Equal(0, Motion.Running);
             Assert.All(Enumerable.Range(0, 3), i => Assert.Equal(1, RowOf(view, i).Opacity));
@@ -425,7 +429,7 @@ public class Round56UiTests
     // ------------------------------------------------------------------ the Dashboard
 
     [AvaloniaFact]
-    public async Task The_dashboard_counts_up_once_and_long_numbers_have_the_whole_tile()
+    public async Task The_dashboard_is_there_at_once_and_long_numbers_have_the_whole_tile()
     {
         using var ctx = await Round33UiTests.StartAsync();
         var home = Assert.IsType<DashboardViewModel>(ctx.Shell.CurrentPage);
@@ -439,7 +443,7 @@ public class Round56UiTests
         Shot(ctx.Window, "r56-db4-tiles");
         foreach (var name in new[] { "ValueTile", "CountTile", "AverageTile" })
         {
-            var number = view.FindControl<MotionText>(name)!;
+            var number = view.FindControl<TextBlock>(name)!;
             var free = new TextBlock { Text = number.Text, FontSize = number.FontSize, FontWeight = number.FontWeight, FontFamily = number.FontFamily };
             free.Measure(Size.Infinity);
             Assert.True(number.Bounds.Width + 0.5 >= free.DesiredSize.Width, $"{name}: {number.Text} needs {free.DesiredSize.Width}, has {number.Bounds.Width}");
@@ -447,19 +451,17 @@ public class Round56UiTests
             Assert.True(spark.Bounds.Y >= number.Bounds.Bottom - 6, $"{name}: graph {spark.Bounds} number {number.Bounds}");
         }
 
-        // AN-8: once when the page opens, not on a refresh
+        // AN-11 (Round 58): numbers, graphs, bars and the ring are there at once
         using var hand = new MovedByHand();
         ctx.Shell.Navigate("history");
         await UiHelpers.WaitUntil(() => ctx.Shell.CurrentPage is QuotationListViewModel { IsBusy: false });
         ctx.Shell.Navigate("dashboard");
         await UiHelpers.WaitUntil(() => ctx.Shell.CurrentPage is DashboardViewModel { Stats: not null, IsBusy: false });
-        view = ctx.Window.FindDescendantOfType<DashboardView>()!;
-        home = (DashboardViewModel)ctx.Shell.CurrentPage!;
-        Motion.Advance(3);
-        Assert.Null(view.FindControl<MotionText>("CountTile")!.CountingText);
-        home.Stats = home.Stats! with { Count = 55 };
         Dispatcher.UIThread.RunJobs();
-        Assert.Null(view.FindControl<MotionText>("CountTile")!.CountingText);
+        Motion.Advance(0.2); // only the short fade of every new page (NV-1)
+        Assert.Equal(0, Motion.Running);
+        view = ctx.Window.FindDescendantOfType<DashboardView>()!;
+        Assert.All(view.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Where(p => p.Classes.Contains("spark")), p => Assert.Null(p.Clip));
     }
 
     // ------------------------------------------------------------------ LK-1 and the sign-in screen
@@ -512,9 +514,13 @@ public class Round56UiTests
             Enter();
             await UiHelpers.WaitUntil(() => main.Content is ShellViewModel);
             Dispatcher.UIThread.RunJobs();
-            Assert.True(Motion.Running > 0);                    // LA-6: the app slides in
-            Motion.Advance(0.12);
-            Shot(window, "r56-la6-app");
+            // LA-7 (Round 58): the app is simply there, nothing slides in
+            var shell = window.FindDescendantOfType<ShellView>()!;
+            Assert.All(new[] { "Sidebar", "TopBar", "PageHost" }, n => Assert.False(Motion.IsRunning(shell.FindControl<Control>(n)!, "enter")));
+            Assert.All(new[] { "Sidebar", "TopBar", "PageHost" }, n => Assert.True(shell.FindControl<Control>(n)!.RenderTransform?.Value.IsIdentity ?? true));
+            Assert.Empty(shell.GetVisualChildren().OfType<Ghost>());
+            Assert.Equal(1, shell.FindControl<Control>("PageHost")!.Opacity);
+            Shot(window, "r58-la7-app");
         }
         finally
         {

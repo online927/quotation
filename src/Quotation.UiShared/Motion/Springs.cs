@@ -8,15 +8,12 @@ public readonly record struct Spring(double Speed, double Damping)
 {
     /// <summary>Pop-up windows, cards and the sketch.</summary>
     public static readonly Spring Panel = new(15, 0.78);
-    /// <summary>Things that follow the choice: pills, the menu's highlight, lines making room.</summary>
+    /// <summary>Things that follow the choice: pills, lines making room.</summary>
     public static readonly Spring Follow = new(22, 0.82);
     /// <summary>Small signs: the stamp, a star, the hop of an icon.</summary>
     public static readonly Spring Bounce = new(25, 0.42);
     /// <summary>Closing: never bounces.</summary>
     public static readonly Spring Closing = new(19, 1);
-
-    /// <summary>The highlight of the menu: quick, never past its place (NV-1).</summary>
-    public static readonly Spring Menu = new(28, 1);
 
     /// <summary>0 at the start, 1 when settled.</summary>
     public double At(double t)

@@ -30,7 +30,7 @@ public partial class LoginView : UserControl
         }, RoutingStrategies.Tunnel);
     }
 
-    // ------------------------------------------------------------------ LA-1, LA-3 … LA-6 (Round 56)
+    // ------------------------------------------------------------------ LA-1, LA-3 … LA-5 (Round 56)
 
     protected override void OnDataContextChanged(EventArgs e)
     {

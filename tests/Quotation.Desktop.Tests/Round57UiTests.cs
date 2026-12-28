@@ -102,15 +102,10 @@ public class Round57UiTests
             await AddAsync(ctx, editor, "universal bevel");
             Motion.Advance(0.15);
             await AddAsync(ctx, editor, "caliper");
-            // NV-2: the first item is on its way (its picture is drawn) or in its row, all the time
+            // NV-2: both items are in their rows at once (since Round 58 nothing flies up from the boxes)
             var flights = () => content.GetVisualChildren().OfType<Ghost>().Count();
-            Assert.Equal(2, flights());
-            for (var i = 0; i < 40; i++)
-            {
-                Motion.Advance(1 / 60.0);
-                var hidden = Enumerable.Range(0, 2).Count(r => Row(r).Opacity < 0.5);
-                Assert.True(hidden <= flights(), $"frame {i}: {hidden} hidden, {flights()} flying");
-            }
+            Assert.Equal(0, flights());
+            Assert.All(new[] { 0, 1 }, r => Assert.Equal(1, Row(r).Opacity));
             foreach (var name in new[] { "micrometer", "dial", "universal bevel" }) { await AddAsync(ctx, editor, name); Motion.Advance(1); }
 
             // NV-3: the second delete goes on from where the lines are drawn

@@ -11,7 +11,7 @@ using Quotation.Mobile.ViewModels;
 
 namespace Quotation.Mobile.Views;
 
-/// <summary>PQ-1 and MP-1 (Round 56): the New quotation page and its animations (as QA-1, QA-4, QA-6, QA-8, AN-3, AN-6, AN-7).</summary>
+/// <summary>PQ-1 and MP-1 (Round 56): the New quotation page and its animations (as QA-4, QA-6, QA-8, AN-3, AN-6, AN-7).</summary>
 public partial class NewQuotationView : UserControl
 {
     private NewQuotationViewModel? _vm;
@@ -92,7 +92,7 @@ public partial class NewQuotationView : UserControl
         }
     }
 
-    /// <summary>New items drop in one after another.</summary>
+    /// <summary>Items read from an enquiry drop in one after another.</summary>
     private void LinesArrive()
     {
         if (_vm is not { Arrived.Count: > 0 } vm) return;

@@ -293,22 +293,42 @@ public class Round56PhoneTests
             var signIn = ctx.Main.Login.LoginCommand.ExecuteAsync(null);
             await Ui.WaitUntil(() => ctx.Main.Page is HomeViewModel { Data: not null, IsBusy: false });
             await signIn;
-            Assert.Contains(ctx.Window.GetVisualDescendants().OfType<MotionText>(), t => t.CountingText is not null); // the four numbers
+            Dispatcher.UIThread.RunJobs();
+            // Round 58: signed in, the app is simply there (LA-7) with its four numbers (AN-11)
+            Assert.All(new Control[] { Find<ContentControl>(ctx, "PageHost"), Find<Border>(ctx, "BottomBar") }, c => Assert.False(Motion.IsRunning(c, "enter")));
             Motion.Advance(3);
             Assert.Equal(0, Motion.Running);
 
-            // The bottom menu's highlight and the pill glide
+            // The pill glides, the bottom menu's highlight is at once on the tab (AN-12)
             await ctx.Main.ShowTabCommand.ExecuteAsync(Tabs.Quotations);
             Dispatcher.UIThread.RunJobs();
             var menu = Find<Avalonia.Controls.Primitives.UniformGrid>(ctx, "BottomMenu");
-            Assert.NotNull(PillSlide.GlideNow(menu));
-            Motion.Advance(3);
             Assert.Null(PillSlide.GlideNow(menu));
+            Motion.Advance(3);
             var bar = ctx.Window.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("pillbar"));
             Find<RadioButton>(ctx, "DraftsTab").IsChecked = true;
             Dispatcher.UIThread.RunJobs();
             Assert.NotNull(PillSlide.GlideNow(bar));
             Motion.Advance(3);
+
+            // An item picked is simply there (QA-10); items read from an enquiry still drop in (QA-8)
+            var page = await OpenNewAsync(ctx);
+            var pick = await SearchItemAsync(ctx, page, "530-104-VERNIER CALIPER 0-150MM");
+            pick.MoreCommand.Execute(pick.Items[0]);
+            pick.DoneCommand.Execute(null);
+            await Ui.WaitUntil(() => ctx.Main.Page == page);
+            Dispatcher.UIThread.RunJobs();
+            Control Line(int i) => Find<ItemsControl>(ctx, "LineList").ContainerFromIndex(i)!;
+            Assert.Single(page.Lines);
+            Assert.False(Motion.IsRunning(Line(0), "arrive"));
+            await page.PasteAsync("Sonepar India Private Limited\n\n187-901-10, 2, 15600");
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(Motion.IsRunning(Line(0), "arrive"));
+            Assert.True(Motion.IsRunning(Line(1), "arrive"));
+            Motion.Advance(3);
+            var leave = ctx.Main.ShowTabCommand.ExecuteAsync(Tabs.Quotations);
+            ctx.Main.AnswerCommand.Execute("yes");
+            await leave;
 
             // Off (the user's choice in My Settings on the PC): nothing plays
             ThemeService.ApplyDisplay(null, null, true);

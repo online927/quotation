@@ -15,7 +15,7 @@ using Quotation.Desktop.ViewModels;
 namespace Quotation.Desktop.Views;
 
 /// <summary>
-/// The quotation page's animations (Round 56: AN-3 … AN-7, QA-1, QA-3 … QA-8, XA-1). The page has already changed when they
+/// The quotation page's animations (Round 56: AN-3 … AN-7, QA-3 … QA-8, XA-1). The page has already changed when they
 /// play; what is typed or clicked meanwhile works as always.
 /// </summary>
 public partial class QuotationEditorView
@@ -55,8 +55,8 @@ public partial class QuotationEditorView
         switch (moment)
         {
             case Moments.LinesChanging or Moments.ValuesChanging: Remember(); break;
-            case Moments.LinesChanged: Soon(() => LinesMoved(flyIn: false)); break;
-            case Moments.LineAdded: Soon(() => LinesMoved(flyIn: true)); break;
+            case Moments.LinesChanged: Soon(LinesMoved); break;
+            case Moments.LineAdded: Forget(); break;
             case Moments.ValuesRunDown: Soon(() => ValuesChanged(-1)); break;
             case Moments.ValuesDrop: Soon(() => ValuesChanged(1)); break;
             case Moments.SealOn: Marks.Stamp(SealButton, true); break;
@@ -80,7 +80,6 @@ public partial class QuotationEditorView
     private readonly Dictionary<QuotationLineViewModel, Seen> _lines = [];
     private double _entryY, _footerY;
     private string _total = "";
-    private Rect? _productBox;
     private bool _remembered;
 
     private Border? RowOf(QuotationLineViewModel line)
@@ -126,7 +125,6 @@ public partial class QuotationEditorView
         }
         _entryY = DrawnY(LineEntry);
         _footerY = DrawnY(PageFooter);
-        _productBox = Ghost.RectOn(ProductBox, DocumentContent);
         _total = GrandTotal.Text ?? "";
         _remembered = true;
     }
@@ -150,21 +148,21 @@ public partial class QuotationEditorView
         Motion.SlideFrom(control, 0, was - now, Spring.Follow, key: "flip");
     }
 
-    // ------------------------------------------------------------------ AN-6, QA-1, QA-8: lines come, go and move
+    // ------------------------------------------------------------------ AN-6, QA-8: lines come, go and move
 
-    private void LinesMoved(bool flyIn)
+    private void LinesMoved()
     {
         if (!_remembered || Vm is not { } vm || !Lively) return;
         LinesList.UpdateLayout();
         DocumentContent.UpdateLayout();
         var (top, bottom) = Window();
-        var fresh = new List<(Border Row, Rect Place)>();
+        var fresh = new List<Border>();
         for (var i = 0; i < vm.Lines.Count; i++)
         {
             var line = vm.Lines[i];
             if (RowAt(i) is not { } row || Ghost.RectOn(row, DocumentContent) is not { } place) continue;
             if (place.Bottom < top || place.Y > bottom) continue;
-            if (!_lines.TryGetValue(line, out var was)) fresh.Add((row, place));
+            if (!_lines.TryGetValue(line, out var was)) fresh.Add(row);
             else if (line != _dragLine) GlideFrom(LinesList.ContainerFromIndex(i), was.Y, place.Y);
         }
         foreach (var (line, was) in _lines)
@@ -183,35 +181,11 @@ public partial class QuotationEditorView
         }
         GlideFrom(LineEntry, _entryY, Ghost.RectOn(LineEntry, DocumentContent)?.Y ?? _entryY);
         GlideFrom(PageFooter, _footerY, Ghost.RectOn(PageFooter, DocumentContent)?.Y ?? _footerY);
-        if (flyIn && fresh.Count == 1 && _productBox is { } box) FlyIn(fresh[0].Row, fresh[0].Place, box);
-        else
-        {
-            var step = fresh.Count > 1 ? Math.Min(0.11, 0.4 / (fresh.Count - 1)) : 0;
-            var spring = new Spring(17, 0.75);
-            for (var i = 0; i < fresh.Count; i++)
-                Motion.Animate(fresh[i].Row, "arrive", 0.5, t => new Pose(0, -30 * (1 - spring.At(t)), Opacity: Ease.Clamp(t / 0.14)), 0.08 + i * step);
-        }
+        var step = fresh.Count > 1 ? Math.Min(0.11, 0.4 / (fresh.Count - 1)) : 0;
+        var spring = new Spring(17, 0.75);
+        for (var i = 0; i < fresh.Count; i++)
+            Motion.Animate(fresh[i], "arrive", 0.5, t => new Pose(0, -30 * (1 - spring.At(t)), Opacity: Ease.Clamp(t / 0.14)), 0.08 + i * step);
         Forget();
-    }
-
-    /// <summary>QA-1: the item grows out of the Product box and goes up to its row, lifted with a shadow.</summary>
-    private void FlyIn(Border row, Rect place, Rect from)
-    {
-        if (Ghost.Picture(row) is not { } picture) return;
-        var page = this.TryFindResource("CardBrush", ActualThemeVariant, out var c) ? c as IBrush : null;
-        var spring = new Spring(12, 0.85);
-        var square = ThemeService.Shown == Quotation.Contracts.AppTheme.Tally;
-        Motion.Animate(row, "arrive", 0.46, _ => new Pose(Opacity: 0));
-        Ghost.Play(DocumentContent, Motion.FreeKey(DocumentContent, "fly"), 0.46, (d, _, t) =>
-        {
-            var e = spring.At(t);
-            var lift = Math.Sin(Math.PI * Ease.Clamp(t / 0.42));
-            var r = new Rect(Ease.Mix(from.X, place.X, e), Ease.Mix(from.Y, place.Y, e) - 10 * lift,
-                Math.Max(1, Ease.Mix(from.Width, place.Width, e)), Math.Max(1, Ease.Mix(from.Height, place.Height, e)));
-            var shape = new RoundedRect(r, square ? 0 : 12 * (1 - Ease.Clamp(t / 0.46)));
-            d.DrawRectangle(page, null, shape, new BoxShadows(new BoxShadow { OffsetY = 12, Blur = 30, Color = Color.FromArgb((byte)(80 * lift), 20, 50, 110) }));
-            using (d.PushClip(shape)) d.DrawImage(picture, new Rect(r.X, r.Y + (r.Height - place.Height) / 2, place.Width, place.Height));
-        }, end: picture.Dispose);
     }
 
     // ------------------------------------------------------------------ AN-6: a line in the hand
@@ -370,12 +344,12 @@ public partial class QuotationEditorView
             if (vm.EditingLine is not null)
                 Soon(() =>
                 {
-                    if (vm.InListEditing) LinesMoved(flyIn: false);
+                    if (vm.InListEditing) LinesMoved();
                     if (_lastEditing is not { } last || Motion.Now - last.At > 0.3 || vm.EditingLine is not { } line || RowOf(line) is not { } to || to == last.Row) return;
                     _lastEditing = null;
                     PillSlide.Glide(LinesList, last.Row, to, startAt: last.Place);
                 });
-            else if (vm.InListEditing) Soon(() => LinesMoved(flyIn: false));
+            else if (vm.InListEditing) Soon(LinesMoved);
         }
     }
 

@@ -11,7 +11,7 @@ namespace Quotation.Mobile.Views;
 
 public partial class LoginView : UserControl
 {
-    // MP-1 (Round 56): the PC's sign-in animations (LA-1, LA-3 … LA-6), the same code
+    // MP-1 (Round 56): the PC's sign-in animations (LA-1, LA-3 … LA-5), the same code
     private readonly SignInMotion _motion;
     private LoginViewModel? _vm;
     private Flip? _places;

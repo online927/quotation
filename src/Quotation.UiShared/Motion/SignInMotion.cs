@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -11,7 +10,7 @@ namespace Quotation.Desktop.Services;
 /// <summary>How a sign-in ended (the sign-in screens of the PC and the phone tell their animations).</summary>
 public enum SignInResult { Ok, WrongPassword, Other }
 
-/// <summary>LA-1, LA-3 … LA-6: the sign-in screen's animations, one code for the PC app and the phone.</summary>
+/// <summary>LA-1, LA-3 … LA-5: the sign-in screen's animations, one code for the PC app and the phone.</summary>
 public sealed class SignInMotion
 {
     private readonly TextBox _user, _password;
@@ -89,7 +88,6 @@ public sealed class SignInMotion
         if (!Motion.On || result != SignInResult.Ok || _button.GetVisualRoot() is null) { LetGo(); return; }
         Marks.Tick(_button, size: 20, hold: 0.6);
         await Task.Delay(TimeSpan.FromSeconds(0.34));
-        Leave();
         LetGo();
     }
 
@@ -106,41 +104,4 @@ public sealed class SignInMotion
     }
 
     public Flip Places() => Flip.Remember(_form, _form.Children);
-
-    // ------------------------------------------------------------------ LA-6: signed in, the app opens
-
-    private static (RenderTargetBitmap Picture, Rect Place, double Angle, double At)? _leaving;
-
-    /// <summary>A picture of the sketch goes with the app's first moment.</summary>
-    private void Leave()
-    {
-        _leaving?.Picture.Dispose();
-        _leaving = null;
-        if (_sketch is null || TopLevel.GetTopLevel(_sketch) is not { } top || Ghost.RectOn(_sketch, top) is not { } place) return;
-        // the picture is taken upright and turned while it is drawn
-        if (Ghost.Picture(_sketch) is { } picture) _leaving = (picture, place, -4, Motion.Now);
-    }
-
-    /// <summary>The app's first page is there: the menu slides in, the page rises, the sketch grows and melts into it.</summary>
-    public static void AppOpens(Control app, Control? menu, Control? top, Control? page, Control? bottom = null)
-    {
-        if (_leaving is { } old && Motion.Now - old.At > 3) { old.Picture.Dispose(); _leaving = null; }
-        if (!Motion.On) return;
-        if (menu is not null) Motion.SlideFrom(menu, -Math.Max(menu.Bounds.Width, 60), 0, new Spring(15, 1), key: "enter");
-        if (top is not null) Motion.SlideFrom(top, 0, -Math.Max(top.Bounds.Height, 40), new Spring(17, 1), key: "enter");
-        if (bottom is not null) Motion.SlideFrom(bottom, 0, Math.Max(bottom.Bounds.Height, 60), new Spring(15, 1), key: "enter");
-        if (page is not null) Motion.Animate(page, "enter", 0.42, t => new Pose(0, 26 * (1 - Ease.Out(t / 0.42)), Opacity: Ease.Clamp((t - 0.04) / 0.26)));
-        if (_leaving is not { } leaving) return;
-        _leaving = null;
-        Ghost.Play(app, "melt", 0.42, (d, _, t) =>
-        {
-            var e = Ease.Out(t / 0.42);
-            var grow = 1 + 1.7 * Ease.Clamp(t / 0.4) * Ease.Clamp(t / 0.4) * (3 - 2 * Ease.Clamp(t / 0.4));
-            var c = leaving.Place.Center + new Point(-200 * e, 30 * e);
-            var m = Matrix.CreateScale(grow, grow) * Matrix.CreateRotation(leaving.Angle * (1 - e) * Math.PI / 180) * Matrix.CreateTranslation(c.X, c.Y);
-            using (d.PushOpacity(1 - Ease.Clamp((t - 0.08) / 0.26)))
-            using (d.PushTransform(m))
-                d.DrawImage(leaving.Picture, new Rect(-leaving.Place.Width / 2, -leaving.Place.Height / 2, leaving.Place.Width, leaving.Place.Height));
-        }, end: leaving.Picture.Dispose);
-    }
 }

@@ -66,7 +66,7 @@ public sealed partial class LoginViewModel : ViewModelBase
     /// <summary>How the last sign-in ended (only a wrong password shakes its box).</summary>
     public SignInResult LastResult { get; private set; } = SignInResult.Other;
 
-    /// <summary>LA-5 / LA-6: the screen shows the answer (a tick); awaited before the app opens, never set without a screen.</summary>
+    /// <summary>LA-5: the screen shows the answer (a tick); awaited before the app opens, never set without a screen.</summary>
     public Func<SignInResult, Task>? Answered { get; set; }
 
     private async Task AnswerAsync(SignInResult result)

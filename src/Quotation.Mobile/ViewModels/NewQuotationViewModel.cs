@@ -118,7 +118,7 @@ public sealed partial class NewQuotationViewModel : PageViewModel
     public bool NoLines => Lines.Count == 0;
     /// <summary>"or fill it from an enquiry": while the page is still empty.</summary>
     public bool ShowsFill => _saved is null && Lines.Count == 0;
-    /// <summary>Lines the screen has not shown yet: they drop in one after another (QA-1, QA-8).</summary>
+    /// <summary>Lines from a photo, speech or a pasted enquiry the screen has not shown yet: they drop in one after another (QA-8).</summary>
     public HashSet<NewLine> Arrived { get; } = [];
 
     [RelayCommand]
@@ -138,7 +138,6 @@ public sealed partial class NewQuotationViewModel : PageViewModel
     private NewLine Add(QuotationLineDto dto)
     {
         var line = new NewLine(dto, _saved?.IsUsd == true);
-        Arrived.Add(line);
         Lines.Add(line);
         ItemsMissing = null;
         Changed();
@@ -316,12 +315,12 @@ public sealed partial class NewQuotationViewModel : PageViewModel
     private void Take(EnquiryResult read)
     {
         foreach (var l in read.Lines)
-            Add(new QuotationLineDto
+            Arrived.Add(Add(new QuotationLineDto
             {
                 ProductId = l.Product?.Id, ItemName = l.Name, PartNumber = l.Product?.PartNumber ?? "", Hsn = l.Product?.Hsn ?? "",
                 Description = string.Join(Environment.NewLine, l.Item.Desc), GstRate = _withoutGst ? 0 : l.GstRate, Quantity = l.Item.Qty, Unit = l.Unit,
                 Rate = l.Rate, TallyRate = l.Product?.Rate, DiscountPercent = l.Item.DiscountPercent,
-            });
+            }));
         Notes.Clear();
         foreach (var n in read.Notes) Notes.Add(n);
         if (read.Lines.Count > 0) Tell("arrived");

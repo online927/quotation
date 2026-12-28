@@ -1411,3 +1411,17 @@ Phone:
 "Reduce animations" in My Settings switches all of them off, on the phone too. Nothing waits for an animation.
 
 No server update needed. Tally is not touched. The old phone app must be uninstalled before the new one is installed.
+
+### Round 57
+
+The glitches found in the animations of Round 56 (PC, Mac and phone):
+
+1. A click in the side menu shows the new page complete at once with one very short fade: no rows one by one (AN-10 is
+   gone, on the phone too), never two pages over each other, no grey placeholder rows for a moment (only when loading
+   takes more than 0.3 s). The highlight glides quicker, without a bounce, and no longer skips (NV-1).
+2. Items entered quickly one after another always stay visible (NV-2).
+3. Lines deleted or added quickly one after another go on smoothly from where they are, on the phone too (NV-3).
+4. After a click on a star the keyboard stays where the user went meanwhile, e.g. Qty (NV-4).
+5. Phone: a star that could not be saved does not play twice later (NV-5).
+
+No server update needed. Tally is not touched.

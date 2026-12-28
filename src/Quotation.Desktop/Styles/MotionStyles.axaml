@@ -4,12 +4,13 @@
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Quotation.Desktop.Styles"
         x:Class="Quotation.Desktop.Styles.MotionStyles">
 
-  <!-- N1: the new page fades in -->
+  <!-- N1: the new page comes in complete with one very short fade (NV-1, Round 57) -->
   <Style Selector="TransitioningContentControl.pages">
     <Setter Property="PageTransition">
-      <CrossFade Duration="0:0:0.18" />
+      <local:QuickPage />
     </Setter>
   </Style>
 

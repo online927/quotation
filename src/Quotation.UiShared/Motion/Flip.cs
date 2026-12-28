@@ -19,7 +19,7 @@ public sealed class Flip
         var flip = new Flip(on);
         if (!Motion.On) return flip;
         foreach (var c in controls)
-            if (c.IsEffectivelyVisible && Ghost.RectOn(c, on) is { } r) flip._places.Add((c, r.Y));
+            if (c.IsEffectivelyVisible && Ghost.RectOn(c, on) is { } r) flip._places.Add((c, r.Y + Motion.ShiftOf(c, "flip"))); // where it is drawn, also in the middle of a movement
         return flip;
     }
 
@@ -29,6 +29,10 @@ public sealed class Flip
         if (_places.Count == 0 || !Motion.On) return;
         (_on as Layoutable)?.UpdateLayout();
         foreach (var (c, y) in _places)
-            if (Ghost.RectOn(c, _on) is { } now && Math.Abs(now.Y - y) > 0.5) Motion.SlideFrom(c, 0, y - now.Y, spring ?? Spring.Follow, key: "flip");
+        {
+            if (Ghost.RectOn(c, _on) is not { } now) continue;
+            if (Math.Abs(now.Y - y) > 0.5) Motion.SlideFrom(c, 0, y - now.Y, spring ?? Spring.Follow, key: "flip");
+            else Motion.Stop(c, "flip");
+        }
     }
 }

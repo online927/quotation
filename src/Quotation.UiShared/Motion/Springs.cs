@@ -15,6 +15,9 @@ public readonly record struct Spring(double Speed, double Damping)
     /// <summary>Closing: never bounces.</summary>
     public static readonly Spring Closing = new(19, 1);
 
+    /// <summary>The highlight of the menu: quick, never past its place (NV-1).</summary>
+    public static readonly Spring Menu = new(28, 1);
+
     /// <summary>0 at the start, 1 when settled.</summary>
     public double At(double t)
     {

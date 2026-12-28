@@ -436,6 +436,7 @@ public sealed class SearchPicker : UserControl
     {
         var given = shown is not null && !shown.Classes.Contains("on");
         var clicked = Motion.Now;
+        var wasOpen = _popup.IsOpen;
         if (shown is not null && Motion.On)
         {
             shown.Classes.Set("on", given);
@@ -452,9 +453,15 @@ public sealed class SearchPicker : UserControl
             return;
         }
         if (shown is not null && Motion.On && Motion.Now - clicked < 0.5) await Task.Delay(TimeSpan.FromSeconds(0.5 - Math.Max(0, Motion.Now - clicked)));
+        // NV-4 (Round 57): the user has gone on to another box, or closed the list, meanwhile: the keyboard stays there
+        if (wasOpen && !_popup.IsOpen) return;
+        if (TopLevel.GetTopLevel(this) is not { } top || HasGoneOn(top)) return;
         _textBox.Focus();
         SearchNow();
     }
+
+    private bool HasGoneOn(TopLevel top) => top.FocusManager?.GetFocusedElement() is Visual focused
+        && focused is not TopLevel && !this.IsVisualAncestorOf(focused) && !_dropDown.IsVisualAncestorOf(focused) && focused != _dropDown;
 
     private void CloseIfFocusLeft()
     {

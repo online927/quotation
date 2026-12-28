@@ -179,13 +179,22 @@ public sealed partial class QuotationListViewModel : ViewModelBase, ITitledPage,
         Rows.CollectionChanged += (_, _) => NotifyEmpty();
         PropertyChanged += (_, e) => { if (e.PropertyName == nameof(IsBusy)) NotifyEmpty(); };
         _ = LoadAsync();
+        _ = WaitAsync();
+    }
+
+    private async Task WaitAsync()
+    {
+        await Task.Delay(300);
+        if (_loadedOnce) return;
+        _slow = true;
+        NotifyEmpty();
     }
 
     // ---------------------------------------------------------------- empty list and loading (U5, U7)
 
-    private bool _loadedOnce;
-    /// <summary>Grey placeholder rows while the first page loads.</summary>
-    public bool ShowSkeleton => IsBusy && Rows.Count == 0 && !_loadedOnce;
+    private bool _loadedOnce, _slow;
+    /// <summary>Grey placeholder rows while the first page loads, only when that takes a while (NV-1: they flashed at every click).</summary>
+    public bool ShowSkeleton => _slow && IsBusy && Rows.Count == 0 && !_loadedOnce;
     /// <summary>A friendly note instead of an empty table.</summary>
     public bool ShowEmpty => !IsBusy && Rows.Count == 0 && _loadedOnce;
     public bool ShowList => !ShowEmpty && !ShowSkeleton;

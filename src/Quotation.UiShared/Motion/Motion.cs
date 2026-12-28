@@ -35,6 +35,7 @@ public static class Motion
         public double Time;
         public long LastFrame;
         public bool Ended;
+        public int Frames;
     }
 
     private static readonly List<Run> Runs = [];
@@ -115,6 +116,7 @@ public static class Motion
         top.RequestAnimationFrame(_ =>
         {
             Waiting.Remove(top);
+            if (Manual) return; // tests: only Advance moves the time
             var any = false;
             foreach (var run in Runs.ToArray())
             {
@@ -124,7 +126,8 @@ public static class Motion
                 if (root != top) continue;
                 // A slow frame (a page being built) does not make the picture jump.
                 var now = Stopwatch.GetTimestamp();
-                Move(run, Math.Min((now - run.LastFrame) / (double)Stopwatch.Frequency, 0.05));
+                // Its first frames often build that page: they count as ordinary short ones, so the start is always seen.
+                Move(run, Math.Min((now - run.LastFrame) / (double)Stopwatch.Frequency, run.Frames++ < 3 ? 0.017 : 0.05));
                 run.LastFrame = now;
                 any |= !run.Ended;
             }
@@ -195,6 +198,8 @@ public static class Motion
             return true;
         }
 
+        public double ShiftOf(string key) => _poses.TryGetValue(key, out var pose) ? pose.Y : 0;
+
         private void Draw()
         {
             double x = 0, y = 0, sx = 1, sy = 1, angle = 0, opacity = 1;
@@ -228,6 +233,17 @@ public static class Motion
     /// <summary>Holds a control in a pose without time (a line in the hand); <see cref="Release"/> lets it go.</summary>
     public static void Hold(Visual visual, string key, Pose pose) { if (On) SetPose(visual, key, pose); }
     public static void Release(Visual visual, string key) => ClearPose(visual, key);
+
+    /// <summary>How far a control is drawn from its place by one animation just now (0: it does not move).</summary>
+    public static double ShiftOf(Visual visual, string key) => Looks.TryGetValue(visual, out var look) ? look.ShiftOf(key) : 0;
+
+    /// <summary>A key that is free on this control: a second flight does not end the one still on its way.</summary>
+    public static string FreeKey(Visual target, string key)
+    {
+        var free = key;
+        for (var i = 2; IsRunning(target, free); i++) free = key + i;
+        return free;
+    }
 
     /// <summary>The control comes from a place (dx, dy away) to where it is, with a spring.</summary>
     public static void SlideFrom(Visual visual, double dx, double dy, Spring? spring = null, double delay = 0, double opacity = 1, string key = "slide")

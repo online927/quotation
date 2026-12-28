@@ -47,7 +47,7 @@ public partial class MainView : UserControl
         var before = _chosen;
         _chosen = chosen;
         if (before is null || before == chosen || !BottomBar.IsEffectivelyVisible) return;
-        if (PillSlide.PartOf(before) is { } from && PillSlide.PartOf(chosen) is { } to) PillSlide.Glide(BottomMenu, from, to);
+        if (PillSlide.PartOf(before) is { } from && PillSlide.PartOf(chosen) is { } to) PillSlide.Glide(BottomMenu, from, to, Spring.Menu);
     }
 
     /// <summary>A tap beside the item's panel closes it (the changes count already).</summary>

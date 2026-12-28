@@ -144,7 +144,7 @@ public partial class NewQuotationView : UserControl
         places.Play();
         if (_gone is not { } gone) return;
         _gone = null;
-        Ghost.Play(PageContent, "fold", 0.3, (d, _, t) =>
+        Ghost.Play(PageContent, Motion.FreeKey(PageContent, "fold"), 0.3, (d, _, t) =>
         {
             var left = 1 - Ease.Out(t / 0.3);
             using (d.PushOpacity(Ease.Clamp(left * 1.4)))

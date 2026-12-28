@@ -47,7 +47,7 @@ public partial class ShellView : UserControl
         var before = _chosenNav;
         _chosenNav = chosen;
         if (before is null || chosen is null || before == chosen || before.GetVisualRoot() is null) return;
-        if (PillSlide.PartOf(before) is { } from && PillSlide.PartOf(chosen) is { } to) PillSlide.Glide(NavList, from, to);
+        if (PillSlide.PartOf(before) is { } from && PillSlide.PartOf(chosen) is { } to) PillSlide.Glide(NavList, from, to, Spring.Menu);
     }
 
     private Button? _chosenNav;

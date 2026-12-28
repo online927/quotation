@@ -21,6 +21,4 @@ public static class Moments
     public const string Copying = "copying", Copied = "copied", Downloading = "downloading", Downloaded = "downloaded";
     /// <summary>QA-4: a box is missing or wrong (<see cref="QuotationEditorViewModel.MissingBox"/>).</summary>
     public const string Missing = "missing";
-    /// <summary>A page of a list has its first rows (AN-10), the Dashboard its figures (AN-8).</summary>
-    public const string FirstRows = "first-rows";
 }

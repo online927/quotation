@@ -115,17 +115,17 @@ public partial class QuotationEditorView
     {
         if (Vm is not { } vm) return;
         Forget();
-        // a change right after another one: the running movement goes on from where it is (the poses stay)
+        // a change right after another one: the lines go on from where they are drawn, not from their resting place (NV-3)
         var (top, bottom) = Window();
         for (var i = 0; i < vm.Lines.Count; i++)
         {
             if (RowAt(i) is not { } row || Ghost.RectOn(row, DocumentContent) is not { } place) continue;
             var visible = place.Bottom > top && place.Y < bottom;
-            _lines[vm.Lines[i]] = new Seen(place.Y, place.Height, visible && vm.LeavingLine == vm.Lines[i] ? Ghost.Picture(row) : null,
+            _lines[vm.Lines[i]] = new Seen(place.Y + Shift(LinesList.ContainerFromIndex(i)), place.Height, visible && vm.LeavingLine == vm.Lines[i] ? Ghost.Picture(row) : null,
                 visible ? Cells.ToDictionary(n => n, n => TextOf(Cell(row, n))) : []);
         }
-        _entryY = Ghost.RectOn(LineEntry, DocumentContent)?.Y ?? double.NaN;
-        _footerY = Ghost.RectOn(PageFooter, DocumentContent)?.Y ?? double.NaN;
+        _entryY = DrawnY(LineEntry);
+        _footerY = DrawnY(PageFooter);
         _productBox = Ghost.RectOn(ProductBox, DocumentContent);
         _total = GrandTotal.Text ?? "";
         _remembered = true;
@@ -138,9 +138,15 @@ public partial class QuotationEditorView
         _remembered = false;
     }
 
+    private static double Shift(Control? control) => control is null ? 0 : Motion.ShiftOf(control, "flip");
+
+    /// <summary>Where a part of the page is drawn now, also in the middle of a movement.</summary>
+    private double DrawnY(Control control) => Ghost.RectOn(control, DocumentContent) is { } r ? r.Y + Shift(control) : double.NaN;
+
     private static void GlideFrom(Control? control, double was, double now)
     {
-        if (control is null || double.IsNaN(was) || Math.Abs(was - now) < 0.5) return;
+        if (control is null || double.IsNaN(was)) return;
+        if (Math.Abs(was - now) < 0.5) { Motion.Stop(control, "flip"); return; }
         Motion.SlideFrom(control, 0, was - now, Spring.Follow, key: "flip");
     }
 
@@ -168,7 +174,7 @@ public partial class QuotationEditorView
             var width = LinesList.Bounds.Width;
             var x = Ghost.RectOn(LinesList, DocumentContent)?.X ?? 0;
             _lines[line] = was with { Picture = null };
-            Ghost.Play(DocumentContent, "fold", 0.3, (d, _, t) =>
+            Ghost.Play(DocumentContent, Motion.FreeKey(DocumentContent, "fold"), 0.3, (d, _, t) =>
             {
                 var left = 1 - Ease.Out(t / 0.3);
                 using (d.PushOpacity(Ease.Clamp(left * 1.4)))
@@ -196,7 +202,7 @@ public partial class QuotationEditorView
         var spring = new Spring(12, 0.85);
         var square = ThemeService.Shown == Quotation.Contracts.AppTheme.Tally;
         Motion.Animate(row, "arrive", 0.46, _ => new Pose(Opacity: 0));
-        Ghost.Play(DocumentContent, "fly", 0.46, (d, _, t) =>
+        Ghost.Play(DocumentContent, Motion.FreeKey(DocumentContent, "fly"), 0.46, (d, _, t) =>
         {
             var e = spring.At(t);
             var lift = Math.Sin(Math.PI * Ease.Clamp(t / 0.42));
@@ -335,8 +341,8 @@ public partial class QuotationEditorView
             _cards = vm.HeaderCollapsed ? null : Ghost.Picture(HeaderCards);
             _cardsAt = Ghost.RectOn(HeaderCards, DocumentContent) ?? default;
             _customerBox = Ghost.RectOn(CustomerBox, DocumentContent);
-            _itemsY = Ghost.RectOn(ItemsCard, DocumentContent)?.Y ?? double.NaN;
-            _footerY = Ghost.RectOn(PageFooter, DocumentContent)?.Y ?? double.NaN;
+            _itemsY = DrawnY(ItemsCard);
+            _footerY = DrawnY(PageFooter);
         }
         if (e.PropertyName == nameof(QuotationEditorViewModel.EditingLine))
         {
@@ -385,7 +391,8 @@ public partial class QuotationEditorView
         const double seconds = 0.36;
         void Come(Control c, double was)
         {
-            if (double.IsNaN(was) || Ghost.RectOn(c, DocumentContent) is not { } now || Math.Abs(now.Y - was) < 1) return;
+            if (double.IsNaN(was) || Ghost.RectOn(c, DocumentContent) is not { } now) return;
+            if (Math.Abs(now.Y - was) < 1) { Motion.Stop(c, "flip"); return; }
             var from = was - now.Y;
             Motion.Animate(c, "flip", seconds, t =>
             {
